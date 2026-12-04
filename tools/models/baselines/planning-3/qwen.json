@@ -1,0 +1,185 @@
+{
+  "format": 2,
+  "suite": "planning-3",
+  "contract": "composition-first-reply-2",
+  "engineChecks": {
+    "ambiguous": {
+      "status": "clarify",
+      "code": "intent_unclear",
+      "passed": true,
+      "caseHash": "a974fa60f09105cf1b129f4f3ffc98376db8885d76bcb3a73f6f1440e51e7e83"
+    },
+    "existing-warehouse": {
+      "status": "unsupported",
+      "code": "unsupported_operation",
+      "passed": true,
+      "caseHash": "44f368e895473e37661b6c41b8c17a4457bf8d8fb01c44f18509b16aef8700e9"
+    }
+  },
+  "modelHash": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "sourceRevision": "8df2e75837d6a949db3b087fcd1bf4cc1c003e61",
+  "configuration": {
+    "loadSettings": {
+      "n_ctx": 4096,
+      "n_threads": 3,
+      "n_gpu_layers": 0,
+      "n_batch": 256,
+      "n_ubatch": 128,
+      "reasoning": false
+    },
+    "generation": {
+      "temperature": 0.2,
+      "seed": 42,
+      "max_tokens": 640,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      },
+      "response_format": {
+        "type": "json_object"
+      }
+    }
+  },
+  "caseOrder": [
+    "draft",
+    "revise",
+    "reaction",
+    "mixed-use",
+    "hours-only"
+  ],
+  "hostHash": "930b6d098039ec33b2f2404beb06c6d9c98e14385e5aaf48a6637e6e1a7061d7",
+  "prompts": {
+    "draft": {
+      "caseHash": "912deb65653e8c347715962cab1c128d5a964599f0384b1537d84c10beb1560b",
+      "promptHash": "c8a9316d34ee4e6234a23b42b4edb1e6376a0dd3302921b3c8ea1a616f7d9955"
+    },
+    "revise": {
+      "caseHash": "1e384c30c9a26abf6181950a954aaa046bbf4ec6f3b7737600e921ee6bdf1e5e",
+      "promptHash": "990c1e9fe199ff45621c3faa91e99d6b95d11c8e9ff0f0f8c0a1d19f81f7ec0e"
+    },
+    "reaction": {
+      "caseHash": "b8218192f8abb7fe949c68c277c375337485bae137fa6df495935f9007800455",
+      "promptHash": "36106a37a24ef6ff85f69fe78d35ebd9534cc17746e152235a6641d9f08916b0"
+    },
+    "mixed-use": {
+      "caseHash": "34e0e4efebf257a92a523920c4457cec37b641a8675023cad368aa01aadffa66",
+      "promptHash": "95dcaa6de52a65b76e1caa3f76aa41c1b8a919eb6f3386325daa0ea8c51b6e7b"
+    },
+    "hours-only": {
+      "caseHash": "a500c045f845d3c628d2d71c197aecc5c28069079c5b96538310dc7b4d5005ac",
+      "promptHash": "6455e29cc9c4c0ee1b7dd7553054893ca5c752d1fa1306889d92b590b2efe652"
+    }
+  },
+  "model": "qwen.gguf",
+  "bytes": 1117320736,
+  "runtime": "@wllama/wllama@4.0.0",
+  "browser": "Chromium 153.0.8010.12",
+  "backend": "WASM CPU",
+  "loadMs": 12644,
+  "maxTokens": 640,
+  "replies": {
+    "draft": "{\n  \"program\": {\n    \"title\": \"Cooperative Workshop\",\n    \"components\": [\n      {\n        \"id\": \"activity-1\",\n        \"capability\": \"workplace\",\n        \"quantity\": 8\n      }\n    ]\n  }\n}",
+    "revise": "{\"patch\":{\"upsert\":[{\"id\":\"work\",\"quantity\":4}]}}",
+    "reaction": "{\"acknowledgement\":\"moved\",\"concernIndexes\":[]}",
+    "mixed-use": "{\n  \"program\": {\n    \"title\": \"Build Homes and Workshop\",\n    \"components\": [\n      {\n        \"id\": \"home-1\",\n        \"capability\": \"housing\",\n        \"quantity\": 6\n      },\n      {\n        \"id\": \"workshop-1\",\n        \"capability\": \"workplace\",\n        \"quantity\": 4\n      }\n    ]\n  }\n}",
+    "hours-only": "{\"patch\":{\"conditions\":{\"hours\":6}}}"
+  },
+  "measurements": {
+    "draft": {
+      "finishReason": "stop",
+      "usage": {
+        "completion_tokens": 58,
+        "prompt_tokens": 348,
+        "total_tokens": 406,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "generationMs": 35998,
+      "overGameDeadline": false
+    },
+    "revise": {
+      "finishReason": "stop",
+      "usage": {
+        "completion_tokens": 21,
+        "prompt_tokens": 406,
+        "total_tokens": 427,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "generationMs": 34666,
+      "overGameDeadline": false
+    },
+    "reaction": {
+      "finishReason": "stop",
+      "usage": {
+        "completion_tokens": 13,
+        "prompt_tokens": 91,
+        "total_tokens": 104,
+        "prompt_tokens_details": {
+          "cached_tokens": 24
+        }
+      },
+      "generationMs": 5838,
+      "overGameDeadline": false
+    },
+    "mixed-use": {
+      "finishReason": "stop",
+      "usage": {
+        "completion_tokens": 87,
+        "prompt_tokens": 358,
+        "total_tokens": 445,
+        "prompt_tokens_details": {
+          "cached_tokens": 122
+        }
+      },
+      "generationMs": 25723,
+      "overGameDeadline": false
+    },
+    "hours-only": {
+      "finishReason": "stop",
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 454,
+        "total_tokens": 464,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "generationMs": 29612,
+      "overGameDeadline": false
+    }
+  },
+  "scores": [
+    {
+      "id": "draft",
+      "status": "ready",
+      "code": "none",
+      "passed": true
+    },
+    {
+      "id": "revise",
+      "status": "ready",
+      "code": "none",
+      "passed": true
+    },
+    {
+      "id": "reaction",
+      "status": "ready",
+      "code": "none",
+      "passed": true
+    },
+    {
+      "id": "mixed-use",
+      "status": "ready",
+      "code": "none",
+      "passed": true
+    },
+    {
+      "id": "hours-only",
+      "status": "ready",
+      "code": "none",
+      "passed": true
+    }
+  ]
+}

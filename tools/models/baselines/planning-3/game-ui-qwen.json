@@ -1,0 +1,132 @@
+{
+  "transport": "Loopback llama.cpp Qwen2.5-1.5B GGUF with a test-only browser provider. No model runs in Chromium.",
+  "checks": {
+    "plotSelection": true,
+    "draft": true,
+    "revision": true,
+    "reload": true,
+    "council": true
+  },
+  "errors": [],
+  "initialPlots": [
+    [
+      7,
+      0
+    ],
+    [
+      8,
+      0
+    ]
+  ],
+  "draft": {
+    "version": 2,
+    "title": "Cooperative Workshop",
+    "intent": "Build a cooperative workshop for eight workers on the selected plots.",
+    "components": [
+      {
+        "id": "activity-1",
+        "capability": "workplace",
+        "quantity": 8,
+        "label": "Workplace",
+        "sharedWith": null,
+        "area": 0.2
+      }
+    ],
+    "conditions": {
+      "hours": 10,
+      "deliveries": "daytime",
+      "access": true,
+      "buffer": 0,
+      "preserve": 0,
+      "affordable": false
+    },
+    "assumptions": [
+      "Unspecified labels, areas, operating conditions use documented defaults: engine minimum quantities, capability density for area, and 10-hour daytime operation with access."
+    ],
+    "omissions": []
+  },
+  "revised": {
+    "version": 2,
+    "title": "Cooperative Workshop",
+    "intent": "Build a cooperative workshop for eight workers on the selected plots.",
+    "components": [
+      {
+        "id": "activity-1",
+        "capability": "workplace",
+        "quantity": 4,
+        "label": "Workplace",
+        "sharedWith": null,
+        "area": 0.2
+      }
+    ],
+    "conditions": {
+      "hours": 10,
+      "deliveries": "daytime",
+      "access": true,
+      "buffer": 0,
+      "preserve": 0,
+      "affordable": false
+    },
+    "assumptions": [
+      "Unspecified labels, areas, operating conditions use documented defaults: engine minimum quantities, capability density for area, and 10-hour daytime operation with access."
+    ],
+    "omissions": []
+  },
+  "typedPitch": "The plan adds 64 jobs.",
+  "sourceRevision": "8df2e75837d6a949db3b087fcd1bf4cc1c003e61",
+  "modelHash": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "inference": [
+    {
+      "kind": "admit",
+      "action": "draft",
+      "count": 345
+    },
+    {
+      "kind": "generate",
+      "action": "draft",
+      "admitted": 345,
+      "actual": 345,
+      "finish": "stop",
+      "reply": "{\n  \"program\": {\n    \"title\": \"Cooperative Workshop\",\n    \"components\": [\n      {\n        \"id\": \"activity-1\",\n        \"capability\": \"workplace\",\n        \"quantity\": 8\n      }\n    ]\n  }\n}"
+    },
+    {
+      "kind": "admit",
+      "action": "revise",
+      "count": 409
+    },
+    {
+      "kind": "generate",
+      "action": "revise",
+      "admitted": 409,
+      "actual": 409,
+      "finish": "stop",
+      "reply": "{\"patch\":{\"upsert\":[{\"id\":\"activity-1\",\"quantity\":4}]}}"
+    },
+    {
+      "kind": "admit",
+      "action": "claims",
+      "count": 325
+    },
+    {
+      "kind": "generate",
+      "action": "claims",
+      "admitted": 325,
+      "actual": 325,
+      "finish": "stop",
+      "reply": "{\"claims\":[{\"type\":\"effect\",\"field\":\"jobs\",\"value\":64,\"quote\":\"The plan adds 64 jobs.\"}]}"
+    },
+    {
+      "kind": "admit",
+      "action": "reaction",
+      "count": 103
+    },
+    {
+      "kind": "generate",
+      "action": "reaction",
+      "admitted": 103,
+      "actual": 103,
+      "finish": "stop",
+      "reply": "{\"acknowledgement\":\"moved\",\"concernIndexes\":[1]}"
+    }
+  ]
+}

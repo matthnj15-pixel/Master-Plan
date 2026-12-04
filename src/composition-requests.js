@@ -331,6 +331,55 @@ function create({engine:E,diagnostics,timeoutMs=90000}={}){
     }
     return values.size===1?[...values][0]:undefined;
   }
+  function deliverySchedule(intent){
+    const schedules=new Set();
+    for(const clause of intent.toLowerCase().split(/[.;!?]/)){
+      const text=clause.trim().replace(/^please\s+/,'');
+      if(/^(?:prohibit|ban|disallow) deliveries$|^no deliveries$/.test(text)){schedules.add('none');continue;}
+      const match=text.match(/^(?:deliveries (?:can|may|must|should) (?:arrive|come|occur)|deliveries are (?:allowed|permitted)|(?:allow|permit|accept|take|receive|we (?:can|may) (?:take|receive|accept)) deliveries) (.+)$/);
+      if(!match)continue;
+      const when=match[1].replace(/ now$/,'');
+      if(/^(?:day (?:or|and) night|at (?:any time|all hours)|anytime|around the clock|24\/7)$/.test(when))schedules.add('anytime');
+      if(/^(?:only )?(?:during (?:the )?(?:day|daytime)|in the daytime|daytime)(?: only)?$/.test(when))schedules.add('daytime');
+    }
+    return schedules;
+  }
+
+  // Ground only a fully understood, single-component command. Resolve names
+  // against this proposal; a clause about preserving an item is never a target.
+  function scopedQuantityChange(r){
+    if(r.mode!=='revise'||!r.target.program)return;
+    const parts=r.target.program.components,protectedParts=[];
+    const singular=text=>text.toLowerCase().replace(/s$/,'');
+    const unitOf=part=>r.context.capabilities.find(cap=>cap.id===part.capability)?.unit||'';
+    const matches=(part,name)=>part.label.toLowerCase()===name||part.id.toLowerCase()===name||singular(unitOf(part))===singular(name);
+    const setQuantity=new RegExp('^(?:please )?(?:change|set|reduce|raise|increase|lower) (?:the )?(.+?) to ('+countPattern+') ([a-z][a-z -]*)$');
+    let edit;
+    const clauses=r.intent.toLowerCase().replace(/’/g,"'").split(/[;!?]|\.(?!\d)|,?\s+and\s+(?=(?:keep|leave|set|change)\b)/);
+    for(const clause of clauses.map(text=>text.trim()).filter(Boolean)){
+      if(/^(?:keep|leave) everything else(?: unchanged| the same| as (?:it is|approved))?$/.test(clause))continue;
+      const preserve=clause.match(/^(?:do not|don't|never) (reduce|change|remove|alter) (?:the )?(.+)$/);
+      if(preserve){
+        const items=parts.filter(part=>matches(part,preserve[2]));
+        if(items.length!==1)return;
+        protectedParts.push({part:items[0],action:preserve[1]});
+        continue;
+      }
+      const change=clause.match(setQuantity);
+      if(!change||edit)return;
+      const named=parts.filter(part=>matches(part,change[1])&&singular(unitOf(part))===singular(change[3]));
+      if(named.length!==1)return;
+      edit={id:named[0].id,quantity:countValue(change[2])};
+    }
+    if(!edit)return;
+    for(const {part,action} of protectedParts){
+      if(part.id!==edit.id||part.quantity===edit.quantity)continue;
+      if(action==='reduce'&&edit.quantity>=part.quantity)continue;
+      if(action==='remove'&&edit.quantity>0)continue;
+      return {conflict:true};
+    }
+    return edit;
+  }
   function ambiguousQuantityEdit(r){
     const parts=r.target?.program?.components;
     if(r.mode!=='revise'||!parts||parts.length<2)return null;
@@ -369,15 +418,19 @@ function create({engine:E,diagnostics,timeoutMs=90000}={}){
     const required={};
     if(counts.length)required.components=counts;
     if(hours!==undefined)required.conditions={hours};
+    if(r.deliveryRule)required.conditions={...required.conditions,deliveries:r.deliveryRule};
     let task;
     if(r.mode==='draft'){
       const components=counts.length?counts.map((part,i)=>({id:'activity-'+(i+1),...part})):[{id:'activity-1',capability:'allowed ID',quantity:1}];
-      const example={program:{title:'project name',components,...(hours!==undefined?{conditions:{hours}}:{})}};
+      const example={program:{title:'project name',components,...(required.conditions?{conditions:required.conditions}:{})}};
       task='Translate the mayor’s project request to JSON. Return '+JSON.stringify(example)+'. Use IDs activity-1, activity-2, etc., starting with a letter. Fill in the actual project name and activities. Include one component per requested activity. Copy requested quantities. Omit unspecified quantity, area and conditions; the engine fills them. Add explicit area and sharedWith only if requested.';
+    }else if(r.quantityChange){
+      task='The mayor requested one quantity change to an existing component. Return '+JSON.stringify({patch:{upsert:[r.quantityChange]}})+'. Preserve every other component and condition.';
     }else if(hours!==undefined||/\b(?:deliveries|delivery|hours|access|affordable|buffer|preserve)\b/i.test(r.intent)){
       const mentioned=Object.keys(defaults).filter(key=>r.intent.toLowerCase().includes(key==='deliveries'?'deliver':key));
       const shape=Object.fromEntries(mentioned.map(key=>[key,key==='hours'&&hours!==undefined?hours:key==='deliveries'?'choose none, daytime, or anytime':typeof defaults[key]]));
       if(hours!==undefined)shape.hours=hours;
+      if(r.deliveryRule)shape.deliveries=r.deliveryRule;
       task='Apply only the requested edit. For operating rules return '+JSON.stringify({patch:{conditions:shape}})+'. Only update the named condition. Unrestricted delivery times use "anytime". Omit components and other fields for a conditions-only edit. If the mayor also asks for an activity change, include patch.upsert with the existing id and changed fields, or new id and capability. For removals use patch.remove. Current plan: '+JSON.stringify(c.current)+'.';
     }else{
       task='Revise only what the mayor asks to change. For a change in quantity return {"patch":{"upsert":[{"id":"existing ID","quantity":1}]}} with the actual ID and new number. An existing component needs only id and the changed field. Other allowed patch keys: remove (IDs), conditions (only changed fields), title (renaming only). For a new activity add a new id and capability. Current program: '+JSON.stringify({title:c.current.title,components:c.current.components,conditions:c.current.conditions})+'.';
@@ -454,9 +507,6 @@ function create({engine:E,diagnostics,timeoutMs=90000}={}){
           const start=r.intent.indexOf(claim.quote);
           if(start<0||r.intent.indexOf(claim.quote,start+1)!==-1)throw fault('claim_evidence_mismatch','evidence');
           const end=start+claim.quote.length;
-          const before=r.intent.slice(0,start).split(/[.!?;\n]/).at(-1);
-          const qualifiers=/\b(?:may|might|could|possibly|unknown|unclear|no|without|not|never|at least|at most)\b/i;
-          if(qualifiers.test(before)&&!qualifiers.test(claim.quote))throw fault('claim_evidence_mismatch','evidence');
           // A made-up amount on a generic opinion must never turn into a false council claim.
           if(typeof claim.value==='number'){
             const numbers=(claim.quote.replaceAll(',','').match(/[-+]?(?:\d+\.?\d*|\.\d+)/g)||[]).map(Number);
@@ -473,6 +523,7 @@ function create({engine:E,diagnostics,timeoutMs=90000}={}){
       for(const claim of envelope.claims){const e=claim.evidence;if(e.start>=e.end||e.end>r.intent.length||r.intent.slice(e.start,e.end)!==e.quote)throw fault('claim_evidence_mismatch','evidence');}
       const evaluation=E.evaluateClaims(r.state,r.target,r.options.memberId,envelope);
       if(!evaluation.ok)throw engineFailure(evaluation.reasons);
+      if(r.provider.offline&&evaluation.claims.some(finding=>finding.code==='claim_evidence_mismatch'))throw fault('claim_evidence_mismatch','evidence');
       for(const finding of evaluation.claims)log(r,'composition.validation',finding.valid?'valid':'invalid',{
         resultCode:finding.code,fieldId:finding.code==='claim_evidence_mismatch'?'evidence':'value',claimCount:evaluation.claims.length});
       return {claims:copy(envelope),evaluation};
@@ -498,6 +549,12 @@ function create({engine:E,diagnostics,timeoutMs=90000}={}){
     if(r.provider?.offline&&preview.ok&&preview.proposal.program){
       const program=preview.proposal.program,hours=operatingHours(r.intent);
       if(hours!==undefined&&program.conditions.hours!==hours)throw fault('intent_mismatch','hours');
+      if(r.deliveryRule&&program.conditions.deliveries!==r.deliveryRule)throw fault('intent_mismatch','deliveries');
+      if(r.quantityChange){
+        const expected=copy(r.target.program);
+        expected.components.find(part=>part.id===r.quantityChange.id).quantity=r.quantityChange.quantity;
+        if(E.canonical(program)!==E.canonical(expected))throw fault('intent_mismatch','quantity');
+      }
       if(r.mode==='draft'){
         for(const count of explicitDraftCounts(r)){
           if(!program.components.some(c=>c.capability===count.capability&&c.quantity===count.quantity))
@@ -557,6 +614,13 @@ function create({engine:E,diagnostics,timeoutMs=90000}={}){
         return finish(r,'unsupported',{code:'unsupported_operation',blocker:'Active-space reuse inside an existing building is not modeled. Your complete idea and site are kept; preservation of unused assets is available, and any new-construction subset needs explicit scope review.'});
       const ambiguity=r.provider?.offline&&ambiguousQuantityEdit(r);
       if(ambiguity)return finish(r,'clarify',ambiguity);
+      if(r.provider?.offline&&['draft','revise'].includes(r.mode)){
+        const schedules=deliverySchedule(r.intent);
+        if(schedules.size>1)return finish(r,'clarify',{code:'intent_unclear',questions:['Which delivery schedule should the plan use?']});
+        r.deliveryRule=[...schedules][0];
+        r.quantityChange=scopedQuantityChange(r);
+        if(r.quantityChange?.conflict)return finish(r,'clarify',{code:'intent_unclear',questions:['Should the named activity keep its current quantity or use the requested quantity?']});
+      }
       let repair=null;
       const budget=r.mode==='reaction'?1:2;
       for(let attempt=1;attempt<=budget;attempt++){

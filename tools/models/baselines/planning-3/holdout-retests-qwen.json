@@ -1,0 +1,144 @@
+[
+  {
+    "id": "last-draft",
+    "pass": true,
+    "status": "ready",
+    "code": "none",
+    "unchanged": true,
+    "ms": 49861,
+    "program": {
+      "version": 2,
+      "title": "Elm Yard",
+      "intent": "I'd like a place called Elm Yard on the selected lots. It needs 3 pallet bays and 4 parking spaces. Deliveries can arrive day or night.",
+      "components": [
+        {
+          "id": "activity-1",
+          "capability": "storage",
+          "quantity": 3,
+          "label": "Storage",
+          "sharedWith": null,
+          "area": 0.1
+        },
+        {
+          "id": "activity-2",
+          "capability": "parking",
+          "quantity": 4,
+          "label": "Parking",
+          "sharedWith": null,
+          "area": 0.04
+        }
+      ],
+      "conditions": {
+        "hours": 10,
+        "deliveries": "anytime",
+        "access": true,
+        "buffer": 0,
+        "preserve": 0,
+        "affordable": false
+      },
+      "assumptions": [
+        "Unspecified labels, areas, operating conditions use documented defaults: engine minimum quantities, capability density for area, and 10-hour daytime operation with access."
+      ],
+      "omissions": []
+    },
+    "calls": [
+      {
+        "attempt": 1,
+        "promptHash": "68908daa4bddbefee45f8e5910dfd1f96d3920f011852b915b644e0ac5dbf1d7",
+        "admitted": 410,
+        "raw": "{\n  \"program\": {\n    \"title\": \"Elm Yard\",\n    \"components\": [\n      {\n        \"id\": \"activity-1\",\n        \"capability\": \"storage\",\n        \"quantity\": 3\n      },\n      {\n        \"id\": \"activity-2\",\n        \"capability\": \"parking\",\n        \"quantity\": 4\n      }\n    ],\n    \"conditions\": {\n      \"deliveries\": \"anytime\"\n    }\n  }\n}",
+        "usage": {
+          "completion_tokens": 101,
+          "prompt_tokens": 410,
+          "total_tokens": 511,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 410,
+          "prompt_ms": 5267.578,
+          "prompt_per_token_ms": 12.847751219512196,
+          "prompt_per_second": 77.8346329185823,
+          "predicted_n": 101,
+          "predicted_ms": 44119.358,
+          "predicted_per_token_ms": 441.19358,
+          "predicted_per_second": 2.266578765720027
+        },
+        "finish": "stop",
+        "ms": 49414
+      }
+    ]
+  },
+  {
+    "id": "last-edit",
+    "pass": true,
+    "status": "ready",
+    "code": "none",
+    "unchanged": true,
+    "ms": 7319,
+    "program": {
+      "version": 2,
+      "title": "Cedar exchange",
+      "intent": "The bicycle shop and packing shed.",
+      "components": [
+        {
+          "id": "bicycle_shop",
+          "capability": "shop",
+          "label": "bicycle shop",
+          "quantity": 1,
+          "area": 0.6,
+          "sharedWith": null
+        },
+        {
+          "id": "pallet_shed",
+          "capability": "storage",
+          "label": "packing shed",
+          "quantity": 6,
+          "area": 0.4,
+          "sharedWith": null
+        }
+      ],
+      "conditions": {
+        "hours": 13,
+        "deliveries": "none",
+        "access": true,
+        "buffer": 8,
+        "preserve": 0,
+        "affordable": false
+      },
+      "assumptions": [],
+      "omissions": []
+    },
+    "calls": [
+      {
+        "attempt": 1,
+        "promptHash": "74173dbdbbe9e2030fc42333a1d28d25e226f38dd7e1ce28f426dec5c079d69e",
+        "admitted": 315,
+        "raw": "{\"patch\":{\"upsert\":[{\"id\":\"bicycle_shop\",\"quantity\":1}]}}",
+        "usage": {
+          "completion_tokens": 18,
+          "prompt_tokens": 315,
+          "total_tokens": 333,
+          "prompt_tokens_details": {
+            "cached_tokens": 24
+          }
+        },
+        "timings": {
+          "cache_n": 24,
+          "prompt_n": 291,
+          "prompt_ms": 5363.557,
+          "prompt_per_token_ms": 18.431467353951888,
+          "prompt_per_second": 54.25504007881337,
+          "predicted_n": 18,
+          "predicted_ms": 1557.297,
+          "predicted_per_token_ms": 91.60570588235294,
+          "predicted_per_second": 10.916350574103719
+        },
+        "finish": "stop",
+        "ms": 6976
+      }
+    ]
+  }
+]

@@ -43,3 +43,15 @@ node tools/models/compare-trials.mjs models /tmp/a.json /tmp/b.json
 For a **prompt revision comparison**, run the same weights and cases against each revision's current prompts, save both reports, and use `compare-trials.mjs prompts BEFORE.json AFTER.json`. The report includes both pass/fail outcomes and the candidate-minus-baseline timing for each case. A separate count flags comparable cases whose generation alone exceeded the game’s 90-second deadline on this test host. A single timing observation includes scheduling and warm-up effects. Different hosts or preceding prompt sequences suppress timing comparisons.
 
 Use the checkout that produced a frozen manifest when scoring those prompts. Offline validation rejects mismatched prompt hashes during admission. New reports record the streamed SHA-256 of the GGUF, prompt and case fingerprints, source revision, scoring contract, backend, browser version, effective model settings, case order, raw replies, and scores at the time of the run. Use a clean checkout to reproduce the recorded source revision. The comparator counts comparable wins, ties, and regressions, and lists incompatible or absent cases and engine-only checks separately. Old reports remain scoreable but lack comparison provenance. Change the contract or suite version when changing scoring semantics or fixture definitions. Fallback-free CPU trials have their own runtime token counts and do not establish WebLLM or device admission.
+
+## Recorded Qwen baseline
+
+The [planning-3 baseline](./baselines/planning-3/) contains the frozen player requests, exact model replies, and per-case measurements. Use these commands from the repository root after installing the packages above.
+
+```sh
+baseline=tools/models/baselines/planning-3
+node tools/models/browser-trial.mjs /absolute/path/to/candidate.gguf --prompt-set "$baseline/prompts.json" > /tmp/candidate.json
+node tools/models/compare-trials.mjs models "$baseline/qwen.json" /tmp/candidate.json
+```
+
+For comparable timings on another machine, run Qwen again on that machine before running the candidate. Run each model separately. A candidate that ties the five baseline outcomes can still improve latency, preserve more player constraints on new scenarios, or perform better in Safari. Verify each proposed improvement on its corresponding runtime. Preserve fresh player requests for independent evaluation before adjusting prompts to fix a failure.

@@ -1305,6 +1305,28 @@ function migrateCreditHistory(s){
     h.legacyCreditPolicy=evidence.get(h.proposalId).complete?'recorded-revisions':retainedCreditFact(s,h)?'retained-receipt':'conservative';
   }
 }
+const negatedEvidence=/\b(?:no|without|not|never|cannot|[a-z]+n['’]t)\b/i;
+const hedgedEvidence=/\b(?:may|might|could|possibly|perhaps|maybe|unknown|unclear|if)\b/i;
+function typedEvidenceIssue(argument,span){
+  // A shared verb can still govern a list ("might add homes and jobs"). A
+  // contrast or a newly stated subject and verb can start a separate assertion.
+  const boundary=/[!?;\n]|\.(?!\d)|\b(?:but|however|whereas|yet)\b|\band\s+(?=(?:we|it|they|there|(?:the|this) (?:plan|project|proposal))\s+(?:will|would|does|can|adds?|creates?|provides?|is|has)\b)/i;
+  const before=argument.slice(0,span.start).split(boundary).at(-1);
+  if(negatedEvidence.test(before)||hedgedEvidence.test(before)||/\bat (?:least|most)\b/i.test(before))
+    return 'claim_evidence_mismatch';
+  const after=argument.slice(span.end);
+  if(!/[.!?;]$/.test(span.quote)){
+    // When the quoted amount is the grammatical subject, its modal or negative
+    // predicate can follow it: "64 jobs will not be created". Stop at the main
+    // verb so "64 jobs will be created without raising taxes" stays affirmative.
+    const firstWord=after.match(/^\s*,?\s*(?:(?:that|which|will|would|shall|should|must|do|does|did|is|are|was|were|have|has|be|been|can|actually|definitely|certainly|necessarily|only)\s+)*([a-z'’]+)/i)?.[1]||'';
+    if(hedgedEvidence.test(firstWord)||(negatedEvidence.test(firstWord)&&!/^(?:no|without)$/i.test(firstWord)))return 'claim_evidence_mismatch';
+  }
+  // A question can continue beyond the numeric phrase used as evidence.
+  if(span.quote.includes('?')||(!/[.!?;]$/.test(span.quote)&&/^[^.!?;\n]*\?/.test(after)&&!boundary.test(after.split('?')[0])))
+    return 'claim_evidence_ambiguous';
+  return null;
+}
 function evaluateClaims(s,p,memberId,input){
   const invalid=reason=>({ok:false,reasons:[reason],claims:[],addressed:[],credit:'none',tone:'respectful',notes:[reason],offers:[]});
   if(!FLAGS.compositionPlans||!p||!trustedMember(s,memberId))return invalid('claim_subject_invalid');
@@ -1319,6 +1341,10 @@ function evaluateClaims(s,p,memberId,input){
     seen.add(c.id);const span=c.evidence,quote=span.quote;
     let code='verified',actual,valid=true;
     if(!Number.isInteger(span.start)||!Number.isInteger(span.end)||span.start<0||span.end<=span.start||span.end>input.argument.length||typeof quote!=='string'||input.argument.slice(span.start,span.end)!==quote){valid=false;code='claim_evidence_mismatch';}
+    if(valid&&input.source==='typed'){
+      const issue=typedEvidenceIssue(input.argument,span);
+      if(issue){valid=false;code=issue;}
+    }
     if(c.type==='effect'&&typeof e[c.field]==='number')actual=e[c.field];
     if(c.type==='condition'&&CONDITION_KEYS.includes(c.field))actual=current.program?.conditions[c.field];
     if(c.type==='component'&&Object.hasOwn(CAPABILITY_BY_ID,c.field))actual=current.program?.components.filter(p=>p.capability===c.field).reduce((n,c)=>n+c.quantity,0)||0;
@@ -1328,9 +1354,9 @@ function evaluateClaims(s,p,memberId,input){
     if(valid){const lower=quote.toLowerCase(),aliases=CLAIM_ALIASES[c.field]||[CAPABILITY_BY_ID[c.field]?.label.toLowerCase()||c.field.toLowerCase()];
       if(!aliases.some(a=>lower.includes(a))){valid=false;code='claim_evidence_unrelated';}
       if(typeof c.value==='number'){const normalized=lower.replaceAll(',',''),number=String(c.value).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');if(!new RegExp('(^|[^0-9.])'+number+'($|[^0-9.])').test(normalized)){valid=false;code='claim_quantity_not_in_argument';}}
-      if(c.value!==false&&/\b(no|without|not|never|doesn’t|doesn't|won't|cannot)\b/.test(lower)){valid=false;code='claim_evidence_negated';}
-      if(/\b(may|might|could|possibly|unknown|unclear)\b/.test(lower)){valid=false;code='claim_evidence_ambiguous';}
-      if(c.value===false&&!/\b(no|without|not|never|closed|absent|off|false)\b/.test(lower)){valid=false;code='claim_polarity_not_in_argument';}
+      if(c.value!==false&&negatedEvidence.test(lower)){valid=false;code='claim_evidence_negated';}
+      if(hedgedEvidence.test(lower)){valid=false;code='claim_evidence_ambiguous';}
+      if(c.value===false&&!negatedEvidence.test(lower)&&!/\b(closed|absent|off|false)\b/.test(lower)){valid=false;code='claim_polarity_not_in_argument';}
       if(typeof c.value==='string'&&!lower.includes(c.value.toLowerCase())){valid=false;code='claim_value_not_in_argument';}
     }
     const key=fingerprint({proposalId:p.id,type:c.type,field:c.field,actual:actual??null}),priority=valid?claimPriority(c.type,c.field,actual,e,s):null,
