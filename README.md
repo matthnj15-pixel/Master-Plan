@@ -10,7 +10,7 @@ A town-planning game set in fictional Millbrooke, Pennsylvania. Each turn is a y
 - **Experimental planning loop:** private component plans, alternatives, resident operating conditions, explicit agenda decisions and persistent project drawings use the Dev-only `compositionPlans` flag. See the [play-test script](docs/dev-playtest.md) and [acceptance evidence](docs/autonomous-evidence.md); automated fixtures, real Qwen and physical-device results are distinct.
 
 ## Develop
-Requires Node 20 or later. Run `npm ci` once; the only dependency is Playwright, for the touch UI tests (`npx playwright install chromium`).
+Requires Node 20 or later. Run `npm ci` to install the locked development dependencies, then `npx playwright install chromium` for browser tests.
 
 ```
 npm test        # all tests plus the requirements traceability check
@@ -20,6 +20,10 @@ npm run build -- --channel dev     # dev build (dev tools and dev flags on)
 ```
 
 The stable quick-option build can open directly from `dist/index.html`. Serve Dev from localhost or HTTPS for Web Locks, service workers and Offline AI, for example `python3 -m http.server 8000 --directory dist`, then open `http://localhost:8000/`.
+
+### Local 3D development
+
+Run `npm run build:3d` for a dev build with the Three.js WebGL renderer in `dist-3d/vendor/three/`. Serve it with `python3 -m http.server 8000 --directory dist-3d`. A scene running on that page can import `./vendor/three/three.module.js` with no CDN connection. The normal builds keep their existing game entry points and asset size. Run `npm run test:3d` to build in a temporary directory and verify a mesh renders with the expected foreground and background pixels in Chromium.
 
 ## How we work
 Nate owns the product and the repo. `main` is the stable game and `dev` is where new work lands first, behind feature flags when needed. Changes arrive as pull requests. See [docs/branching.md](docs/branching.md) for the policy, [CLAUDE.md](CLAUDE.md) for the working agreement and design rules, and [docs/](docs/) for the design handoff, decisions, and roadmap.
