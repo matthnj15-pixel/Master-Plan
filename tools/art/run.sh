@@ -14,5 +14,13 @@ export BLENDERMCP_ADDONS_DIR="$art_dir/scripts/addons"
 case "$mode" in
     blender) BLENDER_USER_SCRIPTS="$art_dir/scripts" exec blender --addons blender_mcp "$@" ;;
     mcp) exec "$server" "$@" ;;
-    *) echo "Usage: tools/art/run.sh {blender|mcp} [arguments...]" >&2; exit 2 ;;
+    codex)
+        # Scope the server registration to this CLI session on managed hosts.
+        launcher=$(python3 -c 'import json, sys; print(json.dumps(sys.argv[1], ensure_ascii=False))' "$art_dir/run.sh")
+        data_path=$(python3 -c 'import json, sys; print(json.dumps(sys.argv[1], ensure_ascii=False))' "$art_dir")
+        exec codex -c "mcp_servers.master-plan-blender.command=$launcher" \
+            -c 'mcp_servers.master-plan-blender.args=["mcp"]' \
+            -c "mcp_servers.master-plan-blender.env.MASTER_PLAN_ART_DIR=$data_path" "$@"
+        ;;
+    *) echo "Usage: tools/art/run.sh {blender|mcp|codex} [arguments...]" >&2; exit 2 ;;
 esac
