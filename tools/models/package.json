@@ -1,0 +1,8 @@
+{
+  "name": "master-plan-local-model-trials",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@wllama/wllama": "4.0.0"
+  }
+}

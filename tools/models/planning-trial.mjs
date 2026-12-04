@@ -64,11 +64,28 @@ const [, , mode, filename] = process.argv;
 if (!(mode === 'prompts' && !filename || ['score', 'score-plain'].includes(mode) && filename)) {
   throw new Error('Use planning-trial.mjs prompts or planning-trial.mjs score[-plain] replies.json');
 }
-const answers = mode !== 'prompts' ? JSON.parse(readFileSync(filename, 'utf8')) : {};
+const input = mode !== 'prompts' ? JSON.parse(readFileSync(filename, 'utf8')) : {};
+const envelope = Object.hasOwn(input, 'replies') || Object.hasOwn(input, 'measurements');
+const answers = envelope ? input.replies : input;
+let selected = cases;
+if (envelope) {
+  const ids = Object.keys(answers || {});
+  const measured = Object.keys(input.measurements || {});
+  if (!ids.length || ids.length !== measured.length || ids.some(id =>
+    !cases.some(entry => entry.mode === id) || typeof input.measurements?.[id]?.finishReason !== 'string')) {
+    throw new Error('Expected matching known case IDs in replies and measurements with a finishReason for each.');
+  }
+  selected = cases.filter(entry => ids.includes(entry.mode));
+}
 const output = [];
-for (const { matches, ...options } of cases) {
+for (const { matches, ...options } of selected) {
   const id = options.mode;
   if (mode !== 'prompts' && typeof answers[id] !== 'string') throw new Error('Missing raw reply for ' + id);
+  // Match the local provider's first-reply token-limit check, even when the prefix is valid JSON.
+  if (envelope && input.measurements[id].finishReason === 'length') {
+    output.push({ id, status: 'blocked', code: 'output_limit', passed: false });
+    continue;
+  }
   // Repeating the recorded answer on repair preserves its first-pass validation error.
   // This does not measure recovery with a newly generated repair.
   const provider = { async json(prompt, { attempt }) {
