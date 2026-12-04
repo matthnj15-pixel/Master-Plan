@@ -13,6 +13,8 @@ const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); retur
 
 const channel = arg('channel', 'stable');
 if (!['stable', 'dev'].includes(channel)) throw new Error(`Unknown channel "${channel}". Use stable or dev.`);
+const threeTools = process.argv.includes('--three-tools');
+if (threeTools && channel !== 'dev') throw new Error('Three.js tools require the dev channel.');
 const out = resolve(root, arg('out', 'dist'));
 
 const { version } = JSON.parse(read('package.json'));
@@ -39,6 +41,15 @@ let html = template.replace('/*HOST_GROTESK_LICENSE*/', () => '/*\n' + read('src
 if (channel === 'dev') html = html.replace('<title>Master Plan</title>', '<title>Master Plan Dev</title>');
 
 mkdirSync(out, { recursive: true });
+if (threeTools) {
+  const vendor = join(out, 'vendor', 'three');
+  mkdirSync(vendor, { recursive: true });
+  const three = join(root, 'node_modules', 'three');
+  for (const module of ['three.module.js', 'three.core.js']) {
+    cpSync(join(three, 'build', module), join(vendor, module));
+  }
+  cpSync(join(three, 'LICENSE'), join(vendor, 'LICENSE'));
+}
 writeFileSync(join(out, 'master-plan.html'), html);
 // The diagnostics module is local to Dev Pages. Embedding it in the shell keeps
 // file export available offline even when Qwen is off or its module cannot load.
