@@ -1,0 +1,535 @@
+{
+  "model": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+  "runtime": "@mlc-ai/web-llm@0.2.87",
+  "runtimeSHA256": "3bff4c55cd2f0200711517341babcebe7a91a8ef85b983420439fcf26835a674",
+  "tensorManifestSHA256": "6d16a8936b1c9f372305064c4688eae17a609b62693f6782454d4fa2055c6e94",
+  "compiledModelSHA256": "155ef7359c859f7d646f4c5adc548d779475da3e3196701c7a9d4b82827559a8",
+  "weights": {
+    "shards": 30,
+    "bytes": 868547584,
+    "verified": "Each actual file validated against the upstream manifest md5 and size."
+  },
+  "browser": {
+    "build": "Chromium 153.0.8010.12",
+    "normalDevPagesFlow": "Menu \u2192 download 1.5B",
+    "status": "EXACT APP STATUS Offline AI needs Safari WebGPU with 16-bit shader support.",
+    "defaultAdapter": null,
+    "withSwiftShader": "No shader-f16",
+    "mesa": "Lavapipe enumerates native Vulkan FP16, but stock Chromium does not provide this adapter to navigator.gpu."
+  },
+  "hostDiagnostic": {
+    "host": "Node 24.22.3, webgpu@0.6.2 Dawn Vulkan on Mesa llvmpipe 25.0.7 with LLVM 19.1.7 (CPU only)",
+    "cache": "File-backed Cache API shim mapped upstream URLs to saved verified assets, Emscripten Node globals supplied. No Safari browser, network, service-worker, storage lifecycle, or physical GPU measured.",
+    "prompt": "Answer with only the number. How many stalls remain after removing one from three?",
+    "answer": "2",
+    "finish": "stop",
+    "usage": {
+      "completion_tokens": 2,
+      "prompt_tokens": 35,
+      "total_tokens": 37,
+      "extra": {
+        "e2e_latency_s": 59.02,
+        "prefill_tokens_per_s": 0.660220609349489,
+        "decode_tokens_per_s": 0.16662148680619537,
+        "time_to_first_token_s": 53.012583225,
+        "time_per_output_token_s": 6.001626915999994
+      }
+    }
+  },
+  "preFixReaction": {
+    "case": "reaction",
+    "elapsedMs": 90136,
+    "passed": false,
+    "result": {
+      "status": "ready",
+      "code": "reaction_fallback",
+      "requestId": "composition-mx96pdxj-1",
+      "mode": "reaction",
+      "intent": "The accepted plan provides 8 jobs.",
+      "attempts": 1,
+      "admission": {
+        "status": "verified",
+        "promptTokens": 682,
+        "contextWindowTokens": 4096,
+        "maxOutputTokens": 640
+      },
+      "reply": "This saved pitch recorded my lean at 18% before and 28% afterward.",
+      "receipt": {
+        "id": 2,
+        "fingerprint": "2643226010e2157c626ded8ca8d6aa043994f658c1fc634580a4fee48aed600e",
+        "memberId": "marsh"
+      },
+      "fallback": true
+    },
+    "events": [
+      {
+        "ms": 1,
+        "name": "composition.submitted",
+        "outcome": "started",
+        "meta": {
+          "requestId": "composition-mx96pdxj-1",
+          "action": "reaction",
+          "task": "reaction",
+          "contractVersion": "C2.1",
+          "attempt": 0,
+          "stage": "validation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "inputChars": 34
+        }
+      },
+      {
+        "ms": 174,
+        "name": "composition.admission",
+        "outcome": "passed",
+        "meta": {
+          "requestId": "composition-mx96pdxj-1",
+          "action": "reaction",
+          "task": "reaction",
+          "contractVersion": "C2.1",
+          "attempt": 1,
+          "stage": "admission",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "admissionStatus": "verified",
+          "resultCode": "none",
+          "promptTokens": 682,
+          "contextWindowTokens": 4096,
+          "maxOutputTokens": 640
+        }
+      },
+      {
+        "ms": 175,
+        "name": "request.queued",
+        "outcome": "queued",
+        "meta": {
+          "requestId": "composition-mx96pdxj-1",
+          "action": "reaction",
+          "attempt": 1,
+          "generationAttempt": 0,
+          "stage": "queue",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "queueWaitMs": 0
+        }
+      },
+      {
+        "ms": 205,
+        "name": "request.admission",
+        "outcome": "passed",
+        "meta": {
+          "requestId": "composition-mx96pdxj-1",
+          "action": "reaction",
+          "attempt": 1,
+          "generationAttempt": 0,
+          "stage": "admission",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "queueWaitMs": 0.41986699999961274,
+          "resultCode": "none",
+          "promptTokens": 682,
+          "contextWindowTokens": 4096,
+          "maxOutputTokens": 640
+        }
+      },
+      {
+        "ms": 205,
+        "name": "generation.started",
+        "outcome": "started",
+        "meta": {
+          "requestId": "composition-mx96pdxj-1",
+          "action": "reaction",
+          "attempt": 1,
+          "generationAttempt": 1,
+          "stage": "generation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "queueWaitMs": 0.41986699999961274
+        }
+      },
+      {
+        "ms": 90112,
+        "name": "request.timeout",
+        "outcome": "timeout",
+        "meta": {
+          "requestId": "composition-mx96pdxj-1",
+          "action": "reaction",
+          "attempt": 1,
+          "generationAttempt": 1,
+          "stage": "generation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "queueWaitMs": 0.41986699999961274,
+          "durationMs": 89937.24361599999,
+          "error": {
+            "name": "Error",
+            "message": "Request timeout"
+          }
+        }
+      },
+      {
+        "ms": 90135,
+        "name": "composition.validation",
+        "outcome": "timeout",
+        "meta": {
+          "requestId": "composition-mx96pdxj-1",
+          "action": "reaction",
+          "task": "reaction",
+          "contractVersion": "C2.1",
+          "attempt": 1,
+          "stage": "generation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "resultCode": "generation_timeout"
+        }
+      },
+      {
+        "ms": 90136,
+        "name": "composition.final",
+        "outcome": "ready",
+        "meta": {
+          "requestId": "composition-mx96pdxj-1",
+          "action": "reaction",
+          "task": "reaction",
+          "contractVersion": "C2.1",
+          "attempt": 1,
+          "stage": "generation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "resultCode": "reaction_fallback",
+          "durationMs": 90134.968544
+        }
+      }
+    ]
+  },
+  "preFixSourceCommit": "f172b69e5cee337e234583d3abf2148ed167fd08",
+  "timingNote": "Software GPU performance reflects this shared host and Mesa shader-cache state. No mobile timing inference.",
+  "revisedSourceSHA256": [
+    "eec46e6501e61b32feebdc091cdfa1112bad92ec7d320b5c1d364f5e571b1a13  /tmp/mp-qwen-base/src/composition-requests.js",
+    "88267cf985e46b6f8fb8c2a5d2972e0f78edf0d7cd18e85c88a705ca9ad00bf9  /tmp/mp-qwen-base/src/offline-ai.js"
+  ],
+  "revisedReaction": {
+    "case": "reaction",
+    "model": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+    "result": {
+      "status": "ready",
+      "code": "none",
+      "requestId": "composition-mx96rhlf-1",
+      "mode": "reaction",
+      "intent": "The accepted plan provides 8 jobs.",
+      "attempts": 1,
+      "admission": {
+        "status": "verified",
+        "promptTokens": 81,
+        "contextWindowTokens": 4096,
+        "maxOutputTokens": 640
+      },
+      "reply": "This saved pitch recorded my lean at 18% before and 28% afterward.",
+      "receipt": {
+        "id": 2,
+        "fingerprint": "2643226010e2157c626ded8ca8d6aa043994f658c1fc634580a4fee48aed600e",
+        "memberId": "marsh"
+      }
+    },
+    "elapsedMs": 88821,
+    "passed": true,
+    "events": [
+      {
+        "ms": 1,
+        "name": "composition.submitted",
+        "outcome": "started",
+        "meta": {
+          "requestId": "composition-mx96rhlf-1",
+          "action": "reaction",
+          "task": "reaction",
+          "contractVersion": "C2.1",
+          "attempt": 0,
+          "stage": "validation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "inputChars": 34
+        }
+      },
+      {
+        "ms": 104,
+        "name": "composition.admission",
+        "outcome": "passed",
+        "meta": {
+          "requestId": "composition-mx96rhlf-1",
+          "action": "reaction",
+          "task": "reaction",
+          "contractVersion": "C2.1",
+          "attempt": 1,
+          "stage": "admission",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "admissionStatus": "verified",
+          "resultCode": "none",
+          "promptTokens": 81,
+          "contextWindowTokens": 4096,
+          "maxOutputTokens": 640
+        }
+      },
+      {
+        "ms": 105,
+        "name": "request.queued",
+        "outcome": "queued",
+        "meta": {
+          "requestId": "composition-mx96rhlf-1",
+          "action": "reaction",
+          "attempt": 1,
+          "generationAttempt": 0,
+          "stage": "queue",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "queueWaitMs": 0
+        }
+      },
+      {
+        "ms": 125,
+        "name": "request.admission",
+        "outcome": "passed",
+        "meta": {
+          "requestId": "composition-mx96rhlf-1",
+          "action": "reaction",
+          "attempt": 1,
+          "generationAttempt": 0,
+          "stage": "admission",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "queueWaitMs": 0.3086199999997916,
+          "resultCode": "none",
+          "promptTokens": 81,
+          "contextWindowTokens": 4096,
+          "maxOutputTokens": 640
+        }
+      },
+      {
+        "ms": 125,
+        "name": "generation.started",
+        "outcome": "started",
+        "meta": {
+          "requestId": "composition-mx96rhlf-1",
+          "action": "reaction",
+          "attempt": 1,
+          "generationAttempt": 1,
+          "stage": "generation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "queueWaitMs": 0.3086199999997916
+        }
+      },
+      {
+        "ms": 88767,
+        "name": "generation.finished",
+        "outcome": "success",
+        "meta": {
+          "requestId": "composition-mx96rhlf-1",
+          "action": "reaction",
+          "attempt": 1,
+          "generationAttempt": 1,
+          "stage": "generation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "queueWaitMs": 0.3086199999997916,
+          "inferenceMs": 88641.58841499999,
+          "durationMs": 88662.07658200001,
+          "promptTokens": 81,
+          "completionTokens": 13,
+          "totalTokens": 94,
+          "finishReason": "stop"
+        }
+      },
+      {
+        "ms": 88821,
+        "name": "composition.validation",
+        "outcome": "valid",
+        "meta": {
+          "requestId": "composition-mx96rhlf-1",
+          "action": "reaction",
+          "task": "reaction",
+          "contractVersion": "C2.1",
+          "attempt": 1,
+          "stage": "validation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "resultCode": "none"
+        }
+      },
+      {
+        "ms": 88821,
+        "name": "composition.final",
+        "outcome": "ready",
+        "meta": {
+          "requestId": "composition-mx96rhlf-1",
+          "action": "reaction",
+          "task": "reaction",
+          "contractVersion": "C2.1",
+          "attempt": 1,
+          "stage": "validation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "resultCode": "none",
+          "durationMs": 88820.350683
+        }
+      }
+    ]
+  },
+  "browserFP32Diagnostic": {
+    "runtime": "@mlc-ai/web-llm@0.2.87",
+    "model": "Qwen2.5-1.5B-Instruct-q4f32_1-MLC",
+    "source": "Official config, tokenizer, binary and verified weight shards served from localhost to a diagnostic harness. Chrome for Testing 153.0.8010.12 using SwiftShader",
+    "privateProfile": "QuotaExceededError while saving weights",
+    "persistentProfile": "Engine ready, normal init progress showed 829 MiB / 30 shards physically loaded by 11 s. Stopped after approximately 94 seconds of generation without a completed answer to prioritize the production artifact. No production configuration changes."
+  },
+  "integratedRevision": "1fba128",
+  "integratedModuleDigests": [
+    "085f1e6f9427c7767d593d1fd9a8da8fd81e98aa506de3c54a1583032405ae1c  ../game/src/composition-requests.js",
+    "88267cf985e46b6f8fb8c2a5d2972e0f78edf0d7cd18e85c88a705ca9ad00bf9  ../game/src/offline-ai.js"
+  ],
+  "integratedRevisionResult": {
+    "case": "revise",
+    "model": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+    "result": {
+      "status": "unavailable",
+      "code": "generation_timeout",
+      "requestId": "composition-mx96wwrb-1",
+      "mode": "revise",
+      "intent": "Reduce work places to 4; keep everything else.",
+      "attempts": 1,
+      "admission": {
+        "status": "verified",
+        "promptTokens": 396,
+        "contextWindowTokens": 4096,
+        "maxOutputTokens": 640
+      },
+      "blocker": "The request timed out. Your input and last accepted plan are kept."
+    },
+    "elapsedMs": 90130,
+    "passed": false,
+    "events": [
+      {
+        "ms": 2,
+        "name": "composition.submitted",
+        "outcome": "started",
+        "meta": {
+          "requestId": "composition-mx96wwrb-1",
+          "action": "revise",
+          "task": "revise",
+          "contractVersion": "C2.1",
+          "attempt": 0,
+          "stage": "validation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "inputChars": 46
+        }
+      },
+      {
+        "ms": 218,
+        "name": "composition.admission",
+        "outcome": "passed",
+        "meta": {
+          "requestId": "composition-mx96wwrb-1",
+          "action": "revise",
+          "task": "revise",
+          "contractVersion": "C2.1",
+          "attempt": 1,
+          "stage": "admission",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "admissionStatus": "verified",
+          "resultCode": "none",
+          "promptTokens": 396,
+          "contextWindowTokens": 4096,
+          "maxOutputTokens": 640
+        }
+      },
+      {
+        "ms": 219,
+        "name": "request.queued",
+        "outcome": "queued",
+        "meta": {
+          "requestId": "composition-mx96wwrb-1",
+          "action": "revise",
+          "attempt": 1,
+          "generationAttempt": 0,
+          "stage": "queue",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "queueWaitMs": 0
+        }
+      },
+      {
+        "ms": 296,
+        "name": "request.admission",
+        "outcome": "passed",
+        "meta": {
+          "requestId": "composition-mx96wwrb-1",
+          "action": "revise",
+          "attempt": 1,
+          "generationAttempt": 0,
+          "stage": "admission",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "queueWaitMs": 0.2724870000001829,
+          "resultCode": "none",
+          "promptTokens": 396,
+          "contextWindowTokens": 4096,
+          "maxOutputTokens": 640
+        }
+      },
+      {
+        "ms": 296,
+        "name": "generation.started",
+        "outcome": "started",
+        "meta": {
+          "requestId": "composition-mx96wwrb-1",
+          "action": "revise",
+          "attempt": 1,
+          "generationAttempt": 1,
+          "stage": "generation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "queueWaitMs": 0.2724870000001829
+        }
+      },
+      {
+        "ms": 90128,
+        "name": "request.timeout",
+        "outcome": "timeout",
+        "meta": {
+          "requestId": "composition-mx96wwrb-1",
+          "action": "revise",
+          "attempt": 1,
+          "generationAttempt": 1,
+          "stage": "generation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "queueWaitMs": 0.2724870000001829,
+          "durationMs": 89909.059152,
+          "error": {
+            "name": "Error",
+            "message": "Request timeout"
+          }
+        }
+      },
+      {
+        "ms": 90130,
+        "name": "composition.final",
+        "outcome": "unavailable",
+        "meta": {
+          "requestId": "composition-mx96wwrb-1",
+          "action": "revise",
+          "task": "revise",
+          "contractVersion": "C2.1",
+          "attempt": 1,
+          "stage": "generation",
+          "modelId": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+          "runtimeVersion": "0.2.87",
+          "resultCode": "generation_timeout",
+          "durationMs": 90128.230046
+        }
+      }
+    ]
+  }
+}

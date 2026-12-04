@@ -1,0 +1,164 @@
+{
+  "requestsSha256": "085f1e6f9427c7767d593d1fd9a8da8fd81e98aa506de3c54a1583032405ae1c",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+  "runtime": "llama.cpp b12987 CPU GGUF",
+  "seed": 42,
+  "temperature": 0.2,
+  "maxOutputTokens": 640,
+  "contextTokens": 4096,
+  "scenarios": [
+    {
+      "id": "mixed",
+      "result": "pass",
+      "status": "ready",
+      "code": "none",
+      "attempts": 1,
+      "firstPass": true,
+      "unchanged": true,
+      "inputTokens": [
+        434
+      ],
+      "outputTokens": [
+        100
+      ],
+      "seconds": 27.9
+    },
+    {
+      "id": "target",
+      "result": "pass",
+      "status": "ready",
+      "code": "none",
+      "attempts": 1,
+      "firstPass": true,
+      "unchanged": true,
+      "inputTokens": [
+        464
+      ],
+      "outputTokens": [
+        23
+      ],
+      "seconds": 10.3
+    },
+    {
+      "id": "hours",
+      "result": "pass",
+      "status": "ready",
+      "code": "none",
+      "attempts": 1,
+      "firstPass": true,
+      "unchanged": true,
+      "inputTokens": [
+        465
+      ],
+      "outputTokens": [
+        10
+      ],
+      "seconds": 6.1
+    },
+    {
+      "id": "unclear",
+      "result": "pass",
+      "status": "clarify",
+      "code": "intent_unclear",
+      "attempts": 0,
+      "firstPass": true,
+      "unchanged": true,
+      "inputTokens": [],
+      "outputTokens": [],
+      "seconds": 0.1
+    },
+    {
+      "id": "reuse",
+      "result": "pass",
+      "status": "unsupported",
+      "code": "unsupported_operation",
+      "attempts": 0,
+      "firstPass": true,
+      "unchanged": true,
+      "inputTokens": [],
+      "outputTokens": [],
+      "seconds": 0.1
+    },
+    {
+      "id": "pitch",
+      "result": "pass",
+      "status": "ready",
+      "code": "none",
+      "attempts": 1,
+      "firstPass": true,
+      "unchanged": true,
+      "inputTokens": [
+        342
+      ],
+      "outputTokens": [
+        32
+      ],
+      "seconds": 6.4
+    },
+    {
+      "id": "reserve_program",
+      "result": "pass",
+      "status": "ready",
+      "code": "none",
+      "attempts": 1,
+      "firstPass": true,
+      "unchanged": true,
+      "inputTokens": [
+        371
+      ],
+      "outputTokens": [
+        84
+      ],
+      "seconds": 14.4
+    },
+    {
+      "id": "reserve_edit",
+      "result": "pass",
+      "status": "ready",
+      "code": "none",
+      "attempts": 1,
+      "firstPass": true,
+      "unchanged": true,
+      "inputTokens": [
+        475
+      ],
+      "outputTokens": [
+        13
+      ],
+      "seconds": 6.8
+    },
+    {
+      "id": "last-draft",
+      "result": "false ready",
+      "status": "ready",
+      "code": "none",
+      "attempts": 1,
+      "firstPass": false,
+      "unchanged": true,
+      "inputTokens": [
+        386
+      ],
+      "outputTokens": [
+        85
+      ],
+      "seconds": 10.2
+    },
+    {
+      "id": "last-edit",
+      "result": "false ready",
+      "status": "ready",
+      "code": "none",
+      "attempts": 1,
+      "firstPass": false,
+      "unchanged": true,
+      "inputTokens": [
+        466
+      ],
+      "outputTokens": [
+        23
+      ],
+      "seconds": 7.5
+    }
+  ],
+  "sourceRevision": "8df2e75837d6a949db3b087fcd1bf4cc1c003e61"
+}
