@@ -587,3 +587,60 @@ test('MP-065 MP-081 pinned WebLLM source guards and actual getInputData match co
     assert.equal(admitted.contextWindowTokens,4096);assert.equal(pipeline.artifact,undefined);
   }
 });
+
+test('MP-081 offline prompts request sparse component edits and retain the whole player request',async()=>{
+  const state=fresh(),intent='Reduce work places to four.',target=preview(state);
+  const ai=provider();ai.offline=true;let admitted,sent;
+  ai.admit=async prompt=>{admitted=prompt;return {ok:true,promptTokens:100,contextWindowTokens:4096,maxOutputTokens:640};};
+  ai.json=async prompt=>{sent=prompt;return {status:'clarify',questions:['Which activity?']};};
+  const result=await create({engine:E}).run({mode:'revise',state,proposal:target,intent,provider:ai});
+  assert.equal(result.status,'clarify');assert.equal(admitted,sent);
+  assert.ok(sent.includes(JSON.stringify(intent)));assert.ok(sent.includes('"work"'));
+  assert.ok(sent.length<3000,'the offline model should see a concise edit contract');
+});
+
+test('MP-076 MP-081 offline drafts ground explicit units and hours without repricing nearby uses',async()=>{
+  const state=fresh(),plots=land(state),runner=create({engine:E});
+  async function interpret(intent,components,hours=10){
+    const reply={program:{title:'Player project',components,conditions:{hours}}};
+    const ai=provider(reply,reply);ai.offline=true;
+    return runner.run({mode:'draft',state,plots,intent,provider:ai});
+  }
+  const uses=[{id:'stores',capability:'shop',quantity:2},{id:'bays',capability:'parking',quantity:9}];
+  const intent='Put two storefronts and nine parking spaces here. Operate 12 hours daily.';
+  assert.equal((await interpret(intent,uses,12)).status,'ready');
+  assert.equal((await interpret(intent,uses,10)).code,'intent_mismatch');
+  assert.equal((await interpret(intent,[uses[0]],12)).code,'intent_mismatch');
+  for(const capability of ['community','recreation']){
+    const sharedUnit=await interpret('Build a venue for 20 daily participants.',[{id:'venue',capability,quantity:20}]);
+    assert.equal(sharedUnit.status,'ready',sharedUnit.blocker);
+  }
+  const homes=[{id:'homes',capability:'housing',quantity:6}];
+  for(const text of ['The library next door opens for eight hours. Build six homes.','Build between five and seven homes.','Build six homes. Do not refit the warehouse.']){
+    const result=await interpret(text,homes);assert.equal(result.status,'ready',text+': '+result.blocker);
+  }
+});
+
+test('MP-077 MP-081 offline ambiguous multi-activity reference keeps the draft and asks for the target',async()=>{
+  const state=fresh(),p=program();p.components.push(part('east','shop',2,.5));
+  const proposal=E.previewProgram(state,{program:p,plots:land(state)}).proposal,before=E.canonical(proposal);
+  const ai={offline:true,json(){throw new Error('A missing target needs player input.');}};
+  for(const intent of ['Cut it to two.','Cut its capacity in half.']){
+    const result=await create({engine:E}).run({mode:'revise',state,proposal,intent,provider:ai});
+    assert.equal(result.status,'clarify');assert.equal(result.attempts,0);assert.equal(result.intent,intent);
+    assert.match(result.questions[0],/work/);assert.match(result.questions[0],/east/);
+    assert.equal(E.canonical(proposal),before);
+  }
+});
+
+test('MP-081 optimization retains full capacity context, and general drafts preserve ambiguous quantity meanings',async()=>{
+  const state=fresh(),plots=land(state);
+  const reply={program:{title:'Small park',components:[{id:'park',capability:'green',quantity:1}]}};
+  for(const intent of ['Do not demolish and build six homes. Build a park instead.','Build a neighborhood park with 10 spaces for market vendors.']){
+    const ai=provider(reply);ai.offline=true;
+    assert.equal((await create({engine:E}).run({mode:'draft',state,plots,intent,provider:ai})).status,'ready');
+  }
+  let prompt;const ai=provider();ai.offline=true;ai.json=async text=>{prompt=text;return {status:'clarify'};};
+  await create({engine:E}).run({mode:'draft',state,plots,intent:'Build as many homes as the selected land can support.',provider:ai});
+  assert.ok(prompt.includes('capacityPerArea'));assert.ok(prompt.includes('site'));
+});
