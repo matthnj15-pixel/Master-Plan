@@ -8,7 +8,7 @@ const aiModule = new URL('./offline-ai.js', scope);
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
-    await cache.addAll([shell.href, aiModule.href]);
+    await cache.add(new Request(shell.href, {cache: 'reload'}));
     await self.skipWaiting();
   })());
 });
@@ -30,6 +30,18 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate' && [shell.pathname, index.pathname].includes(url.pathname)) {
     event.respondWith(fetch(request).catch(() => caches.match(shell.href, { cacheName })));
   } else if (url.href === aiModule.href) {
-    event.respondWith(fetch(request).catch(() => caches.match(aiModule.href, { cacheName })));
+    // Cache optional code only when a player asks for it.
+    event.respondWith((async () => {
+      const cache = await caches.open(cacheName);
+      try {
+        const result = await fetch(request);
+        if (result.ok) await cache.put(request, result.clone());
+        return result;
+      } catch (error) {
+        const saved = await cache.match(request);
+        if (saved) return saved;
+        throw error;
+      }
+    })());
   }
 });

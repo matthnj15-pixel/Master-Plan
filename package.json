@@ -10,7 +10,8 @@
     "test:core": "node --test tests/engine.test.mjs tests/scenario.test.mjs tests/build.test.mjs && node scripts/trace.mjs",
     "trace": "node scripts/trace.mjs --report",
     "build:3d": "node scripts/build.mjs --channel dev --three-tools --out dist-3d",
-    "test:3d": "node --test tests/three-tools.test.mjs"
+    "test:3d": "node --test tests/three-tools.test.mjs",
+    "route": "node scripts/agent-route.mjs"
   },
   "engines": {
     "node": ">=20"

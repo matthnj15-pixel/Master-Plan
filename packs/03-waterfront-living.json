@@ -1,0 +1,26 @@
+{
+  "id": "waterfront-living",
+  "name": "Waterfront Living",
+  "recipes": [
+    {
+      "id": "creekside-cottages",
+      "title": "Creekside cottages",
+      "description": "Group six cottages around a rain garden that collects runoff.",
+      "components": [
+        { "capability": "housing", "label": "Cottages", "quantity": 6, "area": 0.25 },
+        { "capability": "stormwater", "label": "Rain garden", "quantity": 0.25, "area": 0.25 }
+      ]
+    },
+    {
+      "id": "riverfront-promenade",
+      "title": "Riverfront promenade",
+      "description": "Connect a row of homes to a public walking path, a riverside green, and a play area.",
+      "components": [
+        { "capability": "housing", "label": "Riverfront homes", "quantity": 20, "area": 0.75 },
+        { "capability": "access", "label": "Promenade", "quantity": 220, "area": 0.25 },
+        { "capability": "green", "label": "Riverside green", "quantity": 0.5, "area": 0.5 },
+        { "capability": "recreation", "label": "Play area", "quantity": 40, "area": 0.5 }
+      ]
+    }
+  ]
+}

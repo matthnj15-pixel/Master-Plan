@@ -65,6 +65,10 @@ test('MP-065 opted-in dev Pages reopens offline and uses the saved model for fre
   try {
     execFileSync('node', ['scripts/build.mjs', '--channel', 'dev', '--out', out], { cwd: root, stdio: 'pipe' });
     legacyPlanningFixture(out);
+    // Exercise legacy opt-in even with automatic offline installation disabled.
+    const {writeFileSync}=await import('node:fs');
+    const html=join(out,'index.html');
+    writeFileSync(html,readFileSync(html,'utf8').replace('"offlineShell":true','"offlineShell":false'));
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const url = `http://127.0.0.1:${server.address().port}/dev/`;
     browser = await chromium.launch();

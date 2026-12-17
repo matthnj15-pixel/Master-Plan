@@ -175,7 +175,7 @@ function showAIStatus(){
   if(sheet?.type==='composition')renderSheet();
   if(sheet?.type==='menu'){
     const status=$('#offlineAIStatus'),controls=$('#offlineAIControls');
-    if(status&&controls){status.textContent=localStatus||'Open from your Home Screen, then download a Qwen2.5 model on Wi-Fi for offline play.';controls.innerHTML=offlineControlsHTML();}
+    if(status&&controls){status.textContent=localStatus||'Optional. Download Qwen on Wi-Fi to interpret typed requests. Planning works without it.';controls.innerHTML=offlineControlsHTML();}
     else renderSheet();
   }
   const status=$('#planQwenStatus');
@@ -249,7 +249,7 @@ function offlineControlsHTML(){
 function offlineAIHTML(){
   if((!WEB_AI&&!diagnostics)||window.claude?.use)return'';
   return `<div class="box"><b>Offline AI</b>
-    <div id="offlineAIStatus" class="note" role="status" style="margin-top:6px">${esc(localStatus||'Open from your Home Screen, then download a Qwen2.5 model on Wi-Fi for offline play.')}</div>
+    <div id="offlineAIStatus" class="note" role="status" style="margin-top:6px">${esc(localStatus||'Optional. Download Qwen on Wi-Fi to interpret typed requests. Planning works without it.')}</div>
     <div id="offlineAIControls" class="chips" style="margin-top:8px">${WEB_AI?offlineControlsHTML():''}</div>
     ${diagnosticsHTML()}
   </div>`;
@@ -444,7 +444,7 @@ function renderBar(){
   if(picking){const n=picking.size;btn.hidden=true;
     $('#barnote').innerHTML=`<div class="pickbar"><span id="plotCount" data-count="${n}"><b>${n}</b> plot${n===1?'':'s'} selected</span><button class="btn sm" data-act="clearPlots">Clear all</button><button class="btn sm" data-act="plotsCancel">Cancel</button><button class="btn primary sm" data-act="plotsDone" ${n?'':'disabled'}>Done</button></div>`;return;}
   btn.hidden=false;
-  const ai=aiState==='on'?(AI?.offline?'Offline AI ready':'AI characters on'):aiState==='checking'?(localLoading?'Loading Offline AI…':'Connecting AI characters…'):qwenPlanSelected()?'Offline AI needs a retry':'AI off: quick options only';
+  const ai=aiState==='on'?(AI?.offline?'Offline AI ready':'AI characters on'):aiState==='checking'?(localLoading?'Loading Offline AI…':'Connecting AI characters…'):qwenPlanSelected()?'Offline AI needs a retry':(COMPOSITION?'AI off · manual planning':'AI off: quick options only');
   if(S.phase==='election'){btn.textContent='Go to the polls';btn.className='btn gold';}
   else if(S.phase==='bankrupt'||S.phase==='lost'||S.phase==='ended'){btn.textContent='Start a new town';btn.className='btn primary';}
   else{btn.textContent=`End ${calYear(S.year)}`;btn.className=next?'btn':'btn primary';}
@@ -934,6 +934,80 @@ function compositionExhibit(candidate,label){
   if(!candidate)return'';
   return `<section class="composition-candidate" aria-label="${esc(label)}"><div class="eyebrow">${esc(label)}</div>${PLAN_RENDERER.render({state:S,proposal:candidate.proposal,engine:E})||'<p class="note">A schematic is unavailable for this plan.</p>'}<p class="note revision-identity">Revision ${esc(revisionLabel(candidate.proposal.programRevision))}</p>${compositionForecast(candidate)}</section>`;
 }
+// Browsing a pack is transient. Only ordinary, editable activities enter the draft.
+function starterPacks(){
+  return COMPOSITION&&BUILD.flags.contentPacks&&!sheet.draft.targetId?BUILD.packs||[]:[];
+}
+function starterSelection(){
+  const packs=starterPacks(),pack=packs.find(p=>p.id===sheet.packId)||packs[0];
+  const recipe=pack?.recipes.find(r=>r.id===sheet.recipeId)||pack?.recipes[0];
+  const selected=recipe?.components.filter((_,i)=>sheet.starterChecks?.[i]!==false)||[];
+  const limit=E.programSchema().properties.components.maxItems;
+  return {packs,pack,recipe,selected,limit,full:sheet.working.components.length+selected.length>limit};
+}
+function starterSummary({selected,limit,full}){
+  const area=Number(selected.reduce((n,c)=>n+c.area,0).toFixed(4));
+  return full?`Choose fewer activities. A draft holds up to ${limit}.`:`${selected.length} selected · ${area} ${area===1?'plot':'plots'}`;
+}
+function starterPlans(open=false){
+  if(!starterPacks().length)return '';
+  const selection=starterSelection(),{packs,pack,recipe,selected,full}=selection;
+  const options=(rows,id)=>rows.map(r=>`<option value="${esc(r.id)}" ${r.id===id?'selected':''}>${esc(r.name||r.title)}</option>`).join('');
+  const units=new Map(capabilities().map(d=>[d.id,d.unit]));
+  const unit=c=>c.quantity===1?units.get(c.capability).replace(/s$/,''):units.get(c.capability);
+  return `<details class="starter-plans composition-form" ${open?'open':''}>
+    <summary>Starter plans<span class="note">Mix activities from ${packs.length} packs</span></summary>
+    <div class="details-content stack">
+      <div class="composition-grid">
+        <label>Pack<select id="starterPack">${options(packs,pack.id)}</select></label>
+        <label>Starter plan<select id="starterPlan">${options(pack.recipes,recipe.id)}</select></label>
+      </div>
+      <div class="note">${esc(recipe.description)}</div>
+      <div class="starter-items" role="group" aria-label="Activities to add">${recipe.components.map((c,i)=>`
+        <label><input type="checkbox" ${sheet.starterChecks?.[i]===false?'':'checked'}>
+          <span><b>${esc(c.label)}</b><span class="note">${c.quantity} ${esc(unit(c))} · ${c.area} ${c.area===1?'plot':'plots'}</span></span>
+        </label>`).join('')}
+      </div>
+      <div class="starter-add"><span class="note" role="status">${starterSummary(selection)}</span>
+        <button type="button" class="btn" data-comp="addStarter" ${full||!selected.length?'disabled':''}>Add to draft</button>
+      </div>
+    </div>
+  </details>`;
+}
+function changeStarter(input){
+  if(input.type==='checkbox'){
+    sheet.starterChecks=Array.from(document.querySelectorAll('.starter-items input'),el=>el.checked);
+    const selection=starterSelection();
+    $('.starter-add [role="status"]').textContent=starterSummary(selection);
+    $('[data-comp="addStarter"]').disabled=selection.full||!selection.selected.length;
+    return;
+  }
+  sheet.packId=$('#starterPack').value;
+  sheet.recipeId=input.id==='starterPlan'?input.value:null;
+  sheet.starterChecks=null;
+  $('.starter-plans').outerHTML=starterPlans(true);
+  $('#'+input.id).focus({preventScroll:true});
+}
+const activityId=()=>'activity-'+privateId().slice(0,36);
+function addStarter(){
+  const {recipe,selected,full}=starterSelection();
+  if(full||!selected.length)return;
+  const program=sheet.working,d=sheet.draft;
+  if(!program.components.length&&!d.versions.length){
+    const whole=selected.length===recipe.components.length;
+    if(program.title==='Untitled plan')program.title=whole?recipe.title:selected[0].label;
+    if(!d.text)d.text=whole?recipe.description:'Include '+selected.map(c=>c.label).join(', ')+'.';
+  }
+  for(const {capability,label,quantity,area} of selected){
+    program.components.push({id:activityId(),capability,label,quantity,area,sharedWith:null});
+  }
+  d.program=copy(program);
+  sheet.addedStarter=true;sheet.feedback='';d.feedback='';
+  invalidateCompositionInput(true);renderSheet();
+  $('.composition-controls').open=true;
+  $('[data-comp="addStarter"]').focus({preventScroll:true});
+  $('.starter-add [role="status"]').textContent=`Added ${selected.length===1?selected[0].label:selected.length+' activities'}. ${d.plots.length?'Edit or preview below.':'Choose a site below.'}`;
+}
 function componentControls(program){
   return `<div class="stack">${program.components.map((c,i)=>{
     const def=capabilities().find(d=>d.id===c.capability);
@@ -970,7 +1044,7 @@ function compositionFooter(){
     else if(resident.stance==='agree'&&!resident.prerequisites?.some(g=>g.satisfied!==true))actions=button('confirmRevision','Confirm public revision',!workspaceWritable());
     else actions=button('editRequest','Edit request');
   }else{
-    const typed=!!aiReady()&&!!compositionRunner,controlsReady=!!target&&!target.program||sheet.working.components.length>0,preferTyped=typed&&!sheet.controlsEdited;
+    const typed=!!aiReady()&&!!compositionRunner,controlsReady=!!target&&!target.program||sheet.working.components.length>0,preferTyped=typed&&!sheet.controlsEdited&&!(controlsReady&&starterPacks().length);
     const submit=`<button type="submit" form="compositionForm" class="btn${preferTyped?' primary':''}" ${preferTyped?'data-primary-action':''}>${candidate||target?'Preview typed revision':'Draft with Qwen'}</button>`;
     actions=preferTyped?submit+button('previewControls','Preview controls',!controlsReady,false):button('previewControls','Preview these controls',!controlsReady)+(typed?submit:'');
   }
@@ -982,11 +1056,12 @@ function compositionSheet(){
   const head=`<div class="eyebrow">Private ${target?'revision':'draft'} · ${d.versions.length}/8 saved versions</div><h2>${esc(program.title)}</h2>`;
   const conditionNumber=(key,label)=>`<label>${label}<input data-condition="${key}" type="number" step="any" value="${conditions[key]}"></label>`;
   let body=`${storageNotice()}<p class="note">${target?`Public accepted plan: ${esc(target.title)} · revision ${esc(revisionLabel(target.programRevision))}. Changes below are private until confirmed.`:'Drafting and comparing alternatives leave the public agenda and annual initiative unchanged.'}</p><p class="note" data-private-status role="status">${esc(sheet.privateNotice||'Private recovery is ready.')}</p>
+    ${starterPlans()}
     <form id="compositionForm" class="stack composition-form" data-form="composition"><label>Plan title<input id="compositionTitle" value="${esc(program.title)}"></label><label>Your original idea<textarea id="compositionIntent" rows="4" placeholder="Describe what you want this place to do…">${esc(d.text)}</textarea></label>
     <div class="chips"><button type="button" class="btn" data-comp="pickPlots" ${target?'disabled':''}>${d.plots.length?'Change':'Choose'} plots on the map</button><span class="note">${d.plots.length} plots selected${d.plots.length?`: ${esc(plotSummary(d.plots))}`:' · no site for a policy'}</span></div>
     ${!target?`<label>Or select a named site<select id="compositionSite"><option value="">Keep selected plots</option>${Object.entries(E.SITES).map(([id,plots])=>`<option value="${esc(id)}">${esc(E.PARCELS[id]?.name||id)} · ${plots.length} plots</option>`).join('')}</select></label>`:''}
     ${preview||target?`<label>Requested edit<textarea id="compositionEdit" rows="3" placeholder="Add an activity, reduce a quantity, or change operating conditions…">${esc(d.editText||'')}</textarea></label>`:''}
-    <p class="note">${aiReady()?'Your full text is sent to the interpreter; the engine validates and prices the result.':'Qwen is off. Compose activities and conditions below to make an engine preview.'}</p></form>
+    <p class="note">${aiReady()?'Your full text is sent to the interpreter; the engine validates and prices the result.':'Choose activities and conditions below to preview your plan. Text stays with the draft.'}</p></form>
     ${busy?'<p class="thinking" role="status">Preparing the requested plan…</p>':''}${compositionFeedback()}
     <details class="composition-controls"><summary>Activities and operating conditions</summary><div class="stack details-content">${target&&!target.program?legacyCompositionControls(target):`<label>Title<input data-program-title value="${esc(program.title)}"></label>${componentControls(program)}<div class="composition-grid">${conditionNumber('hours','Operating hours per day (0–24)')}<label>Deliveries<select data-condition="deliveries">${['none','daytime','anytime'].map(v=>`<option ${conditions.deliveries===v?'selected':''}>${v}</option>`).join('')}</select></label>${conditionNumber('buffer','Buffer area · plots')}${conditionNumber('preserve','Retained area · plots')}<label class="composition-check"><input type="checkbox" data-condition="access" ${conditions.access?'checked':''}> Maintain farm/service access</label><label class="composition-check"><input type="checkbox" data-condition="affordable" ${conditions.affordable?'checked':''}> Affordable homes</label></div>`}</div></details>
     ${preview?compositionExhibit(preview,sheet.previewDirty?'Last accepted preview':'Requested preview'):''}`;
@@ -1156,15 +1231,24 @@ async function compositionAction(d){
     const origin=sheet;await persistPrivateDraft(origin);cancelPlanRequest();pendingInit={composition:origin,plots:origin.draft.plots};
     picking=new Map(origin.draft.plots.map(t=>[t.join(','),t]));sheet=null;$('#sheetRoot').innerHTML='';renderAll();$('.mapcard').scrollIntoView({block:'start'});return;
   }
+  if(action==='addStarter'){addStarter();return;}
   if(action==='addComponent'){
     const def=capabilities().find(c=>c.id===$('#compositionCapability')?.value);if(!def)return;
-    sheet.working.components.push({id:'activity-'+privateId().slice(0,36),capability:def.id,label:def.label||def.id,quantity:def.quantity.min,area:def.area.min,sharedWith:null});
+    sheet.working.components.push({id:activityId(),capability:def.id,label:def.label||def.id,quantity:def.quantity.min,area:def.area.min,sharedWith:null});
     sheet.draft.program=copy(sheet.working);invalidateCompositionInput(true);renderSheet();return;
   }
   if(action==='previewControls'){
     const program=copy(sheet.working);program.intent=sheet.draft.text;
     const target=currentPublic(sheet.draft);
-    acceptCompositionPreview(target&&!target.program?E.previewLegacyRevision?.(S,target,sheet.draft.legacyPlan):previewCompositionProgram(program),sheet.draft.editText||sheet.draft.text);return;
+    const result=target&&!target.program?E.previewLegacyRevision?.(S,target,sheet.draft.legacyPlan):previewCompositionProgram(program);
+    const siteIssue=sheet.addedStarter&&result?.reasons?.includes('site_capacity_exceeded');
+    if(siteIssue){
+      const message=sheet.draft.plots.length?'Choose more plots or reduce the activity areas to fit this site.':'Choose a site on the map or select a named site before previewing.';
+      result.reasons=result.reasons.map(r=>r==='site_capacity_exceeded'?message:r);
+    }
+    const accepted=acceptCompositionPreview(result,sheet.draft.editText||sheet.draft.text);
+    if(sheet.addedStarter)revealSheetElement($(accepted?'.composition-forecast':siteIssue?'[data-comp="pickPlots"]':'.request-feedback'));
+    return;
   }
   if(action==='resident'){
     if(!freshCompositionPreview())return;const target=currentPublic(sheet.draft);if(!target)return;
@@ -1548,9 +1632,19 @@ function electionSheet(){
   }
   return[head,body];
 }
+function offlineMessage(){
+  if(window.MP_OFFLINE_STATUS==='ready')return 'Ready for offline play. Reopen in this browser or installation. No model needed.';
+  if(window.MP_OFFLINE_STATUS==='unavailable')return 'Offline copy unavailable. Reopen online and check browser storage.';
+  return 'Saving the game for offline play…';
+}
+window.addEventListener('mp-offline-change',()=>{
+  const label=$('#offlineTown');
+  if(label)label.textContent=offlineMessage();
+});
 function menuSheet(){
   const head=`<div class="eyebrow">Game</div><h2>Master Plan</h2>`;
   const body=`<div class="note">Version ${esc(BUILD.version)}${BUILD.commit?' ('+esc(BUILD.commit)+')':''}${DEV?' · dev build':''}. Your town saves automatically${DB?' to your Claude account':' in this browser'}${DEV?' in a separate dev save':''}. AI characters: ${aiState==='on'?'on':'off'}.</div>
+  ${window.MP_OFFLINE_STATUS?'<div class="box"><b>Offline play</b><p class="note" id="offlineTown" role="status">'+offlineMessage()+'</p></div>':''}
   ${offlineAIHTML()}
   ${accountImportHTML()}
   ${devToolsHTML()}
@@ -1884,7 +1978,7 @@ document.addEventListener('input',ev=>{
   if(sheet.type==='composition'){
     const d=sheet.draft;
     if(input.id==='acknowledgeScope'){sheet.acknowledgedScope=input.checked;syncCompositionFooter();return;}
-    if(input.id==='compositionCapability')return;
+    if(input.id==='compositionCapability'||input.closest('.starter-plans'))return;
     if(input.id==='compositionTitle'||input.hasAttribute('data-program-title')){sheet.working.title=input.value;d.program.title=input.value;}
     if(input.id==='compositionIntent')d.text=input.value;
     if(input.id==='compositionEdit')d.editText=input.value;
@@ -1906,6 +2000,7 @@ document.addEventListener('input',ev=>{
   }
 });
 document.addEventListener('change',ev=>{
+  if(sheet?.type==='composition'&&ev.target.closest('.starter-plans')){changeStarter(ev.target);return;}
   if(sheet?.type==='composition'&&ev.target.id==='compositionSite'&&ev.target.value){
     sheet.draft.plots=copy(E.SITES[ev.target.value]);sheet.requested=null;invalidateCompositionInput();renderAll();
   }

@@ -4,6 +4,17 @@ Use <https://matthnj15-pixel.github.io/Master-Plan/dev/> and a disposable Dev
 town. The displayed build revision must match the handoff evidence. Stable has
 its own save and leaves composed planning off.
 
+## Model-free path first
+
+1. Use a clean Dev installation with AI off. Wait for the menu to report offline readiness. Close it, disconnect, and reopen the same installation. Confirm the town is still there.
+2. In Private workspace create a draft. Open Starter plans. Choose Main Street and Corner bakery. Add both activities, select East End, and preview. Note the drawing, cost and support.
+3. Add just Cooperage from Bourbon Country. Adjust the title and worker count, preview again, then reopen the workspace. Check that the site, activities and edits survived. Post once, decide the proposal, end the year, and reload. Compare with a cottages plan from the same starting town.
+4. Test both portrait widths and the installed iPhone Duo separately. Keep the existing town safe by using a disposable test save.
+
+## Optional provider checks
+
+Only run this section for AI acceptance. Keep those results separate from offline gameplay.
+
 1. In the game menu, download Qwen 1.5B on a compatible WebGPU device and wait
    for model-ready status. The configured models are Qwen2.5 1.5B/3B
    `q4f16_1-MLC`, using WebLLM 0.2.87. Successful caching, generation and usable

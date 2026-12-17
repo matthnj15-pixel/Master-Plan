@@ -4,7 +4,9 @@ A town-planning game set in fictional Millbrooke, Pennsylvania. Each turn is a y
 
 ## Explore and play
 - **Game showcase:** [Meet Millbrook and compare the Old Mill proposals](https://matthnj15-pixel.github.io/Master-Plan/dev/about/) on the dev edition of GitHub Pages.
-- **Full game (AI characters, cloud saves):** the Master Plan claude.ai artifact. This is the primary way to play.
+- **Play offline on Dev.** Open [Dev Pages](https://matthnj15-pixel.github.io/Master-Plan/dev/) online, check the game menu for offline readiness, then reopen from the same browser or Home Screen installation. Browser storage can be cleared or evicted. No model required.
+- **Make a plan.** Open Private workspace, create a draft, then open Starter plans. Mix activities from [content packs](docs/packs.md), pick a site and preview the result. Saved plans keep ordinary editable components.
+- **Optional hosted play.** The claude.ai artifact supports AI characters and account saves.
 - **GitHub Pages:** https://matthnj15-pixel.github.io/Master-Plan/ runs the stable game with quick options and browser saves.
 - **Dev builds:** https://matthnj15-pixel.github.io/Master-Plan/dev/ and the Master Plan Dev artifact run what's on `dev`, with separate saves. Dev Pages can download Qwen for local inference on a compatible WebGPU device. No API key is required.
 - **Experimental planning loop:** private component plans, alternatives, resident operating conditions, explicit agenda decisions and persistent project drawings use the Dev-only `compositionPlans` flag. See the [play-test script](docs/dev-playtest.md) and [acceptance evidence](docs/autonomous-evidence.md); automated fixtures, real Qwen and physical-device results are distinct.

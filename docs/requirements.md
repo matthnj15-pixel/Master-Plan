@@ -149,3 +149,11 @@ previous Epic B notes. MP-070–073 remain separate visual-detail commitments;
 this run delivers functional schematic fidelity and project provenance, not
 unmodeled interior materials or furniture. Actual verification and remaining
 external gates are recorded in the autonomous evidence ledger.
+
+## Offline development packs (December 17, 2026)
+
+| ID | Requirement | Acceptance criteria | Verify | Status |
+|---|---|---|---|---|
+| MP-083 | Editable starter plans | Dev offers three data-only themed packs. Validate recipes at build time. Mix activities across packs on a private site, edit, preview and retain ordinary program data through reload without a model. Preserve the blank editor and Stable. | Test | Accepted |
+| MP-084 | Independent offline town | On the first connected Dev Pages visit, cache the playable game without a model or GPU. Reopen offline, advance and retain the same town. Keep existing optional model opt-in and channel separation. | Test | Accepted |
+| MP-085 | Risk-based development | Route work by risk and complexity, select focused local checks for known paths, fall back to full testing on unknown or shared changes and retain full integration gates. | Test | Accepted |

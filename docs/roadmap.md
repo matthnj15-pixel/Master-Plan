@@ -2,7 +2,14 @@
 
 Priorities are Nate's call. This list proposes an order.
 
-## Next
+## Current direction
+
+1. **Playable offline planning.** Ship editable combinations of existing activities as data packs. Keep generative models optional. Pause new model evaluations.
+2. **Visual identity.** Give existing functions reusable building appearances and show construction on the map. Prototype one district before defining a full asset format.
+3. **Two futures.** Compare ten years from one seed under two strategies. Measure development, resident reactions and finances, then check whether the differences are visible in the town.
+4. **Redevelopment.** Explore retaining a building while changing its function once the simulation can preserve that history.
+
+## Backlog
 1. **Balance pass on safety and affordability.** Play several runs and tune the numbers in `src/engine.js` so neither meter is trivially high or a guaranteed drain.
 2. **Term two content.** New proposals for years 5 to 8 so the agenda doesn't go empty after the first election.
 3. **Opposition mode.** After an election loss, play from one council seat, block or bargain with Greg Marsh's agenda, and run again in four years.
@@ -13,7 +20,3 @@ Priorities are Nate's call. This list proposes an order.
 - **Generated proposals.** A pool of proposal templates that appear based on the town's state, so later years don't need hand-written schedules.
 - **Milestones.** A goal track (a "comprehensive plan" book) that unlocks new options as the town grows.
 - **More towns.** Other Pennsylvania starting towns with different geography and pressures.
-
-## Known gaps
-- AI characters only work in the claude.ai build. The GitHub Pages build uses quick options.
-- Years after the first election currently have no scheduled proposals besides your own initiatives.

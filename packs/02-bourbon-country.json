@@ -1,0 +1,26 @@
+{
+  "id": "bourbon-country",
+  "name": "Bourbon Country",
+  "recipes": [
+    {
+      "id": "barrel-workshop",
+      "title": "Barrel workshop",
+      "description": "Give eight barrel makers a workshop next to a storage shed.",
+      "components": [
+        { "capability": "workplace", "label": "Cooperage", "quantity": 8, "area": 0.25 },
+        { "capability": "storage", "label": "Barrel store", "quantity": 20, "area": 0.25 }
+      ]
+    },
+    {
+      "id": "distillery-grounds",
+      "title": "Distillery grounds",
+      "description": "Set a distillery and a barrel warehouse beside a grain field with a separate loading lane.",
+      "components": [
+        { "capability": "agriculture", "label": "Grain field", "quantity": 1, "area": 1 },
+        { "capability": "workplace", "label": "Still house", "quantity": 18, "area": 0.5 },
+        { "capability": "storage", "label": "Barrel warehouse", "quantity": 60, "area": 0.75 },
+        { "capability": "access", "label": "Loading lane", "quantity": 80, "area": 0.25 }
+      ]
+    }
+  ]
+}

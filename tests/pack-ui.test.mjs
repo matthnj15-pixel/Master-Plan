@@ -1,0 +1,78 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {chromium} from 'playwright';
+
+const saved=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('masterplan.dev.save.v4')).state);
+
+test('MP-083 touch players can mix starter activities, compare previews and post with packs switched off',async t=>{
+  const out=mkdtempSync(join(tmpdir(),'mp-pack-ui-'));
+  t.after(()=>rmSync(out,{recursive:true,force:true}));
+  execFileSync('node',['scripts/build.mjs','--channel','dev','--out',out]);
+  const html=readFileSync(join(out,'index.html'),'utf8'),browser=await chromium.launch();
+  t.after(()=>browser.close());
+  for(const width of [669,400]){
+    const page=await browser.newPage({viewport:{width,height:951},isMobile:true,hasTouch:true}),errors=[];
+    page.on('pageerror',error=>errors.push(String(error)));
+    page.setDefaultTimeout(6000);
+    await page.route('**/*',route=>route.request().isNavigationRequest()?route.fulfill({contentType:'text/html',body:html}):route.abort());
+    await page.goto('https://town.test/');
+    const workspace=page.locator('#panel [data-comp="workspace"]'),picker=page.locator('.starter-plans');
+    const pack=picker.getByRole('combobox',{name:'Pack',exact:true}),plan=picker.getByRole('combobox',{name:'Starter plan',exact:true});
+    const add=picker.getByRole('button',{name:/Add to draft/}),preview=page.locator('[data-comp="previewControls"]'),post=page.locator('[data-comp="post"]');
+    await workspace.tap();await page.locator('[data-comp="new"]').tap();
+    const before=await saved(page);
+    const summary=picker.locator('summary'),bounds=await summary.boundingBox();
+    assert.ok(bounds.y>=0&&bounds.y+bounds.height<850,'players can find starter plans without scrolling');
+    await summary.tap();
+    const names=await pack.locator('option').allTextContents();
+    for(const name of ['Bourbon Country','Main Street','Waterfront Living'])assert.ok(names.includes(name));
+    await pack.selectOption({label:'Main Street'});await plan.selectOption({label:'Market square'});
+    assert.equal(await picker.getByRole('checkbox').count(),3);
+    await plan.selectOption({label:'Corner bakery'});
+    assert.deepEqual(await picker.locator('summary,select,input,button').evaluateAll(nodes=>nodes.filter(el=>{
+      const r=el.getBoundingClientRect();return r.width<44||r.height<44||r.left<0||r.right>innerWidth;
+    }).map(el=>el.outerHTML)),[]);
+    await add.tap();
+    assert.equal(await page.inputValue('#compositionTitle'),'Corner bakery');
+    assert.ok(await page.inputValue('#compositionIntent'));
+    await preview.tap();
+    assert.match(await page.locator('.request-feedback').innerText(),/choose a site/i);
+    assert.equal(await post.count(),0);
+    await page.selectOption('#compositionSite','east_end');
+    await preview.tap();await post.waitFor();
+    const forecast=await page.locator('.composition-forecast').boundingBox();
+    assert.ok(forecast.y>0&&forecast.y<550,'the forecast comes into view after preview');
+    await pack.selectOption({label:'Waterfront Living'});await plan.selectOption({label:'Creekside cottages'});
+    assert.ok(await post.isEnabled(),'browsing leaves the accepted preview untouched');
+    await page.fill('#compositionTitle','River co-op');await page.fill('#compositionIntent','Keep the bakery and add a workshop.');
+    await page.locator('[data-component-field="label"]').first().fill('Co-op counter');
+    await page.fill('[data-condition="hours"]','8');
+    await pack.selectOption({label:'Bourbon Country'});await plan.selectOption({label:'Barrel workshop'});
+    const checks=picker.getByRole('checkbox');
+    await checks.last().tap();await checks.first().tap();assert.ok(await add.isDisabled());
+    await checks.first().tap();await add.tap();
+    const ids=await page.locator('[data-component]').evaluateAll(es=>es.map(el=>el.dataset.component));
+    assert.equal(ids.length,3);assert.equal(new Set(ids).size,3);
+    assert.equal(await post.count(),0);
+    assert.equal(await preview.getAttribute('data-primary-action'),'');
+    await preview.tap();await post.waitFor();
+    assert.ok(Number(await page.locator('[data-comparison-field="cost"] [data-delta]').getAttribute('data-delta'))>0);
+    assert.equal(await page.locator('.pane').evaluate(el=>el.scrollWidth>el.clientWidth),false);
+    assert.deepEqual(await saved(page),before);
+    await page.locator('#sheetRoot [data-comp="workspace"]').tap();await page.locator('[data-comp-open]').waitFor();
+    await page.evaluate(()=>localStorage.setItem('mp.flagOverrides',JSON.stringify({contentPacks:false})));
+    await page.reload();await workspace.tap();await page.locator('[data-comp-open]').tap();
+    await post.waitFor();assert.equal(await picker.count(),0);
+    await post.tap();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('masterplan.dev.save.v4')).state.initiativeYear===1);
+    const proposal=(await saved(page)).proposals.find(p=>p.id==='init1');
+    assert.equal(proposal.program.title,'River co-op');assert.equal(proposal.program.intent,'Keep the bakery and add a workshop.');
+    assert.equal(proposal.program.conditions.hours,8);assert.equal(proposal.plots.length,6);
+    assert.deepEqual(proposal.program.components.map(c=>c.id),ids);
+    assert.deepEqual(proposal.program.components.map(c=>c.label),['Co-op counter','Bread kitchen','Cooperage']);
+    assert.deepEqual(errors,[]);await page.close();
+  }
+});
