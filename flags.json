@@ -35,6 +35,11 @@
       "description": "Mix starter plans from local content packs in the private editor.",
       "dev": true,
       "stable": false
+    },
+    "eclipseUI": {
+      "description": "Eclipse map-first interface, switches and steppers. Reload after changing.",
+      "dev": true,
+      "stable": false
     }
   }
 }

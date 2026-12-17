@@ -31,7 +31,14 @@ const prelude = `var MP_BUILD=${JSON.stringify(build)};
 (function(){if(MP_BUILD.channel!=='dev')return;try{var o=JSON.parse(localStorage.getItem('mp.flagOverrides')||'{}');for(var k in o)if(k in MP_BUILD.flags)MP_BUILD.flags[k]=!!o[k];}catch(e){}})();
 `;
 
-const template = read('src/index.html');
+let template = read('src/index.html');
+if (flags.eclipseUI) {
+  const face = readFileSync(join(root,'src/eclipse/inter.woff2')).toString('base64');
+  const css = read('src/eclipse/theme.css').replace('/*INTER*/',face);
+  const license = read('src/eclipse/inter.txt');
+  template = template.replace('</style>', () => '</style><style id="eclipseStyle" media="not all">/*\n'+license+'\n*/'+css+'</style>')
+    .replace('/*UI*/', () => read('src/eclipse/controls.js')+'\n/*UI*/');
+}
 for (const marker of ['/*ENGINE*/', '/*UI*/', '/*HOST_GROTESK*/', '/*HOST_GROTESK_LICENSE*/']) {
   if (!template.includes(marker)) throw new Error(`src/index.html is missing the ${marker} marker`);
 }

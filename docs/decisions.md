@@ -100,3 +100,7 @@ Decisions Nate made, with the date. New decisions go at the bottom.
 ## 2026-12-17: Offline-first component planning and scoped engineering
 
 Nate approved the pivot to a model-independent town simulation and modular development packs. Dev Pages is the first play surface. Core play must work without downloading weights, initializing a provider or contacting a remote service after the initial cache. Preserve optional Qwen/Claude integration and benchmarks, pause new model trials, and retain the existing evidence requirements for claims about those providers. The MP-083 to MP-085 slice adds mixed starters, independent shell caching and risk-based engineering. It does not expand the simulation vocabulary or change saves. Pack titles describe editable collections of existing functions. Promote a new mechanic only when supported combinations cannot deliver the intended consequence.
+
+## 2026-12-17: Eclipse v2
+
+Nate approved the Graphite and Pearl preview with compact switches and editable steppers. Adopt it on Dev behind eclipseUI. The phone map comes first, with an Agenda shortcut and a horizontal meter strip. Keep the real offline and persistence paths, preserve Stable, and store appearance separately from town state.
