@@ -1,0 +1,27 @@
+{
+  "id": "harvest-valley",
+  "name": "Harvest Valley",
+  "recipes": [
+    {
+      "id": "roadside-produce",
+      "title": "Roadside produce stand",
+      "description": "Grow vegetables beside a small farm shop. Pair the stand with a bakery or a tasting room.",
+      "components": [
+        { "capability": "agriculture", "label": "Market garden", "quantity": 0.25, "area": 0.25 },
+        { "capability": "shop", "label": "Produce stand", "quantity": 1, "area": 0.25 }
+      ]
+    },
+    {
+      "id": "harvest-fair",
+      "title": "Harvest fair",
+      "description": "Host a 60-person harvest fair with a demonstration field, a produce barn and two market stalls.",
+      "components": [
+        { "capability": "agriculture", "label": "Demonstration field", "quantity": 1, "area": 1 },
+        { "capability": "storage", "label": "Produce barn", "quantity": 35, "area": 0.5 },
+        { "capability": "shop", "label": "Market stalls", "quantity": 2, "area": 0.5 },
+        { "capability": "event", "label": "Fairground", "quantity": 60, "area": 0.5 },
+        { "capability": "green", "label": "Picnic grove", "quantity": 0.5, "area": 0.5 }
+      ]
+    }
+  ]
+}

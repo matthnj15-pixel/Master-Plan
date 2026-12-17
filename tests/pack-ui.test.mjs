@@ -133,3 +133,38 @@ test('MP-086 Graphite opens on the map, Pearl survives reload and the Dev overri
     await page.close();
   }
 });
+
+test('MP-088 Harvest Valley site rotates through four views without editing the town',async t=>{
+  const out=mkdtempSync(join(tmpdir(),'mp-harvest-'));
+  t.after(()=>rmSync(out,{recursive:true,force:true}));
+  execFileSync(process.execPath,['scripts/build.mjs','--channel','dev','--out',out]);
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  for(const width of [400,669]){
+    const page=await browser.newPage({viewport:{width,height:951},isMobile:true,hasTouch:true});
+    page.setDefaultTimeout(5000);
+    await page.goto('file://'+join(out,'index.html'));
+    await page.tap('#panel [data-comp=workspace]');
+    await page.tap('[data-comp=new]');
+    await page.tap('.starter-plans summary');
+    await page.selectOption('#starterPack','harvest-valley');
+    await page.selectOption('#starterPlan','harvest-fair');
+    await page.tap('[data-comp=addStarter]');
+    await page.selectOption('#compositionSite','east_end');
+    await page.tap('[data-comp=previewControls]');
+    await page.tap('.site-model summary');
+    const canvas=page.locator('.site-model canvas').first();
+    await page.waitForSelector('.site-model canvas[data-rotation="0"]');
+    const pixels=()=>canvas.evaluate(c=>c.toDataURL());
+    const before=await saved(page),images=[await pixels()];
+    for(let i=0;i<4;i++){
+      await page.tap('[data-turn="1"]');
+      images.push(await pixels());
+    }
+    assert.equal(new Set(images).size,4);
+    assert.ok(images[0]===images[4]);
+    assert.deepEqual(await saved(page),before);
+    assert.ok(await canvas.evaluate(c=>c.closest('.pane').scrollWidth<=c.closest('.pane').clientWidth));
+    await page.close();
+  }
+});

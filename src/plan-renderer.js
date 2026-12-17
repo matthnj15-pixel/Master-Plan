@@ -235,6 +235,67 @@ const PLAN_RENDERER = (() => {
       ctx.restore();
     }
   }
-  return {render,layoutShapes,drawLayout};
+  // Local x/y stay inside each allocation. Elevation uses one projected tile as a unit.
+  function drawModels(ctx,plans,project,unit){
+    const objects=[];
+    for(const p of plans)for(const s of layoutShapes(p)){
+      if(!s.componentId||s.sharedWith||s.area<=0)continue;
+      const x=s.plot[0]+s.offset,y=s.plot[1],w=s.area;
+      const point=(u,v,h=0)=>{
+        const [a,b]=project(x+w*u,y+v);
+        return [a,b-h*unit];
+      };
+      function add(u,v,draw){objects.push({depth:point(u,v)[1],draw});}
+      function face(vertices,color){
+        ctx.fillStyle=color;
+        ctx.beginPath();
+        vertices.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));
+        ctx.closePath();ctx.fill();
+      }
+      // Sort sides by projected depth so quarter turns expose the correct walls.
+      function block(u,v,a,b,z,h,wall,shadow,roof,pitch=0){
+        const ring=t=>[[u,v],[a,v],[a,b],[u,b]].map(([i,j])=>point(i,j,t));
+        const base=ring(z),top=ring(z+h);
+        const order=[0,1,2,3].sort((i,j)=>base[i][1]+base[(i+1)%4][1]-base[j][1]-base[(j+1)%4][1]);
+        const peak=point((u+a)/2,(v+b)/2,z+h+pitch);
+        for(const i of order){
+          const j=(i+1)%4;
+          face([base[i],base[j],top[j],top[i]],i%2?shadow:wall);
+        }
+        if(!pitch)face(top,roof);
+        else for(const i of order)face([top[i],top[(i+1)%4],peak],i%2?shadow:roof);
+      }
+      const scale=Math.min(1,Math.sqrt(w*1.6));
+      if(s.role==='farm'){
+        for(let i=0;i<6;i++)add(.5,.12+i*.15,()=>{
+          const v=.08+i*.15;
+          block(.05,v,.95,v+.085,0,.045,'#789744','#527035',i%2?'#9ab950':'#c5ce60');
+        });
+      }else if(['green','pond','recreation'].includes(s.role)){
+        for(const [u,v] of [[.28,.27],[.72,.72]])add(u,v,()=>{
+          block(u-.04,v-.04,u+.04,v+.04,0,.17*scale,'#90613d','#624329','#714126');
+          block(u-.2,v-.17,u+.2,v+.17,.14*scale,.16*scale,'#57844e','#376542','#94b65d',.24*scale);
+        });
+      }else if(['mixed','homes','storage','event','workshop','civic'].includes(s.role)){
+        add(.5,.5,()=>{
+          const shop=s.role==='mixed',tent=s.role==='event',barn=s.role==='storage';
+          const h=(tent?.24:shop?.36:s.role==='homes'?.65:.48)*scale;
+          block(.1,.13,.9,.87,0,h,barn?'#b54d38':'#f1cf98',barn?'#803b31':'#b88b65','#fff1ce');
+          if(!barn)block(.095,.125,.905,.875,h*.28,h*.36,'#63939a','#385d64','#f0dab1');
+          if(shop){
+            for(let i=0;i<7;i++){
+              const c=i%2?'#fff2cf':'#ce4934';
+              block(.04,.08+i*.12,.96,.2+i*.12,h,.065,c,c,c);
+            }
+          }else block(.06,.09,.94,.91,h,.035,'#f6e3ba',tent?'#cf5639':'#494956',tent?'#fff1bf':barn?'#74777d':'#975242',.22*scale);
+        });
+      }
+    }
+    objects.sort((a,b)=>a.depth-b.depth);
+    ctx.save();
+    for(const item of objects)item.draw();
+    ctx.restore();
+  }
+  return {render,layoutShapes,drawLayout,drawModels};
 })();
 if(typeof module!=='undefined')module.exports=PLAN_RENDERER;

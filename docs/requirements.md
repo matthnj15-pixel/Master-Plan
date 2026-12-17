@@ -154,7 +154,7 @@ external gates are recorded in the autonomous evidence ledger.
 
 | ID | Requirement | Acceptance criteria | Verify | Status |
 |---|---|---|---|---|
-| MP-083 | Editable starter plans | Dev offers three data-only themed packs. Validate recipes at build time. Mix activities across packs on a private site, edit, preview and retain ordinary program data through reload without a model. Preserve the blank editor and Stable. | Test | Accepted |
+| MP-083 | Editable starter plans | Dev offers at least three data-only themed packs. Validate recipes at build time. Mix activities across packs on a private site, edit, preview and retain ordinary program data through reload without a model. Preserve the blank editor and Stable. | Test | Accepted |
 | MP-084 | Independent offline town | On the first connected Dev Pages visit, cache the playable game without a model or GPU. Reopen offline, advance and retain the same town. Keep existing optional model opt-in and channel separation. | Test | Accepted |
 | MP-085 | Risk-based development | Route work by risk and complexity, select focused local checks for known paths, fall back to full testing on unknown or shared changes and retain full integration gates. | Test | Accepted |
 
@@ -164,3 +164,4 @@ external gates are recorded in the autonomous evidence ledger.
 |---|---|---|---|---|
 | MP-086 | Eclipse mobile planning | With Eclipse enabled on Dev, show the map first on phones, preserve direct agenda access, support Graphite and Pearl, compact switches with 44px touch targets for settings and activities, and bounded steppers with direct entry for planning numbers. Keep explicit scope consent as a checkbox. MP-058 and MP-059 continue to govern the default Stable appearance and layout. | Test | Accepted |
 | MP-087 | Accessible planning density | Eclipse defaults to Comfortable with an optional local Compact layout. Wrap statistics, support enlarged header text, keep focus in sheets, and check both themes for WCAG 2.1 A and AA regressions across planning screens. | Test | Accepted |
+| MP-088 | Harvest Valley and 3D site models | On Dev, mix Harvest Valley recipes with other packs. Rotate a site model from a component plan and show elevated landmarks on the isometric map using the same saved allocations. Leave costs, decisions and boundaries unchanged. | Test | Accepted |

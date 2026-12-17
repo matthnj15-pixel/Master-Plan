@@ -36,6 +36,11 @@
       "dev": true,
       "stable": false
     },
+    "siteModels": {
+      "description": "Rotatable site models and raised buildings on the town map.",
+      "dev": true,
+      "stable": false
+    },
     "eclipseUI": {
       "description": "Eclipse map-first interface, switches and steppers. Reload after changing.",
       "dev": true,
