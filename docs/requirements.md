@@ -163,3 +163,4 @@ external gates are recorded in the autonomous evidence ledger.
 | ID | Requirement | Acceptance criteria | Verify | Status |
 |---|---|---|---|---|
 | MP-086 | Eclipse mobile planning | With Eclipse enabled on Dev, show the map first on phones, preserve direct agenda access, support Graphite and Pearl, compact switches with 44px touch targets for settings and activities, and bounded steppers with direct entry for planning numbers. Keep explicit scope consent as a checkbox. MP-058 and MP-059 continue to govern the default Stable appearance and layout. | Test | Accepted |
+| MP-087 | Accessible planning density | Eclipse defaults to Comfortable with an optional local Compact layout. Wrap statistics, support enlarged header text, keep focus in sheets, and check both themes for WCAG 2.1 A and AA regressions across planning screens. | Test | Accepted |

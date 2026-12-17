@@ -27,7 +27,60 @@ document.querySelector('.maptools').prepend(agenda);
 agenda.onclick=()=>document.querySelector('.panel').scrollIntoView();
 const capabilities=new Map(ENGINE.capabilities().map(d=>[d.id,d]));
 let count=0;
+const root=document.getElementById('sheetRoot');
+const densityKey='masterplan.dev.density';
+const html=document.documentElement;
+html.dataset.density='comfortable';
+try{if(localStorage.getItem(densityKey)==='compact')html.dataset.density='compact';}catch{}
+function addDensityOption(){
+  const label=document.createElement('label'),toggle=document.createElement('input');
+  label.className='density-option';
+  label.textContent='Compact layout';
+  toggle.type='checkbox';
+  toggle.checked=html.dataset.density==='compact';
+  toggle.onchange=()=>{
+    html.dataset.density=toggle.checked?'compact':'comfortable';
+    try{localStorage.setItem(densityKey,html.dataset.density);}catch{}
+  };
+  label.append(toggle);
+  root.querySelector('.sh-body').prepend(label);
+}
+
+// Sheets are replaced during editing. Keep the background inert until the last sheet closes.
+let opener,modal;
+document.addEventListener('focusin',event=>{
+  if(!root.contains(event.target))opener=event.target;
+});
+new MutationObserver(()=>{
+  const dialog=root.querySelector('[role=dialog]');
+  if(dialog===modal)return;
+  modal=dialog;
+  for(const el of document.querySelectorAll('.wrap,.actionbar'))el.inert=!!dialog;
+  if(!dialog){
+    const replacement=opener?.dataset.comp==='workspace'&&document.querySelector('#panel [data-comp=workspace]');
+    (opener?.isConnected?opener:replacement||document.getElementById('menuBtn')).focus({preventScroll:true});
+    return;
+  }
+  const heading=dialog.querySelector('h2');
+  if(heading){
+    heading.id||='ec-dialog-title';
+    dialog.setAttribute('aria-labelledby',heading.id);
+  }
+  dialog.tabIndex=-1;
+  if(!dialog.contains(document.activeElement))dialog.focus({preventScroll:true});
+}).observe(root,{childList:true});
+root.addEventListener('keydown',event=>{
+  if(event.key!=='Tab'||!modal)return;
+  const items=[...modal.querySelectorAll('button,input,select,textarea,summary,a[href],[tabindex="0"]')]
+    .filter(el=>!el.disabled&&el.getClientRects().length&&el.tabIndex>=0);
+  const first=items[0],last=items.at(-1);
+  if(!first||event.shiftKey&&(event.target===first||event.target===modal)||!event.shiftKey&&event.target===last){
+    event.preventDefault();
+    (event.shiftKey?last:first)?.focus();
+  }
+});
 function enhance(){
+ if(root.dataset.key==='menu:'&&!root.querySelector('.density-option'))addDensityOption();
  for(const el of document.querySelectorAll('#sheetRoot input[type=checkbox]:not(#acknowledgeScope)')){
   el.classList.add('ec-switch');el.setAttribute('role','switch');
  }
@@ -61,5 +114,7 @@ function enhance(){
   el.addEventListener('input',refresh);refresh();
  }
 }
+const bar=document.querySelector(".actionbar");
+new ResizeObserver(()=>html.style.setProperty("--bar-height",bar.offsetHeight+"px")).observe(bar);
 window.MP_ECLIPSE={enhance};
 })();
