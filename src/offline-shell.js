@@ -14,6 +14,9 @@
     // Offline reloads can already have a controller. Never depend on a network update.
     if(sw.controller && await caches.match(url.href,{cacheName:name}))return status('ready');
     const registration=await sw.register('./offline-worker.js');
+    // register() may resolve with yesterday's worker while a new build is online.
+    if(registration.active && !registration.installing && !registration.waiting &&
+       !await caches.match(url.href,{cacheName:name}))await registration.update();
     const worker=registration.installing || registration.waiting || registration.active;
     if(!worker)return status('unavailable');
     await new Promise((resolve,reject)=>{

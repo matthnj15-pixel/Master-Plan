@@ -9,6 +9,13 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
     await cache.add(new Request(shell.href, {cache: 'reload'}));
+    // Earlier versions cached the optional adapter. Refresh it before retiring
+    // the old worker. A missing adapter must never invalidate the playable shell.
+    try {
+      if (await caches.match(aiModule.href)) {
+        await cache.add(new Request(aiModule.href, {cache: 'reload', signal: AbortSignal.timeout(4000)}));
+      }
+    } catch { /* The next online opt-in can populate it. */ }
     await self.skipWaiting();
   })());
 });

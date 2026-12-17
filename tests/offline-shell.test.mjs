@@ -58,3 +58,40 @@ test('MP-084 Dev caches a playable town before model setup and survives offline 
   assert.equal((await read(page)).year,3);
   assert.equal(await page.evaluate(()=>localStorage.getItem('millbrook.v1')),null);
 });
+
+test('MP-084 MP-065 updating a cached shell refreshes a previously installed optional module',async t=>{
+  const out=mkdtempSync(join(tmpdir(),'mp-upgrade-'));
+  t.after(()=>rmSync(out,{recursive:true,force:true}));
+  execFileSync(process.execPath,['scripts/build.mjs','--channel','dev','--out',out]);
+  let previous=true;
+  const server=createServer((req,res)=>{
+    const serve=(type,body)=>res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'}).end(body);
+    if(req.url==='/dev/')return serve('text/html',previous?'<title>Old town</title>':readFileSync(join(out,'index.html')));
+    if(req.url==='/dev/offline-ai.js')return serve('text/javascript',previous?'export const old=true':readFileSync(join(out,'offline-ai.js')));
+    if(req.url==='/dev/offline-worker.js')return serve('text/javascript',previous?
+      "self.addEventListener('install',e=>e.waitUntil(caches.open('master-plan-offline-shell:/dev/:previous').then(c=>c.addAll(['./','./offline-ai.js']))));self.addEventListener('activate',e=>e.waitUntil(clients.claim()));"
+      :readFileSync(join(out,'offline-worker.js')));
+    res.writeHead(404).end();
+  });
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  t.after(()=>server.close());
+  const url='http://127.0.0.1:'+server.address().port+'/dev/';
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  const ctx=await browser.newContext();
+  let page=await ctx.newPage();
+  page.setDefaultTimeout(10000);
+  await page.goto(url);
+  await page.evaluate(()=>navigator.serviceWorker.register('./offline-worker.js'));
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  previous=false;
+  await page.reload();
+  await page.waitForFunction(()=>window.MP_OFFLINE_STATUS==='ready');
+  await page.close();
+  await ctx.setOffline(true);
+  server.close();
+  page=await ctx.newPage();
+  await page.goto(url);
+  assert.equal(await page.evaluate(async()=>typeof (await import('./offline-ai.js')).startOfflineAI),'function');
+  assert.ok(!(await page.evaluate(()=>caches.keys())).includes('master-plan-offline-shell:/dev/:previous'));
+});
