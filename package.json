@@ -17,6 +17,7 @@
     "node": ">=20"
   },
   "devDependencies": {
+    "axe-core": "4.10.3",
     "playwright": "^1.63.0",
     "three": "0.187.0"
   }

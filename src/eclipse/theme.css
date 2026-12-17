@@ -114,3 +114,29 @@ body{margin:0}.devtag{background:none;padding:0;color:var(--muted);font-size:12p
 #acknowledgeScope:checked::after{content:"✓";color:var(--accent-fg);background:var(--accent)}
 .ec-stepper input::-webkit-inner-spin-button{appearance:none}
 .ec-stepper input{appearance:textfield;text-align:center}
+
+/* Allow large text to reflow without reducing hit areas. */
+:root{--reading:16px;--secondary:14px;--stat-padding:12px}
+:root[data-density=compact]{--reading:14px;--secondary:13px;--stat-padding:7px}
+body{font-size:var(--reading)}
+.hdr{flex-wrap:wrap}
+.brand{flex:1 1 210px}
+.brand>div,.when,.meter>*{min-width:0;overflow-wrap:anywhere}
+.when{margin-left:auto;flex-wrap:wrap}
+#theme{padding:0;width:auto;min-width:44px;height:auto;min-height:44px;flex:0 0 auto}
+.maptools .seg{flex-wrap:wrap}
+.actionbar .btn,.maptools button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr));overflow:visible;gap:8px}
+.meter{padding:var(--stat-padding) 8px}
+.meter .l{text-transform:none;letter-spacing:normal}
+.note,.number-row,.devtag,.mapinfo,.meter .l,.meter .d,.plan-caption,.plan-price,
+.plan-counts,.plan-legend,.plan-exhibit-head,.composition-controls label,.composition-form label{font-size:var(--secondary)}
+.plan-exhibit{color:#28231f}
+.plan-exhibit .plan-caption{color:#524b41}
+.density-option{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;cursor:pointer}
+.ec-switch::after{outline:1px solid var(--ec-soft)}
+.ec-switch:checked::before{background:#392e22}
+.ec-switch:not(:checked)::before{background:#faf6ef}
+:focus-visible{outline:2px solid var(--ec-focus);outline-offset:2px}
+html{scroll-padding-bottom:var(--bar-height)}
+.wrap{padding-bottom:calc(var(--bar-height,140px) + 24px)}
