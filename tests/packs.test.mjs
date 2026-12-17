@@ -90,7 +90,7 @@ test('MP-083 each theme offers editable engine previews and compact starters mix
     assert.ok(result.forecast.money.costK > 0);
     return result;
   }
-  const themes = ['Main Street', 'Bourbon Country', 'Waterfront Living'].map(name => packs.find(p => p.name === name));
+  const themes = ['Main Street', 'Bourbon Country', 'Waterfront Living','Harvest Valley'].map(name => packs.find(p => p.name === name));
   for (const pack of packs) {
     for (const recipe of pack.recipes) {
       const area = recipe.components.reduce((n, c) => n + c.area, 0);

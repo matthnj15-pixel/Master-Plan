@@ -500,3 +500,24 @@ test('MP-060 MP-076 exact historical A and current built geometry remain valid a
   current=commit(current,'resolveYear',{});const restored=E.migrate(clone(current)),built=restored.built.find(b=>b.id===p.id);assert.equal(E.isSupportedSave(restored),true);assert.deepEqual(clone(built.layout),accepted);assert.doesNotThrow(()=>R.render({state:restored,proposal:built,engine:E}));assert.deepEqual(clone(R.layoutShapes(built)),clone(R.layoutShapes({layout:accepted})));
   const off=engine(false),legacy=JSON.parse(readFileSync(new URL('./fixtures/millbrooke-v2-save.json',import.meta.url),'utf8'));assert.equal(off.isSupportedSave(off.migrate(clone(legacy))),true);assert.equal(E.isSupportedSave(E.migrate(clone(legacy))),true);
 });
+
+test('MP-088 delivered produce stand reproduces its proposed geometry after reload',()=>{
+  const R=realRenderer();
+  const recipe=JSON.parse(readFileSync(new URL('../packs/04-harvest.json',import.meta.url),'utf8')).recipes[0];
+  const model=proposal=>{
+    const vertices=[];
+    const point=(x,y)=>vertices.push([x,y]);
+    const ctx={save(){},restore(){},beginPath(){},moveTo:point,lineTo:point,closePath(){},fill(){}};
+    R.drawModels(ctx,[proposal],(x,y)=>[(x-y)*20,(x+y)*10],20);
+    assert.ok(vertices.length>100);
+    return vertices;
+  };
+  let s=fresh(31);
+  const plan=program(recipe.components.map((c,i)=>({...c,id:'crop-'+i,sharedWith:null})));
+  s=post(s,plan,land(s,1));
+  const p=s.proposals.at(-1),expected=model(p);
+  for(const member of Object.values(s.council))member.rel=100;
+  s=commit(s,'decision',{proposalId:p.id,action:'vote',funding:'cash',route:E.approvalRoute(s,p).id});
+  const restored=E.migrate(clone(commit(s,'resolveYear',{})));
+  assert.deepEqual(model(restored.built.find(b=>b.id===p.id)),expected);
+});

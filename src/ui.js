@@ -665,7 +665,9 @@ function drawIso(ctx,W,H){
         if(r!=='parking'&&p.safety==='streetlights'&&(i%2===0))lamp(rx+.1,ry+.1);break;}
     }
   }
-  drawProgramMap(ctx,(x,y)=>Pf(...rotateGridPoint(x,y)));
+  const project=(x,y)=>Pf(...rotateGridPoint(x,y));
+  drawProgramMap(ctx,project);
+  if(COMPOSITION&&BUILD.flags.siteModels)PLAN_RENDERER.drawModels(ctx,mapPrograms(),project,th);
   ctx.restore();
 }
 function tileAt(px,py){
@@ -932,7 +934,7 @@ function compositionForecast(candidate){
 }
 function compositionExhibit(candidate,label){
   if(!candidate)return'';
-  return `<section class="composition-candidate" aria-label="${esc(label)}"><div class="eyebrow">${esc(label)}</div>${PLAN_RENDERER.render({state:S,proposal:candidate.proposal,engine:E})||'<p class="note">A schematic is unavailable for this plan.</p>'}<p class="note revision-identity">Revision ${esc(revisionLabel(candidate.proposal.programRevision))}</p>${compositionForecast(candidate)}</section>`;
+  return `<section class="composition-candidate" aria-label="${esc(label)}"><div class="eyebrow">${esc(label)}</div>${planExhibit({state:S,proposal:candidate.proposal,engine:E})||'<p class="note">A schematic is unavailable for this plan.</p>'}<p class="note revision-identity">Revision ${esc(revisionLabel(candidate.proposal.programRevision))}</p>${compositionForecast(candidate)}</section>`;
 }
 // Browsing a pack is transient. Only ordinary, editable activities enter the draft.
 function starterPacks(){
@@ -1189,7 +1191,7 @@ function projectRecordHTML(record){
 function projectSheet(){
   const record=(S.projectRecords||[]).find(r=>r.proposalId===sheet.id),p=[...S.built,...S.pending,...S.proposals].find(p=>p.id===sheet.id);
   if(!p&&!record)return['<h2>Project history</h2>','<p class="note">This project has no retained record.</p>'];
-  return [`<div class="eyebrow">Project history</div><h2>${esc(p?.title||record.title)}</h2>`,`${p?PLAN_RENDERER.render({state:S,proposal:p,engine:E})||'':''}${record?projectRecordHTML(record):`<p class="note">${esc(p.status||'Under construction')} · ${esc(p.blurb||'')}</p>`}`];
+  return [`<div class="eyebrow">Project history</div><h2>${esc(p?.title||record.title)}</h2>`,`${p?planExhibit({state:S,proposal:p,engine:E})||'':''}${record?projectRecordHTML(record):`<p class="note">${esc(p.status||'Under construction')} · ${esc(p.blurb||'')}</p>`}`];
 }
 function invalidateCompositionInput(controls=false){
   if(sheet?.type!=='composition')return;
@@ -1280,7 +1282,50 @@ async function compositionAction(d){
 function cancelPlanRequest(){if(activePlanRequest){activePlanRequest.abort();activePlanRequest=null;busy=false;}}
 function openSheet(s){cancelPlanRequest();sheet=s;lobbyOpen=null;renderSheet();if(s.type==='menu')void refreshDiagnostics();}
 function closeSheet(){if(sheet?.type==='composition'){privateLive=sheet;void persistPrivateDraft();}cancelPlanRequest();sheet=null;$('#sheetRoot').innerHTML='';renderAll();}
+const siteModels=[];
+function planExhibit(options){
+  const exhibit=PLAN_RENDERER.render(options),p=options.proposal;
+  if(!exhibit||!COMPOSITION||!BUILD.flags.siteModels||options.existing||!p?.layout?.plots.length)return exhibit;
+  const id=siteModels.push(p)-1;
+  return exhibit+'<details class="site-model" data-model="'+id+'"><summary>Explore 3D site</summary>'+
+    '<canvas role="img" aria-label="'+esc(p.title+' · '+p.program.components.map(c=>c.label).join(', '))+'" width="960" height="600" style="display:block;width:100%;height:auto;background:#e3ead9;border-radius:12px"></canvas>'+
+    '<div class="chips"><button type="button" class="btn" data-turn="-1">Rotate left</button><button type="button" class="btn" data-turn="1">Rotate right</button></div>'+
+    '<p class="note">Illustrative heights. Shared activities use their host building.</p></details>';
+}
+function paintSite(model,turn=0){
+  const p=siteModels[model.dataset.model];
+  if(!p)return;
+  const canvas=model.querySelector('canvas'),ctx=canvas.getContext('2d');
+  const rotation=(Number(canvas.dataset.rotation||0)+turn+4)%4;
+  canvas.dataset.rotation=rotation;
+  const rotate=(x,y)=>[[x,y],[-y,x],[-x,-y],[y,-x]][rotation];
+  const iso=(x,y)=>{const [u,v]=rotate(x,y);return [(u-v)*.5,(u+v)*.25];};
+  const corners=p.layout.plots.flatMap(([x,y])=>[iso(x,y),iso(x+1,y),iso(x+1,y+1),iso(x,y+1)]);
+  const xs=corners.map(c=>c[0]),ys=corners.map(c=>c[1]);
+  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys)-.55,bottom=Math.max(...ys);
+  const size=Math.min(870/(right-left),520/(bottom-top));
+  const project=(x,y)=>{
+    const [a,b]=iso(x,y);
+    return [480+size*(a-(left+right)/2),300+size*(b-(top+bottom)/2)];
+  };
+  ctx.clearRect(0,0,960,600);
+  for(const [x,y] of p.layout.plots){
+    ctx.beginPath();ctx.moveTo(...project(x,y));
+    for(const pt of [[x+1,y],[x+1,y+1],[x,y+1]])ctx.lineTo(...project(...pt));
+    ctx.closePath();ctx.fillStyle='#b8cc91';ctx.fill();ctx.strokeStyle='#8ca36c';ctx.stroke();
+  }
+  PLAN_RENDERER.drawLayout(ctx,p,project);
+  PLAN_RENDERER.drawModels(ctx,[p],project,size*.5);
+}
+document.addEventListener('toggle',e=>{
+  if(e.target.matches('.site-model[open]'))paintSite(e.target);
+},true);
+document.addEventListener('click',e=>{
+  const button=e.target.closest('[data-turn]');
+  if(button)paintSite(button.closest('.site-model'),Number(button.dataset.turn));
+});
 function renderSheet(){
+  siteModels.length=0;
   const root=$('#sheetRoot');if(!sheet){root.innerHTML='';return;}
   const key=sheet.type+':'+(sheet.id||''),sameSheet=root.dataset.key===key;
   const prevScroll=sameSheet?(root.querySelector('.pane')?.scrollTop||0):0;
@@ -1373,7 +1418,7 @@ function planComparison(p){
   const selected=sheet.preview||p.id;
   const preview=options.find(q=>q.id===selected)||p;
   const existing=selected==='existing';
-  const drawing=PLAN_RENDERER.render({state:S,proposal:preview,engine:E,existing});
+  const drawing=planExhibit({state:S,proposal:preview,engine:E,existing});
   if(!drawing)return'';
   if(!E.plotsOf(p,S).length)return `<section class="plan-comparison box" aria-label="No-site proposal"><p class="plan-reviewed"><b>Reviewing: ${esc(p.title)}</b></p>${drawing}</section>`;
   return `<section class="plan-comparison box" aria-label="Site plan comparison"><div class="eyebrow">Planning exhibit</div><p class="plan-reviewed"><b>Reviewing: ${esc(p.title)}</b></p>
