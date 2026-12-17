@@ -25,6 +25,16 @@
       "description": "Illustrated site plans and read-only Old Mill comparison.",
       "dev": true,
       "stable": false
+    },
+    "offlineShell": {
+      "description": "Save the playable Pages app on this device without installing a model.",
+      "dev": true,
+      "stable": false
+    },
+    "contentPacks": {
+      "description": "Mix starter plans from local content packs in the private editor.",
+      "dev": true,
+      "stable": false
     }
   }
 }

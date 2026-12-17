@@ -31,6 +31,11 @@ async function cacheGame() {
     worker.addEventListener('statechange', check);
     check();
   });
+  // A first opt-in can load this module before the worker controls the page.
+  const scope = new URL(registration.scope);
+  const name = 'master-plan-offline-shell:' + scope.pathname + ':' + globalThis.MP_BUILD.commit;
+  const cache = await caches.open(name);
+  if (!await cache.match(import.meta.url)) await cache.add(import.meta.url);
 }
 
 async function loadRuntime(download, check) {

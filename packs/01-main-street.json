@@ -1,0 +1,25 @@
+{
+  "id": "main-street",
+  "name": "Main Street",
+  "recipes": [
+    {
+      "id": "corner-bakery",
+      "title": "Corner bakery",
+      "description": "Pair a neighborhood bread counter with a kitchen for six bakers.",
+      "components": [
+        { "capability": "shop", "label": "Bakery counter", "quantity": 1, "area": 0.25 },
+        { "capability": "workplace", "label": "Bread kitchen", "quantity": 6, "area": 0.25 }
+      ]
+    },
+    {
+      "id": "market-square",
+      "title": "Market square",
+      "description": "Line a public square with three small shops and leave room for an outdoor market and a pedestrian arcade.",
+      "components": [
+        { "capability": "shop", "label": "Market row", "quantity": 3, "area": 0.75 },
+        { "capability": "event", "label": "Outdoor market", "quantity": 100, "area": 0.75 },
+        { "capability": "access", "label": "Pedestrian arcade", "quantity": 300, "area": 0.5 }
+      ]
+    }
+  ]
+}

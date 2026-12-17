@@ -86,3 +86,12 @@ test('Pages builds include the showcase beside the game entry point', () => {
     assert.doesNotMatch(build.artifact, /showcase\.js/);
   }
 });
+
+test('MP-083 MP-084 data-only starters and automatic installation stay off Stable',()=>{
+  for(const page of [dev.pages,dev.artifact])assert.ok(buildInfo(page).packs.length>=3);
+  for(const page of [stable.pages,stable.artifact]){
+    assert.equal(buildInfo(page).packs,undefined);
+    assert.ok(!page.includes('prepareOfflineTown'));
+  }
+  assert.ok(!dev.artifact.includes('prepareOfflineTown'));
+});
