@@ -986,6 +986,7 @@ function changeStarter(input){
   sheet.recipeId=input.id==='starterPlan'?input.value:null;
   sheet.starterChecks=null;
   $('.starter-plans').outerHTML=starterPlans(true);
+  window.MP_ECLIPSE?.enhance();
   $('#'+input.id).focus({preventScroll:true});
 }
 const activityId=()=>'activity-'+privateId().slice(0,36);
@@ -1011,7 +1012,7 @@ function addStarter(){
 function componentControls(program){
   return `<div class="stack">${program.components.map((c,i)=>{
     const def=capabilities().find(d=>d.id===c.capability);
-    return `<fieldset class="component-control" data-component="${esc(c.id)}"><legend>${esc(def?.label||c.capability)} · ${esc(c.label)}</legend><div class="composition-grid"><label>Activity name<input data-component-field="label" value="${esc(c.label)}"></label><label>Quantity · ${esc(def?.unit||'units')}<input data-component-field="quantity" type="number" step="any" value="${c.quantity}"></label><label>Area · plot equivalents<input data-component-field="area" type="number" step="any" value="${c.area}"></label><label>Shares floor space with<select data-component-field="sharedWith"><option value="">Separate space</option>${program.components.filter(q=>q.id!==c.id&&!q.sharedWith).map(q=>`<option value="${esc(q.id)}" ${q.id===c.sharedWith?'selected':''}>${esc(q.label)}</option>`).join('')}</select></label></div><button type="button" class="btn" data-comp-remove="${i}">Remove activity</button></fieldset>`;
+    return `<fieldset class="component-control" data-component="${esc(c.id)}"><legend>${esc(def?.label||c.capability)} · ${esc(c.label)}</legend><div class="composition-grid"><label>Activity name<input data-component-field="label" value="${esc(c.label)}"></label><label>Quantity · ${esc(def?.unit||'units')}<input data-component-field="quantity" type="number" data-kind="${esc(c.capability)}" step="any" value="${c.quantity}"></label><label>Area · plot equivalents<input data-component-field="area" type="number" data-kind="${esc(c.capability)}" step="any" value="${c.area}"></label><label>Shares floor space with<select data-component-field="sharedWith"><option value="">Separate space</option>${program.components.filter(q=>q.id!==c.id&&!q.sharedWith).map(q=>`<option value="${esc(q.id)}" ${q.id===c.sharedWith?'selected':''}>${esc(q.label)}</option>`).join('')}</select></label></div><button type="button" class="btn" data-comp-remove="${i}">Remove activity</button></fieldset>`;
   }).join('')}</div><div class="composition-grid"><label>Add an activity<select id="compositionCapability">${capabilities().map(d=>`<option value="${esc(d.id)}">${esc(d.label||d.id)} · ${esc(d.unit)}</option>`).join('')}</select></label><button type="button" class="btn" data-comp="addComponent">Add activity</button></div>`;
 }
 function legacyCompositionControls(target){
@@ -1296,6 +1297,7 @@ function renderSheet(){
   else if(sheet.type==='workspace'){[head,body]=privateWorkspaceSheet();}
   else if(sheet.type==='project'){[head,body]=projectSheet();}
   root.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="pane"><div class="sh-head"><div style="min-width:0">${head}</div>${sheet.type==='report'||sheet.type==='election'||sheet.type==='over'?'':'<button class="iconbtn" data-act="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>'}</div><div class="sh-body">${body}</div>${sheet.type==='composition'?compositionFooter():''}</div></div>`;
+  window.MP_ECLIPSE?.enhance();
   root.querySelectorAll('details').forEach((el,i)=>{el.open=openDetails.includes(i);});
   const pane=root.querySelector('.pane');pane.scrollTop=prevScroll;
   root.querySelectorAll('canvas.plan').forEach(cv=>{const p=S.proposals.find(q=>q.id===cv.dataset.p);if(p)drawPlan(cv,p);});

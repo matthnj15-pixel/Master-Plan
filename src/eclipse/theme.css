@@ -1,0 +1,116 @@
+/* Eclipse UI · import once. Override --ec-* properties after this file. */
+@font-face {
+  font-family: "EC Inter";
+  src: url("/*INTER*/") format("woff2");
+  font-display: swap;
+  font-weight: 100 900;
+}
+:root {
+  --ec-font: "EC Inter", system-ui, sans-serif;
+  --ec-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --ec-space: .25rem;
+  --ec-radius-sm: .625rem;
+  --ec-radius: 1.25rem;
+  --ec-pill: 100rem;
+  --ec-width: 77rem;
+  --ec-gutter: clamp(1.125rem,5vw,5rem);
+  --ec-speed: 180ms;
+  --ec-ease: cubic-bezier(.2,.7,.2,1);
+  --ec-reveal-time: 680ms;
+}
+:root, [data-ec-theme="dark"] {
+  --ec-bg: #0e0e0f;
+  --ec-panel: #1b1a1b;
+  --ec-raised: #2b2929;
+  --ec-text: #f7f5f2;
+  --ec-soft: #b6b2ae;
+  --ec-muted: #a09d99;
+  --ec-line: #ffffff21;
+  --ec-border: #ffffff42;
+  --ec-accent: #ecc99c;
+  --ec-fill: #201c18;
+  --ec-ok: #afd6b9;
+  --ec-error: #ffaba2;
+  --ec-focus: #ffd497;
+  --ec-wash: #ffffff0e;
+  --ec-field: #101011c9;
+  --ec-pop: #242323;
+  --ec-depth: 0 14px 36px #0005, 0 3px 6px #0004;
+  --ec-surface: radial-gradient(110% 100% at 0% 0%, #fff8f00a,transparent 70%),
+    linear-gradient(160deg,#ffffff06,transparent 65%),var(--ec-panel);
+  --ec-rim: linear-gradient(144deg,#fff8ebcc,#e8ddd231 19%,#d1c6be22 68%,#fff5dc87 100%);
+  --ec-glass: radial-gradient(ellipse 75% 55% at 80% 130%,#d1b59870,transparent),
+    linear-gradient(163deg,#4d4946e3,#272525ec 48%,#34302df5);
+  --ec-gloss: inset 0 1px 2px #fff9ec64,inset 0 -2px 4px #b19d8954,0 2px 5px #0005;
+  --ec-recess: inset 0 2px 4px #0006,0 1px 0 #ffffff0f;
+}
+[data-ec-theme="light"] {
+  --ec-bg: #f4f1ec;
+  --ec-panel: #faf8f5;
+  --ec-raised: #e6e1d9;
+  --ec-text: #26211e;
+  --ec-soft: #554f49;
+  --ec-muted: #68625d;
+  --ec-line: #45301d29;
+  --ec-border: #39251161;
+  --ec-accent: #80531e;
+  --ec-fill: #fffaf3;
+  --ec-ok: #275e41;
+  --ec-error: #9c3931;
+  --ec-focus: #84521c;
+  --ec-wash: #6046270d;
+  --ec-field: #f2efeb;
+  --ec-pop: #fcfaf6;
+  --ec-depth: 0 12px 30px #4937211c, 0 3px 6px #42301b18;
+  --ec-surface: linear-gradient(135deg,#fff9,transparent),var(--ec-panel);
+  --ec-rim: linear-gradient(140deg,#fff,#a4978566 40%,#ae9a865e 69%,#fff);
+  --ec-glass: linear-gradient(165deg,#fffefa,#dfd8cf 56%,#f7f1e8);
+  --ec-gloss: inset 0 1px 3px white,inset 0 -2px 4px #8e77634a,0 2px 5px #49372126;
+  --ec-recess: inset 0 2px 4px #40322618,0 1px 0 white;
+}
+:root[data-ec-theme]{color-scheme:dark;--bg:var(--ec-bg);--fg:var(--ec-text);--surface:var(--ec-panel);--surface-2:var(--ec-raised);--accent-ink:var(--ec-accent);--accent:var(--ec-accent);--muted:var(--ec-soft);--line:var(--ec-line);--control-line:var(--ec-border);--gold:var(--ec-accent);--gold-tint:var(--ec-fill);--good:var(--ec-ok);--bad:var(--ec-error);--accent-tint:var(--ec-fill);--f-display:var(--ec-font);--f-body:var(--ec-font);--paper:var(--ec-panel);--ink:var(--ec-text)}
+:root[data-ec-theme=light]{color-scheme:light;--accent-fg:white}
+body{background:var(--bg);font-size:14px}
+.hdr{gap:8px;padding-bottom:18px}.brand,.when{gap:10px}.brand h1{font-size:clamp(19px,4vw,26px);letter-spacing:-.045em}
+.hdr .seal{width:30px}.eyebrow{color:var(--ec-accent)}
+.btn,.iconbtn,.mapctl button,.seg button[aria-pressed=true]{border-radius:30px;background:var(--ec-glass);box-shadow:var(--ec-gloss);color:var(--ec-text);border:0}
+.btn.primary{background:linear-gradient(170deg,#fffefa,#eadbc9 52%,#fff5ec);color:#241f19}
+[data-ec-theme=light] .btn.primary{background:linear-gradient(160deg,#524a43,#181616 57%,#3e3832);color:white}
+.seg{border-radius:40px;box-shadow:var(--ec-recess)}.item,.box,details,.mapcard{border-radius:18px;background:var(--ec-surface)}.mapcard{box-shadow:var(--ec-depth)}
+.town-heading{display:none}.town-context{display:flex;flex-direction:column}.mapcard{order:-1}.meters{margin:16px 0 0}
+.maptools{flex-direction:row-reverse;padding:10px 12px;gap:6px}.mapinfo{font-size:12px}.actionbar{background:color-mix(in srgb,var(--ec-panel) 92%,transparent);backdrop-filter:blur(18px)}
+#theme{font-size:21px}.desk-heading{margin-bottom:12px}.desk-heading h2{font-size:25px}
+@media(max-width:899px){.town-context{order:-1}.wrap{padding:18px 14px 165px}.layout{gap:18px}.meters{display:flex;overflow:auto;padding:2px 0 6px;scrollbar-width:none}.meters>*{flex:0 0 110px}.panel{scroll-margin-top:20px}.maptools .seg button{padding-inline:11px}}
+@media(max-width:540px){.hdr .seal,.when .sub{display:none}.when{gap:6px}.hdr .yr{font-size:18px}.brand{flex:1}.brand h1{font-size:18px}.hdr{flex-wrap:nowrap}.maptools .seg button{font-size:13px}.maptools{padding-inline:7px}.maptools .btn{padding-inline:12px}.mapctl{gap:4px}}
+@media(min-width:900px){#agendaJump{display:none}}
+body{margin:0}.devtag{background:none;padding:0;color:var(--muted);font-size:12px}.iconbtn#theme{font-family:Arial,sans-serif;color:var(--accent-ink)}.mapctl button{min-height:44px}
+.starter-items label,.composition-controls label.composition-check{min-height:52px;justify-content:space-between;flex-direction:row;cursor:pointer}
+
+#sheetRoot input.ec-switch:focus-visible,.nudge:focus-visible{outline:2px solid var(--ec-focus);outline-offset:3px}
+.number-row{min-width:0;display:grid;gap:8px;font-size:13px}
+#sheetRoot .ec-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;width:100%;gap:0;padding:3px;border-radius:28px;background:var(--ec-field);border:1px solid var(--ec-line);box-shadow:var(--ec-recess)}
+#sheetRoot .ec-stepper input{font:550 16px var(--ec-font);font-variant-numeric:tabular-nums;background:none;min-width:0;width:100%;height:44px;padding:0;color:var(--fg);border:none}
+.nudge{height:44px;width:44px;color:var(--ec-text);background:var(--ec-glass);box-shadow:var(--ec-gloss);border:none;border-radius:50%;font:450 23px var(--ec-font);touch-action:manipulation}
+.nudge:disabled{opacity:.33;box-shadow:none;background:transparent}
+.nudge:active{box-shadow:var(--ec-recess)}
+/* A 27px switch inside a 44px touch target. */
+#sheetRoot input.ec-switch[type=checkbox],#sheetRoot #acknowledgeScope{
+ appearance:none;-webkit-appearance:none;order:2;position:relative;flex:0 0 48px;
+ width:48px;height:44px;padding:0;margin:0;background:none;border:none;cursor:pointer
+}
+.ec-switch::after,.ec-switch::before,#acknowledgeScope::after{
+ content:"";position:absolute;border-radius:24px;inset:8.5px 0;
+ background:linear-gradient(160deg,#171617,#494647);box-shadow:var(--ec-recess)
+}
+.ec-switch:checked::after{background:linear-gradient(145deg,#b8946f,#f4ddbc 75%,#c9aa8d)}
+.ec-switch::before{
+ inset:11px auto auto 3px;width:22px;height:22px;z-index:1;
+ background:linear-gradient(160deg,#c6b8a5,#6b655f);box-shadow:0 2px 4px #0006
+}
+.ec-switch:checked::before{transform:translateX(20px);background:linear-gradient(157deg,#fff,#f8f2e9 55%,#c6b8a5)}
+@media(prefers-reduced-motion:no-preference){.ec-switch::before{transition:transform .16s}}
+#sheetRoot #acknowledgeScope{order:0}
+#acknowledgeScope::after{inset:11px 13px;border-radius:5px;border:1px solid var(--control-line);background:var(--ec-field);text-align:center}
+#acknowledgeScope:checked::after{content:"✓";color:var(--accent-fg);background:var(--accent)}
+.ec-stepper input::-webkit-inner-spin-button{appearance:none}
+.ec-stepper input{appearance:textfield;text-align:center}

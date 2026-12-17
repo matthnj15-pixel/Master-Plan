@@ -66,7 +66,7 @@ test('MP-075 MP-053 MP-054 diagnostics remain reachable with Qwen off and date c
    const controls=await page.locator('#qwenDiagnostics input,#qwenDiagnostics button').evaluateAll(es=>es.map(e=>({width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height})));
    assert.ok(controls.every(c=>c.width>=44&&c.height>=44));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    await page.fill('#diagnosticsFrom','');await page.getByText(/choose both.*date|enter both.*date/i).waitFor();assert.equal(await page.locator('[data-act="diagnosticsExport"]').isDisabled(),true);
-   await page.fill('#diagnosticsFrom','2099-01-02');await page.fill('#diagnosticsThrough','2099-01-01');await page.getByText(/through.*before|from.*after|start.*after|from must be on or before through/i).waitFor();
+   await page.fill('#diagnosticsFrom','2099-01-02');await page.fill('#diagnosticsThrough','2099-01-01');await page.locator('[data-diagnostics-preview]').filter({hasText:/through.*before|from.*after|start.*after|from must be on or before through/i}).waitFor();
    await page.fill('#diagnosticsFrom','2099-01-01');await page.getByText(/no diagnostic events|no events.*selected/i).waitFor();assert.equal(await page.locator('[data-act="diagnosticsExport"]').isDisabled(),true);
    assert.deepEqual(errors,[]);
   }finally{await ctx.close();}
