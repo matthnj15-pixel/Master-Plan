@@ -115,15 +115,18 @@ function surfaces(gl,footprints){
   // Tiers of needle sprays taper towards the leader of a white pine.
   ctx.clearRect(0,0,size,size);
   rect(125,16,6,240,'#514133');
-  for(let j=0;j<68;j++){
-    const y=7+j*3.05,w=(8+j*1.04)*(.74+rand()*.52);
+  for(let j=0;j<40;j++){
+    const y=10+j*5.06,w=(14+Math.sin(j*.11)*18+j*1.67)*(.72+rand()*.67);
     for(const side of [-1,1]){
-      const n=side*w;
-      ctx.fillStyle=['#203e32','#315338','#496941','#46634a'][j%4];
-      ctx.beginPath();ctx.moveTo(128,y);
-      for(let a=1;a<=20;a++)ctx.lineTo(128+n*a/20,y+a*.68+rand()*6);
-      for(let a=20;a>=0;a--)ctx.lineTo(128+n*a/20,y+18+rand()*9);
-      ctx.fill();
+      const length=w*side;
+      ctx.strokeStyle='#514638';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(128,y);ctx.lineTo(128+length,y+14);ctx.stroke();
+      for(let k=0;k<24;k++){
+        const a=k/24,px=128+length*a,py=y+15*a+Math.sin(a*3)*6;
+        ctx.strokeStyle=['#233f32','#355539','#557445','#45634a'][Math.floor(rand()*4)];
+        ctx.lineWidth=2+rand()*3;
+        ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+side*(2+rand()*9),py-9+rand()*19);ctx.stroke();
+      }
     }
   }
   layer(22);
@@ -211,7 +214,7 @@ function district(record){
     for(let j=0;j<6;j++){
       const a=j*Math.PI/3,b=a+Math.PI/3;
       const at=(t,y,w)=>[x+w*Math.cos(t),y,z+w*Math.sin(t)];
-      quad(at(a,0,.16),at(a,3,.078),at(b,3,.078),at(b,0,.16),0x594133);
+      quad(at(a,-.12,.16),at(a,3,.078),at(b,3,.078),at(b,-.12,.16),0x594133);
       const u=x+r*.58*Math.cos(a),v=z+r*.58*Math.sin(a);
       if(j%2===0||r>1.9){
         tri(at(a,1.64,.07),[u,2.3+r*.46,v],at(a,2,.08),0x523d2d);
@@ -279,10 +282,24 @@ function district(record){
     if(house){
       // Covered entry with a walk to the curb, porch rail and front hedge.
       record?.('porch',x,z+4.85,4.9,1.8);
-      const porchFront=z+5.69,curb=-29.36;
-      box(x,-.05,(porchFront+curb)/2,1.66,.19,curb-porchFront,stone,0,true);
-      box(x,.14,porchFront+.17,1.84,.052,.34,0xb0a28b);
-      box(x,-.05,z+4.85,4.7,.29,1.68,0xab8764);
+      // Let the walk sit just above turf and meet the curb on a graded apron.
+      const porchFront=z+5.69,curb=z+9.64;
+      const walkPoint=(s,v,h)=>[x+s*.83,h,v];
+      const ramp=(v,h,t,k)=>{
+        const a=walkPoint(-1,v,h),b=walkPoint(-1,t,k),c=walkPoint(1,t,k),d=walkPoint(1,v,h);
+        tri(a,b,c,stone,3);tri(c,d,a,stone,3);
+        for(const side of [-1,1]){
+          const p=walkPoint(side,v,h),q=walkPoint(side,t,k);
+          quad(p,q,walkPoint(side,t,-.12),walkPoint(side,v,-.12),stone);
+          const u=[x+side*1.45,-.12,v],w=[x+side*1.45,-.12,t];
+          if(side>0){tri(p,q,w,ground,4);tri(w,u,p,ground,4);}
+          else {tri(p,u,w,ground,4);tri(w,q,p,ground,4);}
+        }
+      };
+      ramp(porchFront,-.095,curb-1.86,-.095);
+      ramp(curb-1.86,-.095,curb,.14);
+      box(x,-.12,porchFront+.17,1.84,.19,.34,0xb0a28b);
+      box(x,-.12,z+4.85,4.7,.36,1.68,0xab8764);
       box(x,2.78,z+4.85,4.9,.17,1.8,paint);
       const porchY=z+5.78;
       quad([x-2.51,2.95,porchY],[x+2.51,2.95,porchY],[x+2.51,3.46,z+4],[x-2.51,3.46,z+4],trim);
@@ -458,7 +475,17 @@ function district(record){
           box(x,.44,face+s*.35,1,1.57,.04,glass);
           box(x+.48,1,face+s*.39,.06,.47,.1,0xe2b959);
         }
-        for(let j=-8;j<=8;j++)box(x+j*.58,2.49,face+s*.62,.58,.28,1.26,j%2?trim:paint);
+        // Each stripe shares a seam with its neighbour. No internal side
+        // faces compete for depth when looking up from the sidewalk.
+        for(let j=0;j<17;j++){
+          const l=x+(j-8.5)*.58,r=l+.58,col=j%2?paint:trim;
+          const back=face+s*.23,lip=face+s*1.37;
+          const a=[l,2.81,back],b=[r,2.81,back],c=[r,2.52,lip],d=[l,2.52,lip];
+          quad(a,d,c,b,col);
+          quad(d,[l,2.34,lip],[r,2.34,lip],c,col);
+          if(j===0)tri(a,d,[l,2.52,back],col);
+          if(j===16)tri(b,c,[r,2.52,back],col);
+        }
       }
       if(s===side){
         if(house){
@@ -570,7 +597,7 @@ function district(record){
         landmark(kind,x,z,id);
       }
     }else if(c.t==='farm'){
-      if(c.x%4===0&&Math.abs(x-creek(z))>18){
+      if(c.y<21&&c.x%4===0&&Math.abs(x-creek(z))>18){
         for(let j=-6;j<=6;j+=4)copse(x-7,z+j,2.1);
       }
     }else if(c.t==='forest'){
@@ -934,6 +961,7 @@ launch.onclick=()=>{
     #riverwalk[open]{display:flex;flex-direction:column}
     #riverwalk::backdrop{background:#15251fee}
     #riverwalk section{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px}
+    #riverwalk button,#riverwalk canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     #riverwalk button{background:#30463f;color:#fff;min-height:44px;min-width:44px;border:1px solid #839c93;border-radius:22px;padding:5px 11px;font:600 14px system-ui;flex:1}
     #riverwalk .places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
     #riverwalk button[hidden]{display:none}
@@ -950,6 +978,7 @@ launch.onclick=()=>{
   dialog.setAttribute('aria-labelledby','riverTitle');
   document.body.append(dialog);dialog.showModal();
   const canvas=dialog.querySelector('canvas'),pause=dialog.querySelector('[data-pause]');
+  for(const event of ['gesturestart','gesturechange','gestureend'])canvas.addEventListener(event,e=>e.preventDefault(),{passive:false});
   const gl=canvas.getContext('webgl2',{antialias:false,alpha:true});
   let raf,stopped=false;
   dialog.querySelector('[data-close]').onclick=()=>dialog.close();
@@ -987,7 +1016,7 @@ launch.onclick=()=>{
     mode.hidden=!flight;
     mode.setAttribute('aria-pressed',String(orbit));
     hint.textContent=flight
-      ?(orbit?'Drag to orbit · Pinch to zoom · Aerial resets':'Drag to pan · Pinch to zoom · Aerial resets')
+      ?(orbit?'Drag to orbit · Pinch to zoom · Aerial resets':'Drag map · Pinch to zoom · Twist to rotate · Slide two fingers up or down to tilt')
       :'Drag to look · Pinch to zoom · Hold to move';
     canvas.setAttribute('aria-label','Millbrooke. '+hint.textContent+'. Arrow keys '+(flight&&!orbit?'pan':'turn')+'. Plus and minus zoom.');
     moves[0].textContent=flight?'−':'Reverse';
@@ -1012,7 +1041,7 @@ launch.onclick=()=>{
     };
     button.onclick=e=>{if(!handled||!e.detail)action();handled=false;};
   }
-  activate(mode,()=>{if(flight){flight.orbit=!flight.orbit;sync();}});
+  activate(mode,()=>{if(flight){flight.orbit=!flight.orbit;begin();sync();}});
   function view(name){
     const [x,y,z,yaw,pitch,fov]=views[name];
     camera={x,y,z,yaw,pitch,fov};
@@ -1053,23 +1082,27 @@ launch.onclick=()=>{
     }else camera.pitch=clamp(camera.pitch+dy,-1.54,.95);
     dirty=true;
   }
-  function zoom(k,px,py){
-    if(!flight){camera.fov=clamp(camera.fov*k,.65,3.5);dirty=true;return;}
-    const before=flight.distance;
-    flight.distance/=k;
-    place();
-    if(px===undefined)return;
-    // Intersect the pinch ray with the ground. Clamp skyward rays near the
-    // horizon so a pinch cannot catapult the target across the valley.
+  // Offset of the ground hit relative to the current target. Cap the
+  // perspective gain above the horizon where there is no ground to grab.
+  function hit(px,py){
     const rect=canvas.getBoundingClientRect();
     const u=(2*(px-rect.left)-rect.width)/(rect.height*camera.fov);
     const v=(rect.height-2*(py-rect.top))/(rect.height*camera.fov);
     const {yaw,pitch}=camera,s=Math.sin(yaw),c=Math.cos(yaw);
-    const down=-Math.sin(pitch);
-    const d=(before-flight.distance)/Math.max(.32,down-v*Math.cos(pitch));
-    flight.x+=d*(down*u*c+v*s);
-    flight.z+=d*(down*u*s-v*c);
+    const down=-Math.sin(pitch),d=flight.distance/Math.max(.32,down-v*Math.cos(pitch));
+    return {x:flight.x+d*(down*u*c+v*s),z:flight.z+d*(down*u*s-v*c)};
+  }
+  function anchor(point,x,y){
+    const now=hit(x,y);
+    flight.x+=point.x-now.x;flight.z+=point.z-now.z;
     place();
+  }
+  function zoom(k,px,py){
+    if(!flight){camera.fov=clamp(camera.fov*k,.65,3.5);dirty=true;return;}
+    const point=px===undefined?null:hit(px,py);
+    flight.distance/=k;
+    place();
+    if(point)anchor(point,px,py);
   }
   for(const button of dialog.querySelectorAll('[data-view]'))activate(button,()=>view(button.dataset.view));
   view('aerial');
@@ -1087,22 +1120,37 @@ launch.onclick=()=>{
     dirty=true;
   }
   for(const button of dialog.querySelectorAll('[data-move]')){
-    button.onpointercancel=()=>{move=0;};
+    button.onpointerup=button.onpointercancel=()=>{move=0;};
     button.style.touchAction='none';
     button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);move=Number(button.dataset.move);if(flight)advance(move);};
     button.onlostpointercapture=()=>{move=0;};
     button.onclick=e=>{if(!e.detail)advance(Number(button.dataset.move));};
   }
+  let gesture=null,held=null;
   function pair(){
-    const [a,b]=pointers.values();
+    const [a,b]=pointers.values(),dx=b.clientX-a.clientX,dy=b.clientY-a.clientY;
     return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,
-      span:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
+      span:Math.max(8,Math.hypot(dx,dy)),angle:Math.atan2(dy,dx),ay:a.clientY,by:b.clientY};
+  }
+  function begin(){
+    held=gesture=null;
+    if(!flight)return;
+    if(pointers.size===2){
+      const start=pair();
+      gesture={start,x:flight.x,z:flight.z,point:hit(start.x,start.y),distance:flight.distance,
+        pitch:camera.pitch,yaw:camera.yaw,tilt:flight.tilt,kind:null};
+    }else if(pointers.size===1){
+      const [e]=pointers.values();
+      held=hit(e.clientX,e.clientY);
+    }
   }
   canvas.onpointerdown=e=>{
     if(pointers.size===2)return;
-    canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);
+    canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);begin();
   };
-  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(pointers.delete(e.pointerId))begin();
+  };
   canvas.onpointermove=e=>{
     const old=pointers.get(e.pointerId);if(!old)return;
     const previous=pointers.size===2?pair():null;
@@ -1110,10 +1158,32 @@ launch.onclick=()=>{
     const dx=e.clientX-old.clientX,dy=e.clientY-old.clientY;
     if(previous){
       const next=pair();
-      zoom(next.span/previous.span,previous.x,previous.y);
-      if(flight)pan(previous.x-next.x,previous.y-next.y);
-    }else if(flight&&!flight.orbit)pan(dx,dy);
-    else if(flight)look(dx*.005,-dy*.005);
+      if(!flight){zoom(next.span/previous.span);return;}
+      const g=gesture,a=g.start;
+      const da=next.ay-a.ay,db=next.by-a.by,vertical=next.y-a.y;
+      const twist=next.angle-a.angle;
+      const angle=Math.atan2(Math.sin(twist),Math.cos(twist));
+      // The browser delivers the two contacts in separate events. Wait for
+      // both to travel together before choosing tilt over pinch or rotation.
+      if(!g.kind&&da*db>0&&Math.min(Math.abs(da),Math.abs(db))>6&&
+        Math.abs(vertical)>Math.abs(next.x-a.x)*1.3&&Math.abs(next.span-a.span)<a.span*.13&&Math.abs(angle)<.16)
+        g.kind='tilt';
+      if(!g.kind&&(Math.abs(next.span-a.span)>a.span*.14||Math.abs(angle)>.18)&&
+        (da*db<0||Math.abs(next.x-a.x)>Math.abs(vertical)||Math.abs(vertical)<4))g.kind='map';
+      if(g.kind==='tilt'){
+        camera.yaw=g.yaw;flight.tilt=clamp(g.pitch-vertical*.004,-1.54,-.42);
+        flight.distance=g.distance;flight.x=g.x;flight.z=g.z;place();
+      }else{
+        camera.yaw=g.yaw-(Math.abs(angle)>.045?angle:0);
+        flight.distance=g.distance*a.span/next.span;
+        flight.tilt=g.tilt;place();
+        anchor(g.point,next.x,next.y);
+      }
+    }else if(flight&&!flight.orbit){
+      anchor(held,e.clientX,e.clientY);
+      // Rebase at the boundary so reversing direction takes effect immediately.
+      if(flight.x===-183||flight.z===-183||flight.x===199||flight.z===199)held=hit(e.clientX,e.clientY);
+    }else if(flight)look(dx*.005,-dy*.005);
     else look(-dx*.005,dy*.005);
   };
   canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001),e.clientX,e.clientY);};
