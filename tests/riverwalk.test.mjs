@@ -18,7 +18,7 @@ function build(t,channel){
 
 const saved=page=>page.evaluate(()=>localStorage.getItem('masterplan.dev.save.v4'));
 
-test('MP-087 MP-089 MP-091 MP-098 touch players can explore Riverwalk, pause, and return without changing the Dev save',async t=>{
+test('MP-087 MP-089 MP-091 MP-098 MP-100 MP-103 touch players can explore Riverwalk, pause, and return without changing the Dev save',async t=>{
   const url=build(t,'dev');
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
   t.after(()=>browser.close());
@@ -65,6 +65,20 @@ test('MP-087 MP-089 MP-091 MP-098 touch players can explore Riverwalk, pause, an
     assert.equal(await pause.getAttribute('aria-pressed'),'true');
     await pause.tap();
     assert.equal(await pause.getAttribute('aria-pressed'),'false');
+    const graphics=dialog.locator('[data-graphics]'),tier=dialog.locator('[data-tier]');
+    await graphics.tap();
+    assert.equal(await tier.inputValue(),'2');
+    await dialog.locator('[data-stats]').tap();
+    for(const value of (width===400?['0','1']:['3','2'])){
+      await tier.selectOption(value);
+      await page.waitForFunction(v=>document.querySelector('#riverwalk').dataset.tier===v,value);
+      const info=await dialog.locator('[data-metrics]').innerText();
+      assert.match(info,/\d+ × \d+.*\n.+ triangles · [1-9]\d* draws · ~[1-9]\d* MiB/);
+    }
+    await tier.selectOption('2');
+    await graphics.tap();
+    assert.ok(await dialog.locator('[data-metrics]').isVisible());
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth));
     const hour=dialog.locator('[data-time]'),rain=dialog.locator('[data-rain]');
     await hour.selectOption('18');
     await page.waitForSelector('#riverwalk[data-sky="18/false"]');
@@ -101,7 +115,7 @@ test('MP-089 Stable keeps the Riverwalk launcher unavailable',async t=>{
   assert.equal(await page.locator('#visitRiver').isVisible(),false);
 });
 
-test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 MP-097 MP-099 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
+test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 MP-097 MP-099 MP-101 MP-102 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
   const {runInNewContext}=await import('node:vm');
   const source=riverwalkSource();
   const ENGINE=createRequire(import.meta.url)('../src/engine.js');
@@ -111,10 +125,12 @@ test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 MP-097 MP-099 Millbrooke matches
     ENGINE,MP_BUILD:{flags:{riverwalk:true}},document:{createElement:()=>({style:{}}),querySelector:()=>({append(){}})}
   });
   const lots=[];
-  const {town,creek,actors,groups,elevation,waterFirst,waterCount}=district((kind,x,z,w,d)=>lots.push({kind,x,z,w,d}));
+  const {town,creek,actors,groups,elevation,waterFirst,waterCount,lampPoints}=district((kind,x,z,w,d)=>lots.push({kind,x,z,w,d}));
   const of=kind=>lots.filter(l=>l.kind===kind);
   const overlaps=(a,b)=>2*Math.abs(a.x-b.x)<a.w+b.w-1e-6&&2*Math.abs(a.z-b.z)<a.d+b.d-1e-6;
   assert.equal(JSON.stringify(map),original);
+  assert.ok(lampPoints.length>=12&&lampPoints.length<=48);
+  assert.ok(of('lamp').every(p=>lampPoints.some(([x,y,z])=>x===p.x&&z===p.z&&y>3.6&&y<4.2)));
   assert.equal(elevation(0,0),0);
   assert.ok(elevation(-184,0)>1 && elevation(200,0)>1);
   for(let x=-320;x<320;x++)assert.ok(Math.abs(elevation(x+1,0)-elevation(x,0))<.07);

@@ -11,7 +11,7 @@ document.querySelector('.mapcard').append(launch);
 // Generated once per visit. Layers share a mip chain and need no external images.
 const shops=['SUNRISE BREAD','OLD MILL BOOKS','RIVER ROAST','JUNIPER','THE LANTERN','FIELD & FLOWER','CEDAR GOODS','CORNER DELI'];
 function surfaces(gl,footprints){
-  const size=256,canvas=document.createElement('canvas');
+  const size=512,canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d');
   let seed=19;
@@ -19,7 +19,10 @@ function surfaces(gl,footprints){
   const type=gl.TEXTURE_2D_ARRAY;
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(type,gl.createTexture());
-  gl.texStorage3D(type,9,gl.RGBA8,size,size,31);
+  gl.texStorage3D(type,10,gl.RGBA8,size,size,31);
+  // Rasterize the original 256-unit artwork at double density. Noise writes
+  // directly to the backing pixels, independent of the drawing transform.
+  ctx.scale(2,2);
   function rect(x,y,w,h,color){
     ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
   }
@@ -119,7 +122,7 @@ function surfaces(gl,footprints){
     rect(32*i+16*(j%2),j*16,31,14,'rgb('+g+','+g+','+g+')');
   }
   layer(20);
-  rect(0,0,size,size,'#958563');
+  rect(0,0,256,256,'#958563');
   for(let row=0;row<16;row++){
     rect(row*16,0,13,256,'#e4e4cc');
     for(let i=0;i<200;i++)rect(row*16+rand()*11,rand()*256,2,4,rand()>.5?'#fff6':'#59492144');
@@ -145,14 +148,14 @@ function surfaces(gl,footprints){
   layer(22);
   // Bake a low-frequency contact shadow under walls and tree roots. The
   // shadow remains visible in outskirts beyond the directional shadow map.
-  rect(0,0,size,size,'#fff');
+  rect(0,0,256,256,'#fff');
   for(const {x,z,halfWidth:w,halfDepth:d} of footprints){
     for(const pad of [3,1.75,.6]){
       rect(128+(x-w-pad)/2,128+(z-d-pad)/2,w+pad,d+pad,'#15191924');
     }
   }
   layer(23);
-  rect(0,0,size,size,'#546757');
+  rect(0,0,256,256,'#546757');
   for(let i=0;i<1050;i++){
     const x=rand()*256,y=rand()*256,r=3+rand()*7;
     for(const dx of [0,x<128?256:-256])for(const dy of [0,y<128?256:-256]){
@@ -225,9 +228,9 @@ function surfaces(gl,footprints){
   ctx.putImageData(noise,0,0);
   layer(27);
   // Thin blades with alternating highlights instead of square grass pixels.
-  rect(0,0,size,size,'#babcad');
+  rect(0,0,256,256,'#babcad');
   for(let i=0;i<18000;i++){
-    const x=rand()*size,y=rand()*size;
+    const x=rand()*256,y=rand()*256;
     const dx=rand()*3-1,dy=2+rand()*5;
     ctx.strokeStyle=rand()<.47?'#49543573':'#fcffda9e';
     ctx.lineWidth=.6+rand()*1.25;
@@ -235,7 +238,7 @@ function surfaces(gl,footprints){
   }
   layer(4);
   // Bark chips and dry leaves for planted beds.
-  rect(0,0,size,size,'#896c53');
+  rect(0,0,256,256,'#896c53');
   for(let i=0;i<5500;i++){
     ctx.fillStyle=['#49392e','#bc9066','#684237','#543b29'][i%4];
     ctx.beginPath();
@@ -244,9 +247,9 @@ function surfaces(gl,footprints){
   }
   layer(28);
   // Vertical fissures and lighter ridges in the bark.
-  rect(0,0,size,size,'#d0c6b9');
+  rect(0,0,256,256,'#d0c6b9');
   for(let i=0;i<1450;i++){
-    const x=rand()*size,y=rand()*size;
+    const x=rand()*256,y=rand()*256;
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rand()*5-2.5,y+5+rand()*39);
     ctx.strokeStyle=i%3?'#48393266':'#ffffe373';ctx.lineWidth=1+rand()*3;ctx.stroke();
   }
@@ -267,6 +270,9 @@ function surfaces(gl,footprints){
   layer(30);
   gl.generateMipmap(type);
   gl.texParameteri(type,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  const filter=gl.getExtension('EXT_texture_filter_anisotropic');
+  if(filter)gl.texParameterf(type,filter.TEXTURE_MAX_ANISOTROPY_EXT,
+    Math.min(4,gl.getParameter(filter.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   gl.activeTexture(gl.TEXTURE0);
 }
 
@@ -314,11 +320,39 @@ function district(record){
       tri(a[i],a[j],b[j],col,material);tri(b[j],b[i],a[i],col,material);
     }
   }
+  // Fold a leaf along the midrib so the halves catch different light.
+  function leaf(base,angle,length,width,rise){
+    const [x,y,z]=base,u=Math.cos(angle),v=Math.sin(angle);
+    const tip=[x+length*u,y+rise,z+length*v];
+    const edge=w=>[x+length*.43*u-v*w,y+rise*.48-width*.42,z+length*.43*v+u*w];
+    tri(base,edge(width),tip,0x72943c);
+    tri(base,tip,edge(-width),0x547b39);
+  }
   function spray(x,y,z,r,angle,layer,tint=0xffffff){
     const u=Math.cos(angle)*r,v=Math.sin(angle)*r;
     const a=[x-u,y,z-v],b=[x+u,y,z+v],c=[x+u,y+2*r,z+v],d=[x-u,y+2*r,z-v];
     tri(a,b,c,tint,layer,[[0,1],[1,1],[1,0]]);
     tri(c,d,a,tint,layer,[[1,0],[0,0],[0,1]]);
+    // Keep distant woods and fields on the inexpensive cutout geometry.
+    if(r>1||y<-.13||z>150)return;
+    const phase=x*3.7+z*5.3+angle;
+    if(layer===17){
+      const top=[x+.17*u,y+r*(1.51+.21*Math.sin(phase)),z+.17*v];
+      const stem=[x+.068*u,y+.4*(top[1]-y),z+.068*v];
+      tri([x-.04*r,y,z],[x+.04*r,y,z],top,0x46602b);
+      leaf(stem,phase,.69*r,.18*r,.39*r);
+      leaf(stem,phase+2.8,.63*r,.16*r,.58*r);
+      const color=[0xffe6cb,0xd75c46,0x9969ad,0xffca59][Math.floor(Math.abs(x+z))%4];
+      const petal=i=>{
+        const a=i*Math.PI*2/5;
+        return [top[0]+r*.21*Math.cos(a),top[1]+r*(.085+.08*Math.sin(phase+a)),top[2]+r*.21*Math.sin(a)];
+      };
+      for(let i=0;i<5;i++)tri(top,petal(i+1),petal(i),i===2?0xffb339:color);
+    }else if(layer===16&&Math.cos(phase)>.48){
+      const stem=[x,y+r*.69,z];
+      leaf(stem,phase*3,.84*r,.21*r,.36*r);
+      leaf(stem,phase*3+2.3,.72*r,.18*r,.67*r);
+    }
   }
   const footprints=[];
   function tree(x,z,r=1.6){
@@ -358,10 +392,15 @@ function district(record){
       const h=2.22+r*(.62+.121*j+.09*Math.sin(a));
       const base=fork-.23+.095*j;
       const tip=[u,h,v];
+      const joint=[x+(u-x)*.53,base+(h-base)*.53,z+(v-z)*.53];
+      const twig=[joint[0]-.46*r*Math.sin(a),h-.15*r,joint[2]+.46*r*Math.cos(a)];
+      const collar=i=>[joint[0]+.052*Math.cos(2.094*i),joint[1],joint[2]+.052*Math.sin(2.094*i)];
       for(let k=0;k<3;k++){
         const root=i=>ring(i*2*Math.PI/3+a,base+(i===1?.21:0),.103);
         tri(root(k),root((k+1)%3),tip,0x664936,29);
+        tri(collar(k),collar((k+1)%3),twig,0x57402f,29);
       }
+      cluster(...twig,a-.57,r*.48,r*.43,r*.24);
       cluster(u,h,v,a+1.571,r*.93,r*.78,r*.22);
       cluster(u,h+.14*r,v,a+.16,r*.68,r*.5,r*.66);
     }
@@ -450,6 +489,31 @@ function district(record){
       }
     }
   }
+  // Front-facing strips are flush joinery. Reserve solid geometry for projecting edges.
+  function batten(left,right,bottom,top,z,width,color){
+    const a=[left,bottom,z],b=[right,top,z];
+    quad(a,[left+width,bottom,z],[right+width,top,z],b,color);
+  }
+  function sash(cx,y,z,frame,pane,leaded){
+    // Four sloping reveals meet the recessed glass in one continuous opening.
+    const ring=(w,lo,hi,d)=>[[cx-w,y+lo,z+d],[cx+w,y+lo,z+d],[cx+w,y+hi,z+d],[cx-w,y+hi,z+d]];
+    const rear=ring(.64,0,1.83,-.08),outer=ring(.64,0,1.83,.16),inner=ring(.53,.12,1.7,.06);
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4;
+      quad(outer[i],outer[j],inner[j],inner[i],frame);
+      if(i%2)quad(rear[i],rear[j],outer[j],outer[i],frame);
+    }
+    const [a,b,c,d]=inner;
+    tri(a,b,c,pane,19);tri(c,d,a,pane,19);
+    box(cx,y+1.8,z+.09,1.43,.105,.28,frame);
+    if(leaded){
+      for(const sign of [-1,1])for(let row=0;row<3;row++){
+        const low=y+.12+row*.52;
+        batten(cx-.016,cx+sign*.49-.016,low,low+.26,z+.09,.032,metal);
+        batten(cx+sign*.49-.016,cx-.016,low+.26,low+.52,z+.09,.032,metal);
+      }
+    }
+  }
   let facadeStart;
   function building(x,z,side,house,id,corner){
     const w=house?7.6:15.48,d=house?8:10.56;
@@ -523,6 +587,8 @@ function district(record){
           box(x+s*4.24,eave-.16,z,.13,.16,8.73,stone);
         }
         box(x+s*3.73,0,z+4.17,.09,h+.17,.1,metal);
+        box(x+s*3.73,h+.14,z+4.31,.12,.09,.36,metal);
+        box(x,eave-.09,end+s*.08,8.68,.1,.1,metal);
       }
       if(sideGable)box(x,peak-.04,z,8.61,.1,.16,eaves);
       else box(x,peak-.04,z,.19,.1,2.65,eaves);
@@ -545,8 +611,24 @@ function district(record){
         const front=z+4.69,timber=0x513d32;
         const gableX=x+(bayX-x)*.78,half=1.78;
         const plaster=id%3?0xe3cfae:0xd4c5a9;
-        box(gableX,3.06,z+4.21,2*half,h-3.06,.92,plaster);
-        box(gableX,h,z+4.21,2*half,.3,.92,timber);
+        box(gableX,3.06,z+4.22,2*half,h-3.06,.94,plaster);
+        box(gableX,3.05,front,half*2+.08,.22,.21,timber);
+        box(gableX,3.68,front,half*2,.14,.16,timber);
+        box(gableX,6.06,front,half*2,.15,.16,timber);
+        for(const sign of [-1,1]){
+          const post=gableX+sign*1.68;
+          box(post,3.26,front,.17,h-3.26,.19,timber);
+          box(post,2.86,front-.08,.21,.19,.29,timber);
+        }
+        // Bay sits to one side of the cross gable. Brace the wider plaster panel.
+        const inward=Math.sign(x-bayX);
+        const stud=bayX+inward*.81;
+        box(stud,3.27,front,.14,h-3.27,.13,timber);
+        for(const t of [0,1]){
+          const from=stud+inward*1.46*t-.08,to=stud+inward*1.46*(1-t)-.08;
+          batten(from,to,3.8+t*1.14,4.94+t*1.14,front+.05,.16,timber);
+        }
+        box(gableX,h,z+4.22,2*half,.3,.94,timber);
         frontGable(gableX,eave,front,half,rise*.72,z+.3,plaster,0,eaves,timber);
         box(gableX,eave,front+.026,.17,rise*.7,.09,timber);
         for(const s of [-1,1]){
@@ -556,7 +638,12 @@ function district(record){
             [u,eave+rise*.39,front+.083],[u,eave+rise*.39-.16,front+.083],timber);
         }
         frontGable(x,2.74,z+5.66,1.39,.82,z+3.95,plaster,0,eaves,timber);
-        for(const s of [-1,1])box(x+s*1.18,.24,z+5.46,.28,2.5,.29,timber);
+        box(x,2.6,z+5.53,2.75,.14,.3,timber);
+        for(const s of [-1,1]){
+          box(x+s*1.18,.24,z+5.46,.28,2.5,.29,timber);
+          box(x+s*1.18,.24,z+5.46,.36,.64,.36,brick,wallMat);
+          batten(x+s*1.18-.07,x+s*.65-.07,2.05,2.62,z+5.59,.14,timber);
+        }
       }else{
         // Smaller gabled stone cottages carry paired or centered dormers.
         const dormers=id%3===0?[0]:[-1.94,1.94];
@@ -585,6 +672,8 @@ function district(record){
       box(chimneyX,h+chimneyH,chimneyZ,chimneyWidth+.22,.16,1.16,stone);
       for(const u of tudor?[-.3,.3]:[0]){
         box(chimneyX+u,h+chimneyH+.16,chimneyZ,.4,.32,.43,0x864b39);
+        box(chimneyX+u,h+chimneyH+.48,chimneyZ,.47,.09,.5,0xa66146);
+        box(chimneyX+u,h+chimneyH+.58,chimneyZ,.29,0,.32,0x362f2d);
       }
       sideGarden(x,z,id);
       // Side yards leave a continuous path from the front door to the walk.
@@ -647,7 +736,9 @@ function district(record){
         const dark=0x333936;
         box(x,h-.44,face,w,.12,.45,stone);
         box(x,h-.12,face,w,.16,.72,trim);
-        for(let j=-8;j<=8;j++)box(x+j*.61,h-.36,face+s*.18,.14,.24,.26,stone);
+        for(let j=-12;j<=12;j++)box(x+j*.61,h-.36,face+s*.18,.14,.24,.26,stone);
+        box(x,h-.53,face,w,.09,.56,trim);
+        box(x,h+.04,face,w+.18,.09,.84,stone);
         // Vary the rhythm between cast-iron balconies and masonry piers.
         if(id%2){
           for(let j=1;j<stories;j++){
@@ -662,11 +753,15 @@ function district(record){
       for(let j=house?0:1;j<stories;j++){
         const bays=house?(j===0?[-.34,.34]:[-.34,0,.34]):[-.36,-.12,.12,.36];
         for(const u of bays){
-          const wx=x+w*u,wy=j*3.2+.82;
+          const wx=x+(tudor&&s===side&&!u?Math.sign(x-bayX)*.72:w*u),wy=j*3.2+.82;
           const projected=s===side&&wx!==x&&wx===bayX;
           const front=face+(projected?(j===0?.62:.73):0),frame=tudor?trim:stone;
-          box(wx,wy,front,1.28,1.83,.18,frame);
-          box(wx,wy+.12,front+s*.1,1.04,1.55,.08,random()<.16?0xf3c583:glass);
+          const pane=random()<.16?0xf3c583:glass;
+          if(s===side)sash(wx,wy,front,frame,pane,tudor);
+          else{
+            box(wx,wy,front,1.28,1.83,.18,frame);
+            box(wx,wy+.12,front+s*.1,1.04,1.55,.08,pane);
+          }
           box(wx,wy+.94,front+s*.16,1.1,.07,.05,frame);
           box(wx,wy,front+s*.16,.055,1.68,.05,frame);
           if(house&&s===side){
@@ -686,6 +781,21 @@ function district(record){
         if(s===side){
 
           const front=face+s*.21;
+          // Raised panels and capped pilasters flank each shop display.
+          for(const dir of [-1,1]){
+            const center=x+dir*6.12;
+            box(center,.44,face+.12,1.46,1.84,.11,stone);
+            box(center,.53,face+.18,1.28,1.66,.06,brick,1);
+            for(const offset of [-1,1]){
+              const post=center+offset*1.07;
+              box(post,.18,face+.17,.29,2.77,.29,trim);
+              box(post,.16,face+.21,.46,.43,.42,stone);
+              box(post,2.89,face+.2,.48,.22,.4,stone);
+              box(post,.59,face+.32,.085,2.25,.035,paint);
+            }
+          }
+          box(x,2.04,front+.025,9.67,.074,.11,trim);
+          for(const dir of [-1,1])box(x+dir*2.79,.33,front+.02,4.1,.12,.18,stone);
           for(const j of [-2,-1,1,2]){
             const center=x+j*1.93;
             panel([center-s*.83,.48,front],[center+s*.83,.48,front],1.87,7);
@@ -758,8 +868,9 @@ function district(record){
         for(const u of [-.34*7.6,0,.34*7.6]){
           if(u||j){
             const projection=sign>0&&u!==0&&u===bay?(j===0?.62:.73):0;
-            pane(u,.82+3.2*j,sign*4.04+projection,1.36,1.85,paint);
-            pane(u,.97+3.2*j,sign*4.11+projection,1.04,1.55,glass);
+            const center=style==='tudor'&&sign>0&&!u?-Math.sign(bay)*.72:u;
+            pane(center,.82+3.2*j,sign*4.04+projection,1.36,1.85,paint);
+            pane(center,.97+3.2*j,sign*4.11+projection,1.04,1.55,glass);
           }
           pane(u,.84+3.2*j,sign*3.86,1.22,1.7,glass,true);
         }
@@ -879,13 +990,13 @@ function district(record){
   const town=packed.subarray(0,used);
   gradeTown(town,groups);
   /*STREETLIFE*/
-  function groundedActors(time,x,y,z,hour=14){
-    const vertices=actors(time,x,y-elevation(x,z),z,hour);
+  function groundedActors(time,x,y,z,hour=14,detailScale=1){
+    const vertices=actors(time,x,y-elevation(x,z),z,hour,detailScale);
     for(let i=0;i<vertices.length;i+=12)
       vertices[i+1]+=elevation(vertices[i],vertices[i+2]);
     return vertices;
   }
-  return {town,actors:groundedActors,footprints,groups,creek,waterFirst,waterCount,elevation};
+  return {town,lampPoints,actors:groundedActors,footprints,groups,creek,waterFirst,waterCount,elevation};
 }
 
 /*ATMOSPHERE*/
@@ -902,26 +1013,38 @@ launch.onclick=()=>{
     #riverwalk button{background:#30463f;color:#fff;min-height:44px;min-width:44px;border:1px solid #839c93;border-radius:22px;padding:5px 11px;font:600 14px system-ui;flex:1}
     #riverwalk .places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
     #riverwalk .sky{padding-block:0 6px;flex-wrap:nowrap;gap:8px}
+    #riverwalk .tools{padding:4px 10px 10px}
+    #riverwalk .tools label{flex:auto;display:flex;align-items:center;gap:8px}
+    #riverwalk .tools select{width:130px;max-width:180px}
+    #riverwalk .tools[hidden],#riverwalk [data-metrics][hidden]{display:none}
+    #riverwalk [data-metrics]{position:absolute;z-index:1;background:#11241ff2;color:white;padding:7px 10px;pointer-events:none;border-radius:8px;font:600 12px/1.5 system-ui;font-variant-numeric:tabular-nums;white-space:pre-line}
+    #riverwalk [data-graphics]{flex:none}
+    @media(max-width:385px){#riverwalk .tools label{font-size:13px}#riverwalk #riverTitle{font-size:14px}#riverwalk [data-graphics]{padding-inline:7px}}
     #riverwalk .sky[hidden]{display:none}
     #riverwalk .sky select{font:600 16px system-ui;color:#fff;background:#30463f;border:1px solid #839c93;min-width:0;flex:1;border-radius:14px;padding:0 8px;height:44px}
     #riverwalk .sky output{font:600 13px system-ui;font-variant-numeric:tabular-nums;color:#f9dfa8;min-width:56px;text-align:center}
-    #riverwalk [data-rain]{flex:none;display:flex;align-items:center;gap:7px;padding:5px 9px}
-    #riverwalk [data-rain] i{width:32px;height:19px;border:1px solid #bacdc7;border-radius:12px;background:#172c27}
-    #riverwalk [data-rain] i:after{content:'';display:block;width:13px;height:13px;margin:2px;background:#fff;border-radius:50%}
-    #riverwalk [data-rain][aria-checked=true] i{background:#fae0a9;border-color:#fae0a9}
-    #riverwalk [data-rain][aria-checked=true] i:after{transform:translateX(13px);background:#1d332c}
+    #riverwalk [role=switch]{flex:none;display:flex;align-items:center;gap:7px;padding:5px 9px}
+    #riverwalk [role=switch] i{width:32px;height:19px;border:1px solid #bacdc7;border-radius:12px;background:#172c27}
+    #riverwalk [role=switch] i:after{content:'';display:block;width:13px;height:13px;margin:2px;background:#fff;border-radius:50%}
+    #riverwalk [role=switch][aria-checked=true] i{background:#fae0a9;border-color:#fae0a9}
+    #riverwalk [role=switch][aria-checked=true] i:after{transform:translateX(13px);background:#1d332c}
     #riverwalk button[hidden]{display:none}
     #riverwalk button[data-view]{padding-inline:5px}
     #riverwalk button[aria-pressed=true]{background:#f9dfa8;color:#182921}
     #riverwalk canvas{width:100%;min-height:100px;flex:1;touch-action:none;cursor:grab;background:linear-gradient(#80b5dc,#d5e5ea 55%)}
     #riverwalk small{display:block;color:#d1e0d6;font-size:13px}
   </style>
-  <section style="padding-top:max(8px,env(safe-area-inset-top))"><div style="flex:auto"><b id="riverTitle">Millbrooke · Pennsylvania</b><small>2027 · Starting town · Read-only</small></div><button data-close style="flex:none">Back</button></section>
+  <section style="padding-top:max(8px,env(safe-area-inset-top))"><div style="flex:auto"><b id="riverTitle">Millbrooke · Pennsylvania</b><small>2027 · Read-only</small></div><button data-graphics aria-expanded="false" aria-controls="renderTools">Graphics</button><button data-close style="flex:none">Back</button></section>
   <section class="sky" aria-label="Time and weather">
     <select aria-label="Time of day" data-time><option value="14">Daylight</option><option value="18">Golden hour</option><option value="22">Night</option><option value="cycle">Day cycle</option></select>
     <output aria-live="off" aria-label="Local time">2:00 PM</output>
     <button data-rain role="switch" aria-checked="false">Rain<i aria-hidden="true"></i></button>
   </section>
+  <section id="renderTools" class="sky tools" aria-label="Millbrooke Realism" hidden>
+    <label>Quality <select data-tier><option value="0">Performance</option><option value="1">Balanced</option><option value="2" selected>High</option><option value="3">Ultra</option></select></label>
+    <button data-stats role="switch" aria-checked="false">Stats<i aria-hidden="true"></i></button>
+  </section>
+  <div data-metrics hidden></div>
   <canvas tabindex="0" aria-label="Millbrooke. Drag to look around, pinch to zoom. Use arrow keys to turn or look up and down."></canvas>
   <small role="status" style="margin:8px 12px 0">Drag to look · Pinch to zoom · Hold to move</small>
   <section class="places"><button data-view="aerial">Aerial</button><button data-view="street">Main St</button><button data-view="park">Old Mill</button><button data-view="homes">Homes</button><button data-view="bridge">Bridge</button><button data-view="campus">College</button><button data-view="school">School</button><button data-view="farms">Farms</button></section>
@@ -943,7 +1066,7 @@ launch.onclick=()=>{
     cancelAnimationFrame(raf);
     dialog.querySelector('[role=status]').textContent='3D is unavailable here. Use Back to return to your planning map.';
     canvas.style.display='none';
-    dialog.querySelector('.sky').hidden=true;
+    dialog.querySelectorAll('.sky,[data-metrics]').forEach(el=>el.hidden=true);
     dialog.querySelectorAll('button:not([data-close])').forEach(el=>el.hidden=true);
   }
   if(!gl)return fallback();
@@ -1176,7 +1299,40 @@ launch.onclick=()=>{
     }
     return tick/60;
   }
-  let quality=1,slow=0;
+  const graphics=dialog.querySelector('[data-graphics]'),tools=dialog.querySelector('.tools');
+  const preset=tools.querySelector('select'),stats=tools.querySelector('[data-stats]');
+  const metrics=dialog.querySelector('[data-metrics]');
+  let tier=2,quality=1,slow=0,fast=0,frames=0,since=0,rate='';
+  function resetSample(){
+    frames=since=slow=fast=0;rate='Measuring…';dirty=true;
+  }
+  activate(graphics,()=>{
+    tools.hidden=!tools.hidden;
+    graphics.setAttribute('aria-expanded',String(!tools.hidden));
+    resetSample();
+  });
+  preset.onchange=()=>{
+    tier=Number(preset.value);quality=1;resetSample();
+  };
+  activate(stats,()=>{
+    metrics.hidden=!metrics.hidden;
+    stats.setAttribute('aria-checked',String(!metrics.hidden));
+    resetSample();
+  });
+  function report(now,counts){
+    if(metrics.hidden)return;
+    if(paused){rate='Paused';since=frames=0;}
+    else if(!since){since=now;frames=0;rate='Measuring…';}
+    else if(now-since>=750){
+      frames++;
+      const ms=(now-since)/frames;
+      rate=(1000/ms).toFixed(1)+' FPS · '+ms.toFixed(1)+' ms';
+      since=now;frames=0;
+    }else{frames++;if(!dirty)return;}
+    metrics.style.top=canvas.offsetTop+8+'px';metrics.style.left=canvas.offsetLeft+8+'px';
+    metrics.textContent=rate+' · '+canvas.width+' × '+canvas.height+'\n'+
+      counts.triangles.toLocaleString('en-US')+' triangles · '+counts.calls+' draws · ~'+counts.mib+' MiB';
+  }
   let last=0,time=0,width=0,height=0,fence;
   function tick(now){
     if(stopped)return;
@@ -1188,17 +1344,25 @@ launch.onclick=()=>{
       gl.deleteSync(fence);fence=null;
     }
     const dt=Math.min(.1,(now-last)/1000);
-    if(!document.hidden&&(dirty||width!==canvas.clientWidth||height!==canvas.clientHeight||((move||!paused)&&dt>=.032))){
+    if(!document.hidden&&(dirty||width!==canvas.clientWidth||height!==canvas.clientHeight||((move||!paused)&&dt>=.015))){
       width=canvas.clientWidth;height=canvas.clientHeight;
       if(move)advance(move*dt*(flight?8:3));
       if(!paused)time+=dt;
-      if(!dirty&&!paused&&quality>.7){
-        slow=dt>.05?slow+1:Math.max(0,slow-2);
-        if(slow>=12){quality=quality===1 ? .82 : .68;slow=0;}
+      // Sustained pressure lowers internal resolution. Recover gradually
+      // after a stable interval to avoid reallocating targets on small spikes.
+      if(!paused){
+        slow=dt>.039?slow+1:Math.max(0,slow-2);
+        fast=dt<.023?fast+1:0;
+        if(slow>=18){quality=Math.max(.64,quality-.18);slow=fast=0;}
+        if(fast>=180){quality=Math.min(1,quality+.18);fast=slow=0;}
       }
       const eye=flight?camera:{...camera,y:camera.y+scene.elevation(camera.x,camera.z)};
       const hour=updateLight(dt);
-      render(eye,time,paused?1:quality,hour,rain);
+      let counts;
+      try{counts=render(eye,time,paused?1:quality,hour,rain,tier);}
+      catch(error){console.warn(error);return fallback();}
+      if(counts)report(now,counts);
+      dialog.dataset.tier=preset.value;
       const skyState=hour+'/'+rain;
       if(dialog.dataset.sky!==skyState)dialog.dataset.sky=skyState;
       fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);dirty=false;last=now;dialog.dataset.ready='true';

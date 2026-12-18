@@ -69,11 +69,11 @@
   }
   const traffic=new Map();
   let mobileData=new Float32Array(256*1024);
-  function actors(t,eyeX,eyeY,eyeZ,hour){
+  function actors(t,eyeX,eyeY,eyeZ,hour,detailScale){
     let offset=0;
     for(let i=0;i<16;i++){
       const s=i%2?1:-1,x=s*((t*(i<10?6:10)+3*Math.sin(t*.66+i)+i*43+158)%440-220),z=s*1.92+(i<10?0:144);
-      const close=(eyeX-x)**2+eyeY**2+(eyeZ-z)**2<42**2;
+      const close=(eyeX-x)**2+eyeY**2+(eyeZ-z)**2<(42*detailScale)**2;
       const key=i+(close?16:0);
       if(!traffic.has(key)){
         data=[];
@@ -100,7 +100,7 @@
       const crossing=Math.abs(x+32)<4||(z<0&&Math.abs(x-48)<4);
       const y=onCampus?-.06:crossing?.03:.16;
       const phase=t*(onCampus?1.13:speed)*4.85+i;
-      const near=(eyeX-x)**2+eyeY**2+(eyeZ-z)**2<24**2;
+      const near=(eyeX-x)**2+eyeY**2+(eyeZ-z)**2<(24*detailScale)**2;
       resident(x,y,z,i,dir*tx,dir*tz,'walk',phase,near,onCampus);
     }
     if(offset+data.length>mobileData.length){

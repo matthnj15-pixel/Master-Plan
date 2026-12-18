@@ -2,6 +2,7 @@
   const map=ENGINE.MILLBROOKE.map;
   const cell=(x,y)=>x>=0&&x<map.width&&y>=0&&y<map.height?map.grid[y*map.width+x]:null;
   const world=i=>(i-11)*16;
+  const lampPoints=[];
   const ground=0x86a45b;
   // Survey stations across the valley. Break grades at lot boundaries and
   // leave level benches for the barns, both bridges and the downtown grid.
@@ -785,12 +786,40 @@
   }
   schoolGrounds();
   function lamp(x,z){
-    box(x,.14,z,.14,3.44,.14,metal);
-    box(x,.14,z,.33,.49,.33,metal);
-    box(x,3.56,z,.4,.65,.4,0xffdda1);
-    box(x,4.2,z,.59,.12,.59,metal);
-    for(const a of [-1,1])for(const b of [-1,1])box(x+a*.2,3.56,z+b*.2,.045,.65,.045,metal);
-    box(x,4.3,z,.2,.24,.2,metal);
+    lampPoints.push([x,3.88,z]);
+    const iron=0x233335,lip=0x455654,brass=0xb88c53;
+    const point=(i,y,r)=>[x+r*Math.cos(i*Math.PI/3),y,z+r*Math.sin(i*Math.PI/3)];
+    // Revolve the foot, shaft, collars, and vented cap around the six panes.
+    function profile(stops){
+      for(let j=1;j<stops.length;j++){
+        const [y,r]=stops[j-1],[top,w,color=iron]=stops[j];
+        for(let i=0;i<6;i++){
+          const a=point(i,y,r),b=point(i+1,y,r),c=point(i,top,w);
+          if(w)tri(a,c,point(i+1,top,w),color);
+          tri(a,point(i+1,top,w),b,color);
+        }
+      }
+    }
+    profile([[.14,.18],[.26,.18],[.31,.135,lip],[.65,.119],[.7,.134,lip],
+      [.81,.079],[3.27,.052],[3.31,.09,brass],[3.41,.078],[3.56,.218],[3.61,.218,lip]]);
+    profile([[4.16,.294],[4.16,.36],[4.205,.36,lip],[4.35,.106],[4.42,.085,lip],
+      [4.45,.046],[4.51,.077,brass],[4.63,0,brass]]);
+    for(let i=0;i<6;i++){
+      // The bright core shows through each frosted pane. Inset it between
+      // the iron ribs so the uprights remain legible from across the road.
+      const pane=(u,t)=>{
+        const y=3.61+.55*t,r=.218+.076*t;
+        const a=point(i,y,r),b=point(i+1,y,r);
+        return [a[0]+u*(b[0]-a[0]),y,a[2]+u*(b[2]-a[2])];
+      };
+      const a=pane(.075,0),b=pane(.075,1),c=pane(.925,1),d=pane(.925,0);
+      quad(point(i,3.61,.218),point(i,4.16,.294),b,a,iron);
+      quad(d,c,point(i+1,4.16,.294),point(i+1,3.61,.218),iron);
+      const e=pane(.5,.19),f=pane(.23,.51),g=pane(.5,.8),h=pane(.77,.51);
+      quad(a,b,f,e,0xffdda1);quad(b,c,g,f,0xffdda1);
+      quad(c,d,h,g,0xffdda1);quad(d,a,e,h,0xffdda1);
+      quad(e,f,g,h,0xfff5d7);
+    }
   }
   const glass=0x3d5965;
   function planter(x,z){

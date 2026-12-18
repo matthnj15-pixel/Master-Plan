@@ -135,6 +135,9 @@
       for(let j=0;j<6;j++)spray(x+Math.cos(j)*.78,-.12,z+Math.sin(j)*.78,.38,j,16);
     }
     for(const [u,v] of [[30,18],[49,18],[26,64],[49,66],[64,47],[16,79],[60,76],[72,76],[11,57],[68,43]]){
+      // Low oval mulch mounds anchor the perennials on the lawn.
+      const edge=a=>[X+u+2.16*Math.cos(a),-.107,Z+v+.95*Math.sin(a)];
+      for(let i=0;i<16;i++)tri([X+u,-.056,Z+v],edge((i+1)*Math.PI/8),edge(i*Math.PI/8),0xffffff,28);
       for(let j=0;j<12;j++)spray(X+u+Math.sin(j*2.4)*1.9,-.09,Z+v+Math.cos(j*2.4)*.68,.48+.14*(j%3),j*.54,17);
     }
     // Sandstone entry piers and enamel college sign beside the town walk.
