@@ -261,7 +261,7 @@ function district(record){
     }
   }
   let facadeStart;
-  function building(x,z,side,house,id){
+  function building(x,z,side,house,id,corner){
     const w=house?7.6:15.48,d=house?8:10.56;
     record?.(house?'house':'shop',x,z,w,d);
     footprints.push({x,z,halfWidth:w/2+.27,halfDepth:d/2+.31});
@@ -296,8 +296,10 @@ function district(record){
           else {tri(p,u,w,ground,4);tri(w,q,p,ground,4);}
         }
       };
-      ramp(porchFront,-.095,curb-1.86,-.095);
-      ramp(curb-1.86,-.095,curb,.14);
+      const landing=corner?curb-1.66:curb;
+      ramp(porchFront,-.095,landing-1.86,-.095);
+      ramp(landing-1.86,-.095,landing,.14);
+      if(corner)box(x,-.12,curb-.83,1.66,.26,1.66,stone,0,true);
       box(x,-.12,porchFront+.17,1.84,.19,.34,0xb0a28b);
       box(x,-.12,z+4.85,4.7,.36,1.68,0xab8764);
       box(x,2.78,z+4.85,4.9,.17,1.8,paint);
@@ -545,7 +547,8 @@ function district(record){
     // collision bounds together, independently of the map camera.
     let facing=!house?(c.y<11?0:2):directions.findIndex(([a,b])=>roadAt(c.x+a,c.y+b));
     // The corner parcel southwest of the cul-de-sac reaches its end walk.
-    if(facing<0){
+    const corner=facing<0;
+    if(corner){
       facing=2;
       box(x+5.235,-.12,z-8.81,8.81,.26,1.66,stone,0,true);
       flush(x,z,'lot');
@@ -555,7 +558,7 @@ function district(record){
     const worldPoint=(u,v)=>[x+cs*u+sn*(v-origin+shift),z-sn*u+cs*(v-origin+shift)];
     const start=footprints.length,report=record;
     if(report)record=(kind,u,v,w,d)=>report(kind,...worldPoint(u,v),sn?d:w,sn?w:d);
-    building(0,origin,1,house,id);
+    building(0,origin,1,house,id,corner);
     if(!house)box(0,-.05,origin+6.26,15.96,.19,1.96,stone,0,true);
     record=report;
     for(let j=start;j<footprints.length;j++){
