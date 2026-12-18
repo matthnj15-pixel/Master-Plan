@@ -19,7 +19,7 @@ function surfaces(gl,footprints){
   const type=gl.TEXTURE_2D_ARRAY;
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(type,gl.createTexture());
-  gl.texStorage3D(type,9,gl.RGBA8,size,size,25);
+  gl.texStorage3D(type,9,gl.RGBA8,size,size,26);
   function rect(x,y,w,h,color){
     ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
   }
@@ -48,6 +48,15 @@ function surfaces(gl,footprints){
     for(let j=0;j<13000;j++){
       const long=i===6?rand()*26:i===4?3:1.6;
       rect(rand()*256,rand()*256,long,i===4?4:1.5,i===3?(rand()>.5?'#fff3':'#483f3414'):rand()>.5?'#fff5':'#2427222d');
+    }
+    if(i===5){
+      // Hairline tar repairs and scattered aggregate on the asphalt.
+      for(let j=0;j<3;j++){
+        let x=rand()*256,y=rand()*256;
+        ctx.beginPath();ctx.moveTo(x,y);
+        for(let k=0;k<17;k++){x+=rand()*7-2;y+=rand()*8-2;ctx.lineTo(x,y);}
+        ctx.strokeStyle='#131c244d';ctx.lineWidth=1.4;ctx.stroke();
+      }
     }
     if(i===7){
       rect(0,0,256,256,'#38535e');
@@ -151,6 +160,12 @@ function surfaces(gl,footprints){
     }
   }
   layer(24);
+  rect(0,0,256,256,'#23473e');
+  ctx.strokeStyle='#dfc580';ctx.lineWidth=1.5;ctx.strokeRect(4,3,248,58);
+  ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillStyle='#fff2cf';
+  ctx.font='bold 26px Georgia, serif';ctx.fillText('MILLBROOKE',128,22,225);
+  ctx.font='16px Georgia, serif';ctx.fillText('C O L L E G E',128,46);
+  layer(25);
   gl.generateMipmap(type);
   gl.texParameteri(type,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.activeTexture(gl.TEXTURE0);
@@ -231,6 +246,7 @@ function district(record){
   }
   const stone=0xddd2bd,metal=0x30434b,road=0x555960,paint=0xf4edd6;
   /*VALLEY*/
+  /*CAMPUS*/
   function planterAtRail(x,y,z){
     box(x,y+.74,z,2,.23,.32,0x824838);
     for(let j=-2;j<=2;j++)spray(x+.35*j,y+.82,z,.31,.19*j,17);
@@ -581,8 +597,15 @@ function district(record){
     }else flush(x,z,'lot');
   }
   flush(0,0);
+  // Group the academic parcels as a single site instead of rendering the
+  // simulation's building and quad counts as individual structures.
+  const districtSeed=seed;
+  collegeGrounds();
+  flush(0,0);
+  seed=districtSeed;
   for(const c of map.grid){
     const x=world(c.x),z=world(c.y),kind=c.b?.type;
+    if(kind==='college'||kind==='quad')continue;
     if(c.road){
       street(c,x,z);
       if(c.y===11&&c.x>=5&&c.x<=15&&!roadAt(c.x,c.y-1)&&!roadAt(c.x,c.y+1)){
@@ -596,7 +619,7 @@ function district(record){
         residence(c,x,z,kind==='house',id);
       }else if(kind==='lot')millLot(x,z);
       else {
-        if(kind!=='quad')box(x,-.12,z,9,.12,7,0x84796a);
+        box(x,-.12,z,9,.12,7,0x84796a);
         landmark(kind,x,z,id);
       }
     }else if(c.t==='farm'){
@@ -668,6 +691,18 @@ function district(record){
     block(0,.023,0,end*1.88,0,1.79,0x363639);
   }
   // Build the bodywork once. Only horizontal positions change in traffic.
+  const circuit=promenade.reduce((sum,row)=>sum+row[4],0);
+  function student(t,id,dir){
+    let distance=(id*circuit/9+dir*t*1.13%circuit+circuit)%circuit;
+    for(const [x,z,u,v,length] of promenade){
+      if(distance<=length){
+        const a=(u-x)/length,b=(v-z)/length;
+        return [x+a*distance-b*dir*.51,z+b*distance+a*dir*.51,a,b];
+      }
+      distance-=length;
+    }
+    return [promenade[0][0],promenade[0][1],1,0];
+  }
   const traffic=new Map();
   let mobileData=new Float32Array(256*1024);
   function actors(t,eyeX,eyeY,eyeZ){
@@ -692,10 +727,10 @@ function district(record){
     }
     data=[];
     // Tapered rings connect at the walking joints. Phase offsets keep neighbours out of sync.
-    for(let i=0;i<26;i++){
+    for(let i=0;i<35;i++){
       const direction=i%2?1:-1;
-      const x=direction*((i*17+t*1.18)%130-65),z=[4.98,-5.2,5.7,-5.75][i%4];
-      const y=Math.abs(x+32)<4||(z<0&&Math.abs(x-48)<4) ? .03 : .16;
+      const [x,z,tx,tz]=i<26?[direction*((i*17+t*1.18)%130-65),[4.98,-5.2,5.7,-5.75][i%4],1,0]:student(t,i-26,direction);
+      const y=i>=26?-.06:Math.abs(x+32)<4||(z<0&&Math.abs(x-48)<4) ? .03 : .16;
       const phase=t*5.7+i,sway=Math.sin(phase),bob=.034*Math.abs(sway);
       const skin=[0xbd8158,0x754835,0xe4b792][i%3],hair=[0x483328,0x201a18,0x794631,0xc29456][i%4];
       const coat=[0x973e32,0x32616a,0xd79132,0xe7d8bd,0x3c5748][i%5];
@@ -706,6 +741,7 @@ function district(record){
         for(const a of [-1,1])box(x+.11*a*sway,y,z+.1*a,.13,.8,.135,metal);
         continue;
       }
+      const personStart=data.length;
       function section(a,b,ra,rb,col){
         const ring=(p,r)=>[[1,0],[.55,1],[-.55,1],[-1,0],[-.55,-1],[.55,-1]].map(([u,v])=>
           [x+p[0]+u*r[0],y+p[1],z+p[2]+v*r[1]]);
@@ -730,6 +766,11 @@ function district(record){
         const elbow=[-stride*.13,1.09+bob,a*.233];
         section(elbow,[.03*direction,1.4+bob,a*.175],[.06,.051],[.087,.073],coat);
         section([.07*direction-stride*.24,.82+bob,a*.232],elbow,[.04,.042],[.055,.053],skin);
+      }
+      if(i>=26)for(let j=personStart;j<data.length;j+=12){
+        const dx=data[j]-x,dz=data[j+2]-z,nx=data[j+3],nz=data[j+5];
+        data[j]=x+tx*dx-tz*dz;data[j+2]=z+tz*dx+tx*dz;
+        data[j+3]=tx*nx-tz*nz;data[j+5]=tz*nx+tx*nz;
       }
     }
     if(offset+data.length>mobileData.length){
@@ -821,7 +862,8 @@ function renderer(canvas,gl,scene){
         vec3 coord=texCoord;
         if(abs(coord.z-6.)<.5)coord.xy+=vec2(seconds*.025,.014*sin(coord.x*22.+seconds));
         vec3 detail=texture(materials,coord).rgb;
-        if(coord.z>19.5)lit*=detail*1.12;
+        if(coord.z>24.5)lit=detail*(.82+.18*shade);
+        else if(coord.z>19.5)lit*=detail*1.12;
         else if(coord.z>17.5)lit=detail*albedo*(.83+.25*shade);
         else if(coord.z>6.5)lit=detail*(.86+.14*shade);
         else if(abs(coord.z-6.)<.5){
@@ -840,6 +882,13 @@ function renderer(canvas,gl,scene){
       if(world.y<.38&&max(abs(world.x),abs(world.z))<248.){
         float contact=textureLod(materials,vec3(world.xz/512.+.5,23.),1.).r;
         lit*=mix(contact,1.,smoothstep(.07,.38,world.y));
+      }
+      if(abs(texCoord.z-5.)<.5){
+        float wear=sin(world.x*.68+cos(world.z*.47))*cos(world.z*.86);
+        lit*=.95+.044*wear+.022*sin(world.x*.23+world.z*.11);
+      }
+      if(abs(texCoord.z-1.)<.5||abs(texCoord.z-2.)<.5){
+        lit*=.83+.17*smoothstep(.03,1.35,world.y);
       }
       if(abs(texCoord.z-4.)<.5){
         float meadow=sin(world.x*.24+sin(world.z*.18))*cos(world.z*.29);
@@ -1009,7 +1058,7 @@ launch.onclick=()=>{
   const views={
     aerial:[36,222,166,-.22,-.965,1.28],street:[-33,1.85,5.7,1.23,.16,1.11],
     park:[-83,3.6,5.1,2.59,-.14,1.11],homes:[6,1.8,75,.64,.12,1.24],
-    bridge:[-160,4.4,5.5,1.60,-.21,.96],campus:[53,2.1,-74,1.32,.1,1.03],
+    bridge:[-160,4.4,5.5,1.60,-.21,.96],campus:[89,2.05,-86,.145,.07,1.22],
     school:[-6.4,2.2,58.2,.69,.19,.82],farms:[151,2.6,153,2.72,.03,1.33]
   };
   let camera,dirty=true,move=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;

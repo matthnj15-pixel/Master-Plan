@@ -261,6 +261,49 @@
   // corner slabs so neither concrete nor kerbs cut across the carriageway.
   const roadAt=(x,y)=>!!cell(x,y)?.road;
   const walk=(x,z,w,d)=>{record?.('walk',x,z,w,d);box(x,-.12,z,w,.26,d,stone,0,true);};
+  // The eastern feeder follows the agricultural verge. Use the same
+  // clearance from the asphalt as the sidewalk plus a planting strip.
+  function feeder(){
+    const x=135.1;
+    for(let z=12;z<=132;z+=24){
+      solid('pole',x,z,.28,.28);
+      box(x,-.12,z,.24,9.64,.24,0x78543c);
+      box(x,8.84,z,2.32,.16,.14,0x6e5344);
+      if(z===36||z===108){
+        box(x-.42,6.7,z,.63,1.13,.62,0x94988f);
+        box(x-.42,7.78,z,.72,.11,.71,metal);
+        box(x,6.92,z,.3,.08,.31,metal);
+      }
+      for(const line of [-.95,0,.95]){
+        box(x+line,9,z,.14,.25,.14,0x536965);
+        if(z===132)continue;
+        const point=(i,h)=>[x+line,9.25+h-.73*Math.sin(i*Math.PI/12),z+i*2];
+        for(let i=0;i<12;i++){
+          quad(point(i,0),point(i,.036),point(i+1,.036),point(i+1,0),0x282c30);
+          const a=point(i,0),b=point(i+1,0);
+          quad(a,b,[b[0]+.035,b[1],b[2]],[a[0]+.035,a[1],a[2]],0x323538);
+        }
+      }
+    }
+  }
+  feeder();
+  function drainage(x,z,sign){
+    const v=z+sign*3.72;
+    box(x,.011,v,1.03,0,.5,0x3a3a37);
+    for(let i=-5;i<=5;i++)box(x+i*.084,.015,v,.034,0,.415,0x7e807b);
+    box(x,.016,v,.98,0,.038,0x8e8982);
+    for(const i of [-1,1])box(x+i*.5,.014,v,.034,0,.48,0x66635d);
+  }
+  function hydrant(x,z){
+    const red=0xa33d2a;
+    solid('hydrant',x,z,.49,.32);
+    box(x,-.12,z,.38,.23,.38,metal);
+    box(x,.11,z,.26,.64,.26,red);
+    box(x,.63,z,.56,.16,.16,red);
+    box(x,.78,z,.32,.1,.32,0xd6a746);
+    box(x,.87,z,.22,.1,.22,red);
+    for(const a of [-1,1])box(x+a*.26,.6,z,.08,.22,.22,0xc08f45);
+  }
   function street(c,x,z){
     const arms=directions.map(([a,b])=>roadAt(c.x+a,c.y+b));
     if(c.x===0)arms[3]=true;
@@ -272,6 +315,17 @@
     };
     slab(x,z,8,8);
     const junction=arms.filter(Boolean).length>=3;
+    if(!bridge&&!junction&&arms[1]&&arms[3]){
+      if(c.x%3===1){
+        drainage(x-3,z,1);drainage(x+3,z,-1);
+      }
+      if(c.x%4===2&&c.y!==20)hydrant(x-6.9,z+6.94);
+      if(c.x%5===3){
+        const patch=0x484b51;
+        box(x-.34,.009,z+2.88,2.47,0,.92,patch);
+        box(x+.47,.01,z+2.23,.85,0,.42,patch);
+      }
+    }
     directions.forEach(([a,b],i)=>{
       if(arms[i]){
         slab(x+a*6,z+b*6,a?4:8,b?4:8);

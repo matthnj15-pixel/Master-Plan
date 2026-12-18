@@ -1,40 +1,3 @@
-  // MP-092. The campus paths follow shared parcel edges. One parcel owns each
-  // strip, and the shorter strips meet the continuous north-south paths.
-  const campusHalf=8,campusPathHalf=.9,campusFloor=-.085;
-  function campusSurface(left,right,near,far){
-    const w=right-left,d=far-near,x=(left+right)/2,z=(near+far)/2;
-    record?.('campusPath',x,z,w,d);
-    box(x,-.12,z,w,campusFloor+.12,d,stone,0,true);
-  }
-  function campusRamp(left,right,near,far,first,last,eastward){
-    record?.('campusPath',(left+right)/2,(near+far)/2,right-left,far-near);
-    const corners=[
-      [left,first,near],[left,eastward?first:last,far],
-      [right,last,far],[right,eastward?last:first,near]
-    ];
-    tri(corners[0],corners[1],corners[2],stone,3);
-    tri(corners[2],corners[3],corners[0],stone,3);
-    const sides=eastward?[1,3]:[0,2];
-    for(const i of sides){
-      const a=corners[i],b=corners[(i+1)%4];
-      quad([a[0],-.12,a[2]],[b[0],-.12,b[2]],b,a,stone);
-    }
-  }
-  function campusGrid(x,z){
-    const edge=campusHalf,half=campusPathHalf;
-    const west=x-edge,east=x+edge,near=z-edge,far=z+edge;
-    const firstRow=z===world(2),lastRow=z===world(7);
-    const start=near-(firstRow?half:0),end=far+(lastRow?half:0);
-    campusSurface(west-half,west+half,start,end);
-    if(x===world(19))campusSurface(east-half,east+half,start,end);
-    campusSurface(west+half,east-half,near-half,near+half);
-    if(lastRow)campusSurface(west+half,east-half,far-half,far+half);
-    if(x===world(15)&&[world(3),world(5),world(7)].includes(z)){
-      const streetEdge=world(14)+6.36;
-      campusRamp(streetEdge,west-half,near-half,near+half,.14,campusFloor,true);
-    }
-  }
-
   // MP-090. Local facade coordinates run left to right as viewed from the
   // street. Turn the same masonry details around the four sides of a hall.
   function landmark(kind,x,z,variant=0){
@@ -106,38 +69,16 @@
         if(i%2&&ridge)tile(e[j],top(j),top(i));
       }
     }
-    if(kind==='quad'){
-      campusGrid(x,z);
-      const reach=campusHalf-campusPathHalf;
-      campusSurface(x-1,x+1,z-reach,z+reach);
-      campusSurface(x-reach,x-1,z-1,z+1);
-      campusSurface(x+1,x+reach,z-1,z+1);
-      for(const s of [-1,1]){
-        tree(x+s*4.4,z+s*4.35,1.94);
-        for(let j=-2;j<=2;j++)spray(x+s*4+j*.64,0,z-s*4.3,.61,j*.26,17);
-        if(variant%2===0){
-          const u=s*4,v=-s*2;
-          put(u,.41,v,2.2,.13,.53,oak);
-          put(u,.52,v-s*.24,2.2,.44,.09,oak);
-          for(const end of [-.82,.82])put(u+end,0,v,.1,.42,.46,metal);
-          solid('bench',x+u,z+v,2.2,.56);
-        }
-      }
-      return;
-    }
-    if(kind==='college'||kind==='civic'){
-      const civic=kind==='civic',style=civic?0:variant%4;
-      const stories=style===1||style===3?2:3;
-      const w=[5.72,4.8,5.54,4.95][style],d=[4.34,4.4,3.91,3.86][style];
-      const h=stories*3.36+.42,front=civic?0:variant%2;
-      const brick=[0xb45641,0xaa614b,0x964639,0xd3ab7c][style];
+    if(kind==='civic'){
+      const w=5.72,d=4.34,stories=3,h=stories*3.36+.42;
+      const brick=0xb45641;
       solid(kind,x,z,w*2,d*2);
       put(0,0,0,w*2,h,d*2,brick,1);
       put(0,0,0,w*2+.18,.62,d*2+.18,0xb6a898);
       put(0,3.45,0,w*2+.14,.14,d*2+.14,stone);
       put(0,h-.41,0,w*2+.32,.31,d*2+.32,paint);
       put(0,h-.1,0,w*2+.62,.17,d*2+.62,stone);
-      hip(w+.37,d+.37,h+.07,style===1?2.82:2.06,w*.52,style===3?copper:slate);
+      hip(w+.37,d+.37,h+.07,2.06,w*.52,slate);
       for(const s of [-1,1]){
         put(s*(w-1.45),h,0,.69,2.64,.86,brick,1);
         put(s*(w-1.45),h+2.64,0,.88,.21,1.04,stone);
@@ -147,32 +88,13 @@
         const {sash,entrance,block}=facade(side,depth);
         const count=along>5?2:1;
         for(let i=-count;i<=count;i++)for(let j=0;j<stories;j++){
-          if(side===front&&!i&&j<2)continue;
-          sash(i*(along-1.35)/count,.99+j*3.36,1.14,1.91,civic);
+          if(!side&&!i&&j<2)continue;
+          sash(i*(along-1.35)/count,.99+j*3.36,1.14,1.91,true);
         }
-        if(side===front){
-          const canopy=Math.min(1.85,6.6-depth);
-          entrance(5.36,3.21,canopy);
-          if(civic)block(0,.045,(8-depth)/2,5.52,.055,8-depth,stone);
-          else {
-            const reach=campusHalf-campusPathHalf,apron=depth+canopy-.45;
-            block(0,-.12,(depth+.09+apron)/2,5.52,.135,apron-depth-.09,stone);
-            if(side===0){
-              record?.('door',x,z+depth+.24,.1,.1);
-              record?.('campusPath',x,z+(depth+.09+apron)/2,5.52,apron-depth-.09);
-              campusRamp(x-1.3,x+1.3,z+apron,z+reach,.015,campusFloor,false);
-            }else{
-              record?.('door',x-depth-.24,z,.1,.1);
-              record?.('campusPath',x-(depth+.09+apron)/2,z,apron-depth-.09,5.52);
-              campusRamp(x-reach,x-apron,z-1.3,z+1.3,campusFloor,.015,true);
-            }
-          }
+        if(!side){
+          entrance(5.36,3.21,Math.min(1.85,6.6-depth));
+          block(0,.045,(8-depth)/2,5.52,.055,8-depth,stone);
         }
-      }
-      if(!civic){
-        campusGrid(x,z);
-        tree(x+5.82,z+5.81,1.02);
-        return;
       }
       for(const s of [-1,1]){
         planter(x+s*4.2,z+5.06);
@@ -287,5 +209,333 @@
           panel(u,2.22,.28,1.23,.08,metal);
         }
       }
+    }
+  }
+
+  // MP-093. Build each hall in its own street-facing coordinate system.
+  // u runs along the entrance wall and v increases toward the approach.
+  function collegeHall(kind,x,z,width,depth,front){
+    const w=front%2?depth:width,d=front%2?width:depth;
+    const a=[1,0,-1,0][front],b=[0,1,0,-1][front];
+    const slate=0x4c5360,copper=0x53796f,bronze=0x7b5640;
+    const warm=0xc9a881,buff=0xcac2b0,iron=0x314349;
+    const brick=0xa65343,deepBrick=0x955142,base=-.12,threshold=-.06;
+    const point=(u,y,v)=>[x+a*u-b*v,y,z+b*u+a*v];
+    function mass(u,y,v,span,h,run,c,material=0){
+      const [px,,pz]=point(u,y,v);
+      box(px,y,pz,a?span:run,h,a?run:span,c,material);
+    }
+    function face(side,u,v,span,run){
+      const along=[1,0,-1,0][side],across=[0,1,0,-1][side];
+      const extent=side%2?span/2:run/2;
+      const p=(s,y,t)=>point(u+along*s-across*(extent+t),y,v+across*s+along*(extent+t));
+      function block(s,y,t,span,h,run,c){
+        const [px,,pz]=p(s,y,t);
+        box(px,y,pz,(a*along-b*across)?span:run,h,(a*along-b*across)?run:span,c);
+      }
+      function panel(s,y,t,span,h,c){
+        const left=s-span/2,right=s+span/2;
+        const lower=p(left,y,t),end=p(right,y,t),top=p(right,y+h,t),start=p(left,y+h,t);
+        const material=c===glass?19:0;
+        tri(lower,end,top,c,material);tri(top,start,lower,c,material);
+      }
+      function arch(s,y,t,span,h,rise,c){
+        panel(s,y,t,span,h,c);
+        const at=i=>p(s+span/2*Math.cos(i*Math.PI/10),y+h+rise*Math.sin(i*Math.PI/10),t);
+        for(let i=0;i<10;i++)tri(p(s,y+h,t),at(i),at(i+1),c,c===glass?19:0);
+      }
+      function window(s,y,span,h,trim=stone){
+        panel(s,y-.075,.021,span+.18,h+.15,trim);
+        panel(s,y,.04,span,h,glass);
+        panel(s,y+h*.55,.059,span,.045,trim);
+        panel(s,y,.062,.054,h,trim);
+        block(s,y-.13,.091,span+.28,.1,.18,trim);
+      }
+      function door(span=2.14,c=bronze,trim=stone){
+        panel(0,threshold,.029,span+.26,3.05,trim);
+        panel(0,threshold,.049,span,2.84,c);
+        for(const s of [-1,1]){
+          panel(s*span/4,.89,.071,span*.37,1.66,glass);
+          panel(s*.094,.96,.082,.045,.34,trim);
+        }
+        panel(0,2.56,.072,span-.17,.22,glass);
+        block(0,base,.028,span+.19,threshold-base,.18,trim);
+      }
+      return {p,block,panel,arch,window,door};
+    }
+    function shell(u,v,span,run,h,c,material=1){
+      mass(u,base,v,span,h-base,run,c,material);
+      return [0,1,2,3].map(side=>face(side,u,v,span,run));
+    }
+    function roofQuad(p,q,r,s,c){
+      const uv=k=>[(k[0]+k[2])/2.5,(k[1]+(k[0]-k[2])*.25)/2];
+      tri(p,q,r,c,20,[uv(p),uv(q),uv(r)]);
+      tri(r,s,p,c,20,[uv(r),uv(s),uv(p)]);
+    }
+    function gable(u,v,span,run,y,rise,roof,wall,turned=false){
+      const p=(s,h,t)=>turned?point(u-t,h,v+s):point(u+s,h,v+t);
+      const l=-span/2,r=span/2,f=run/2,n=-f,g=y+rise;
+      const fn=p(l,y,f),fp=p(r,y,f),rn=p(l,y,n),rp=p(r,y,n);
+      const frontPeak=p(0,g,f),backPeak=p(0,g,n);
+      roofQuad(rn,fn,frontPeak,backPeak,roof);
+      roofQuad(fp,rp,backPeak,frontPeak,roof);
+      tri(fn,fp,frontPeak,wall,1);
+      tri(rp,rn,backPeak,wall,1);
+    }
+    function pyramid(u,v,span,run,y,rise,c){
+      const e=[point(u-span/2,y,v-run/2),point(u-span/2,y,v+run/2),
+        point(u+span/2,y,v+run/2),point(u+span/2,y,v-run/2)];
+      for(let i=0;i<4;i++)tri(e[i],e[(i+1)%4],point(u,y+rise,v),c,20);
+    }
+    function listedWindows(faces,span,run,levels,spacing,windowWidth,windowHeight,entrance=true){
+      for(let side=0;side<4;side++){
+        const length=side%2?run:span,count=Math.max(1,Math.floor((length-1)/spacing));
+        for(let i=0;i<count;i++)for(const y of levels){
+          const u=(i-(count-1)/2)*spacing;
+          if(entrance&&!side&&Math.abs(u)<1.8&&y<2.6)continue;
+          faces[side].window(u,y,windowWidth,windowHeight);
+        }
+      }
+    }
+
+    if(kind==='old'){
+      const wing=6.2,center=w-2*wing,h=10.25,wingHeight=7.74;
+      const central=shell(0,0,center,d,h,brick);
+      listedWindows(central,center,d,[.93,4.01,7.19],2.55,1.19,1.91);
+      mass(0,base,0,center+.14,.53,d+.14,buff);
+      mass(0,6.88,0,center+.17,.13,d+.17,stone);
+      mass(0,h-.25,0,center+.5,.25,d+.5,stone);
+      gable(0,0,d+.76,center+.48,h,3.22,slate,brick,true);
+      const entry=central[0];
+      entry.door(2.2,0x523426);
+      entry.block(0,3.1,.32,5.64,.31,.65,stone);
+      entry.block(0,6.72,.42,6.24,.31,.81,stone);
+      for(const s of [-1,1]){
+        for(const u of [1.52,2.52]){
+          entry.block(s*u,threshold,.54,.4,3.15,.55,stone);
+          entry.block(s*u,3.4,.38,.34,3.3,.44,paint);
+        }
+        const u=s*(w-wing)/2,v=.3,run=d-.6;
+        const wings=shell(u,v,wing,run,wingHeight,deepBrick);
+        listedWindows(wings,wing,run,[1.11,4.39],2.35,1.26,2.02,false);
+        mass(u,base,v,wing+.16,.49,run+.17,buff);
+        mass(u,wingHeight-.21,v,wing+.4,.21,run+.35,stone);
+        gable(u,v,wing+.48,run+.46,wingHeight,2.6,slate,deepBrick);
+        wings[0].arch(0,wingHeight+.29,.253,1.6,.43,.72,stone);
+        wings[0].arch(0,wingHeight+.39,.273,1.38,.33,.59,glass);
+      }
+      const pediment=(u,y)=>entry.p(u,y,.88);
+      tri(pediment(-3.22,7.03),pediment(3.22,7.03),pediment(0,8.43),stone);
+      tri(entry.p(-2.58,7.19,.91),entry.p(2.58,7.19,.91),entry.p(0,8.25,.91),0xeae0ca);
+      for(const s of [-1,1]){
+        const edge=entry.p(s*3.22,7.03,.93),peak=entry.p(0,8.43,.93);
+        const inner=entry.p(s*3.22,7.03,.04),rear=entry.p(0,8.43,.04);
+        if(s<0)roofQuad(edge,peak,rear,inner,slate);
+        else roofQuad(peak,edge,inner,rear,slate);
+      }
+      const tower=shell(0,0,3.14,3.14,16.48,paint,0);
+      mass(0,13.03,0,3.58,.28,3.58,stone);
+      mass(0,16.21,0,3.48,.28,3.48,stone);
+      for(const wall of tower){
+        wall.arch(0,13.6,.038,1.84,1.53,.61,iron);
+        for(let i=0;i<8;i++)wall.panel(0,13.66+i*.185,.058,1.76,.061,0x697477);
+        for(const s of [-1,1])wall.block(s*1.3,13.45,.13,.22,2.74,.24,stone);
+      }
+      pyramid(0,0,3.64,3.64,16.49,2.72,copper);
+      mass(0,19.12,0,.11,.72,.11,bronze);
+      mass(0,19.48,0,.29,.12,.29,bronze);
+      return;
+    }
+
+    if(kind==='chapel'){
+      const nave=shell(0,-.53,w,d-1.06,8.6,buff,0);
+      mass(0,.29,-.53,w+.17,.24,d-.93,stone);
+      mass(0,7.96,-.53,w+.27,.27,d-.83,stone);
+      gable(0,-.53,d-.52,w+.45,8.6,4.15,slate,buff,true);
+      for(const side of [0,2]){
+        const wall=nave[side];
+        for(const s of [-w*.34,-w*.115,w*.115,w*.34]){
+          wall.arch(s,1.76,.032,1.63,3.03,1.08,stone);
+          wall.arch(s,1.92,.051,1.36,2.83,.94,0x506e7e);
+          wall.panel(s,1.95,.071,.075,3.62,0xbdad91);
+          for(const y of [2.68,3.63,4.57])wall.panel(s,y,.072,1.29,.063,0xbdad91);
+        }
+        for(const s of [-w*.44,-w*.23,0,w*.23,w*.44]){
+          if(!side&&!s)continue;
+          wall.block(s,base,.35,.62,5.74,.77,0xb2a58e);
+          wall.block(s,5.62,.22,.44,1.68,.52,stone);
+        }
+      }
+      const towerRun=3.8,towerV=(d-towerRun)/2,towerW=4.4;
+      const tower=shell(0,towerV,towerW,towerRun,14.36,0xb8af9c,0);
+      for(const side of [1,3]){
+        const wall=nave[side],cy=10.14;
+        for(let i=0;i<16;i++){
+          const a=i*Math.PI/8,b=(i+1)*Math.PI/8;
+          const round=(angle,r,t)=>wall.p(r*Math.cos(angle),cy+r*Math.sin(angle),t);
+          tri(wall.p(0,cy,.247),round(a,1.12,.247),round(b,1.12,.247),stone);
+          tri(wall.p(0,cy,.267),round(a,.91,.267),round(b,.91,.267),i%2?0x517084:0x8c765f);
+        }
+        wall.panel(0,cy-.9,.282,.07,1.8,stone);
+        wall.panel(0,cy-.035,.285,1.8,.07,stone);
+      }
+      const entry=tower[0];
+      entry.arch(0,threshold,.026,2.57,2.38,1.12,stone);
+      entry.arch(0,threshold,.043,2.16,2.31,.93,0x503b32);
+      entry.panel(0,threshold,.063,.061,2.78,bronze);
+      for(const s of [-1,1])entry.panel(s*.14,.93,.074,.056,.29,warm);
+      entry.block(0,base,.025,2.52,threshold-base,.17,stone);
+      for(const wall of tower){
+        wall.arch(0,10.14,.018,1.65,2.03,.84,stone);
+        wall.arch(0,10.27,.041,1.36,1.88,.71,iron);
+        for(let j=0;j<8;j++)wall.panel(0,10.34+j*.23,.066,1.27,.07,slate);
+        for(const s of [-1,1])wall.block(s*1.74,8.62,.11,.32,5.43,.22,stone);
+      }
+      mass(0,14.05,towerV,towerW+.4,.34,towerRun+.34,stone);
+      pyramid(0,towerV,towerW+.31,towerRun+.31,14.39,7.82,slate);
+      mass(0,22.14,towerV,.092,.75,.092,bronze);
+      return;
+    }
+
+    if(kind==='library'){
+      const h=6.77;
+      const walls=shell(0,0,w,d,h,0x646d69,0);
+      mass(0,base,0,w+.09,.66,d+.09,0xb8ac95);
+      const frontWall=walls[0];
+      for(const wall of [frontWall,walls[2]]){
+        wall.panel(0,.61,.028,w-.77,5.88,glass);
+        for(const y of [2.86,5.08])wall.panel(0,y,.047,w-.72,.095,iron);
+        for(let i=-7;i<=7;i++){
+          const u=i*(w-1.15)/14;
+          if(i||wall!==frontWall)wall.panel(u,.54,.057,.07,6,iron);
+        }
+        for(const s of [-1,1])for(const f of [.24,.475]){
+          wall.block(s*w*f,.53,.15,.52,6.25,.38,warm);
+        }
+      }
+      for(const wall of [walls[1],walls[3]]){
+        for(const s of [-1,1])wall.panel(s*d*.24,1.01,.035,d*.42,4.94,glass);
+        for(let i=-3;i<=3;i++)wall.block(i*d*.136,.66,.12,.29,5.72,.29,warm);
+      }
+      frontWall.door(2.52,0x344649,warm);
+      frontWall.block(0,3.06,.61,4.15,.21,1.3,iron);
+      frontWall.block(0,3.27,1.22,4.18,.087,.14,bronze);
+      // The reading room rises toward the two ends under a butterfly roof.
+      const r=w/2+.5,n=d/2+.46,y=h+1.88,p=point;
+      for(const s of [-1,1]){
+        const l=s===1?0:-r,q=s===1?r:0,ly=s===1?h:y,qy=s===1?y:h;
+        roofQuad(p(l,ly,-n),p(l,ly,n),p(q,qy,n),p(q,qy,-n),slate);
+        const u=s*r,edgeY=y-.08;
+        for(const t of [-1,1])tri(p(t===1?0:u,h,t*n),p(t===1?u:0,h,t*n),p(u,edgeY,t*n),iron);
+        const end=walls[s===1?3:1];
+        end.panel(0,h-.04,.087,d+.28,1.84,glass);
+        for(let i=-4;i<=4;i++)end.panel(i*d*.11,h-.035,.107,.063,1.85,iron);
+      }
+      return;
+    }
+
+    if(kind==='residence'){
+      const h=8.95,tile=0x645651;
+      const walls=shell(0,0,w,d,h,deepBrick);
+      listedWindows(walls,w,d,[1.02,3.77,6.46],2.48,1.23,1.58);
+      mass(0,base,0,w+.14,.66,d+.14,0xa79987);
+      mass(0,h-.32,0,w+.4,.28,d+.4,warm);
+      gable(0,0,d+.53,w+.54,h,3.72,tile,deepBrick,true);
+      walls[0].door(2.13,0x5a4038);
+      walls[0].block(0,3.05,.34,3.5,.24,.82,warm);
+      for(const v of [-1,1])for(const f of [-.37,-.18,0,.18,.37]){
+        const u=f*w,z=v*(d/2-1.06),y=h+.67;
+        mass(u,y,z,1.63,1.37,1.5,0xa16554,1);
+        gable(u,z,1.9,1.69,y+1.37,.71,tile,deepBrick);
+        const dormer=face(v===1?0:2,u,z,1.63,1.5);
+        dormer.window(0,y+.15,.87,1.08,paint);
+      }
+      for(const s of [-1,1]){
+        mass(w*.28*s,h+2.08,d*.14,.71,2.83,1,brick,1);
+        mass(w*.28*s,h+4.8,d*.14,.89,.18,1.18,stone);
+      }
+      return;
+    }
+
+    if(kind==='arts'){
+      const h=5.34,ochre=0xc09871;
+      const walls=shell(0,0,w,d,h,ochre);
+      mass(0,base,0,w+.13,.46,d+.13,buff);
+      mass(0,h-.08,0,w+.47,.2,d+.47,iron);
+      walls[0].door(2.68,iron);
+      for(let side=0;side<4;side++){
+        const wall=walls[side],length=side%2?d:w;
+        for(const s of [-1,1]){
+          const u=s*length*.249,span=length*.375;
+          wall.panel(u,1.1,.02,span+.22,2.98,stone);
+          wall.panel(u,1.21,.042,span,2.77,glass);
+          for(let j=-1;j<=1;j++)wall.panel(u+j*span/4,1.2,.06,.07,2.82,iron);
+          wall.panel(u,2.61,.061,span,.08,iron);
+        }
+      }
+      walls[0].block(0,3.09,.61,4.28,.22,1.25,iron);
+      // Three raised roof monitors bring clerestory light to the gallery.
+      for(const f of [-.32,0,.32]){
+        const span=w*.28,u=w*f,run=d*.61;
+        const monitors=shell(u,-.1,span,run,6.8,0x76786f,0);
+        for(const k of [0,2]){
+          monitors[k].panel(0,5.55,.049,span-.47,1.06,glass);
+          for(let j=-2;j<=2;j++)monitors[k].panel(j*span/6,5.56,.074,.06,1.04,iron);
+        }
+        gable(u,-.1,span+.22,run+.23,6.8,1.28,copper,0x747a72);
+      }
+      return;
+    }
+
+    if(kind==='science'){
+      const h=9.08,clay=0xb16b52;
+      const walls=shell(0,0,w,d,h,clay);
+      mass(0,base,0,w+.15,.52,d+.15,buff);
+      mass(0,h-.11,0,w+.36,.24,d+.36,stone);
+      for(let side=0;side<4;side++){
+        const wall=walls[side],length=side%2?d:w,n=side%2?3:7;
+        const spacing=length/(n+.31);
+        for(let i=0;i<n;i++){
+          const u=(i-(n-1)/2)*spacing;
+          for(const y of [1.06,3.91,6.54]){
+            if(!side&&i===(n-1)/2)continue;
+            wall.panel(u,y,.023,spacing*.78,1.74,stone);
+            wall.panel(u,y+.1,.042,spacing*.68,1.54,glass);
+            for(const s of [-1,1])wall.panel(u+s*spacing*.13,y+.09,.064,.068,1.56,iron);
+          }
+          if(i<n-1)wall.block(u+spacing/2,.57,.124,.26,h-.77,.25,warm);
+        }
+      }
+      const entry=walls[0];
+      entry.block(0,3.04,.33,3.48,6.42,.7,0xc7a786);
+      entry.panel(0,3.29,.711,2.49,5.51,glass);
+      for(const y of [4.54,6.29,7.93])entry.panel(0,y,.729,2.49,.08,iron);
+      entry.panel(0,3.29,.741,.085,5.51,iron);
+      entry.block(0,3.08,.67,3.8,.18,1.4,iron);
+      entry.door(2.42,iron);
+      mass(-w*.18,h,-d*.12,w*.49,1.37,d*.57,0x747976);
+      mass(-w*.18,h+1.34,-d*.12,w*.5,.14,d*.58,iron);
+      for(let i=-3;i<=3;i++)mass(-w*.18+i*.82,h+.22,d*.165,.62,.76,.08,glass);
+      for(let i=0;i<4;i++)mass(w*.33,h,-d*.24+i*.84,.26,1.38,.29,iron);
+      return;
+    }
+
+    if(kind==='lodge'){
+      const h=5.9,stucco=0xd8c2a0,oak=0x775745;
+      const walls=shell(0,0,w,d,h,stucco,0);
+      mass(0,base,0,w+.13,.92,d+.13,0x9c9484);
+      mass(0,h-.21,0,w+.3,.22,d+.3,oak);
+      listedWindows(walls,w,d,[1.09,3.87],2.65,1.24,1.36);
+      gable(0,0,d+.57,w+.58,h,2.53,0x73554e,stucco,true);
+      const entry=walls[0],v=d/2-.67;
+      entry.door(2.05,0x694b39);
+      entry.block(0,3.07,.34,4.02,.2,.83,oak);
+      gable(0,v,4.16,2.09,3.28,1.09,0x73554e,stucco);
+      for(const s of [-1,1]){
+        entry.block(s*1.69,threshold,.35,.29,3.15,.34,oak);
+        for(const u of [w*.208,w*.478])entry.panel(s*u,.8,.029,.19,4.92,oak);
+      }
+      mass(w*.35,h,0,1.12,3.05,1.44,deepBrick,1);
+      mass(w*.35,h+3.03,0,1.32,.23,1.66,stone);
     }
   }

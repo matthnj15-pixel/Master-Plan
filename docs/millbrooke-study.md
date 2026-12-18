@@ -31,3 +31,7 @@ In Aerial, drag the town with one finger. Pinch around a block to descend toward
 With the canvas focused, arrow keys pan, Shift plus arrows orbits, plus and minus zoom, and Home resets the view. On foot, arrows turn the camera. Pause holds traffic and pedestrians still while you inspect the neighborhood.
 
 For a middle-distance check, zoom in on the school and orbit toward the clock. Watch the slate and brick roofs, porch roofs, garden beds, driveways, and tree crowns as you change altitude. Pan past Route 22 to inspect the farm boundaries. The camera steepens near the perimeter to clear the surrounding hills.
+
+## Penns Valley College (MP-093)
+
+[Juniata’s Founders Hall](https://more.juniata.edu/history/buildings-and-grounds/founders_hall.php) suggests an older anchor hall at the head of a green. [Susquehanna’s buildings and spaces](https://www.susqu.edu/campus-life/buildings-spaces/) informed the mix of historic and contemporary architecture and a fountain court. Millbrooke uses an original site plan. Three town approaches lead to seven entrances, with a clear central lawn and seating at its edges. The 20 college and 10 quad cells still govern planning.

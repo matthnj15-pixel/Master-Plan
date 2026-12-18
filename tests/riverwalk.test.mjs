@@ -81,11 +81,11 @@ test('MP-089 Stable keeps the Riverwalk launcher unavailable',async t=>{
   assert.equal(await page.locator('#visitRiver').isVisible(),false);
 });
 
-test('MP-090 MP-092 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
+test('MP-090 MP-092 MP-093 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
   const {readFileSync}=await import('node:fs');
   const {runInNewContext}=await import('node:vm');
   const read=name=>readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8');
-  const source=read('riverwalk').replace('/*VALLEY*/',()=>read('valley').replace('/*LANDMARKS*/',()=>read('landmarks')));
+  const source=read('riverwalk').replace('/*CAMPUS*/',()=>read('campus')).replace('/*VALLEY*/',()=>read('valley').replace('/*LANDMARKS*/',()=>read('landmarks')));
   const ENGINE=createRequire(import.meta.url)('../src/engine.js');
   const map=ENGINE.MILLBROOKE.map,original=JSON.stringify(map);
   // Instrument the actual generated district without opening a GPU context.
@@ -110,7 +110,7 @@ test('MP-090 MP-092 Millbrooke matches the starting map and keeps buildings and 
     if(!(Math.abs(town[i])<=810&&Math.abs(town[i+2])<=810&&town[i+1]>=-3&&town[i+1]<160))
       assert.fail('Vertex outside the valley at '+i);
   }
-  for(const kind of ['house','shop','college','school','civic','vacant']){
+  for(const kind of ['house','shop','school','civic','vacant']){
     const cells=map.grid.filter(c=>c.b?.type===kind);
     assert.equal(of(kind).length,cells.length);
     for(const c of cells)assert.ok(of(kind).some(l=>Math.abs(l.x-(c.x-11)*16)<3&&Math.abs(l.z-(c.y-11)*16)<3));
@@ -126,18 +126,39 @@ test('MP-090 MP-092 Millbrooke matches the starting map and keeps buildings and 
   for(const [i,a] of reserved.entries()){
     for(const b of reserved.slice(i+1))assert.ok(!overlaps(a,b),JSON.stringify([a,b]));
   }
-  const paths=of('campusPath');
-  const connects=(a,b)=>2*Math.abs(a.x-b.x)<=a.w+b.w+1e-5&&2*Math.abs(a.z-b.z)<=a.d+b.d+1e-5;
-  const links=paths.filter(p=>of('walk').some(w=>connects(p,w)));
+  // College parcels are gameplay units. The 3D district shares a lawn and court.
+  for(const [type,count] of [['college',20],['quad',10]])
+    assert.equal(map.grid.filter(c=>c.b?.type===type).length,count);
+  const halls=of('college'),green={x:94,z:-110.5,w:20,d:15};
+  assert.equal(halls.length,7);
+  assert.equal(new Set(halls.map(h=>[h.w,h.d].join(','))).size,7);
+  for(const h of halls){
+    assert.ok(h.x-h.w/2>=56&&h.x+h.w/2<=136&&h.z-h.d/2>=-152&&h.z+h.d/2<=-56);
+    assert.ok(!overlaps(h,green));
+  }
+  const paths=of('campusSegment').map(({x,z,w,d})=>[{x,z},{x:w,z:d}]);
+  const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)<1e-5;
+  const plaza=p=>Math.hypot(p.x-94,p.z+84)<=7.05;
+  const links=paths.filter(([p])=>of('walk').some(w=>
+    Math.abs(p.x-w.x-w.w/2)<1e-5&&Math.abs(p.z-w.z)<=w.d/2));
   assert.equal(links.length,3);
   const visited=new Set([links[0]]);
-  for(const p of visited)for(const q of paths)if(connects(p,q))visited.add(q);
+  for(const p of visited)for(const q of paths)
+    if(p.some(a=>q.some(b=>near(a,b)||plaza(a)&&plaza(b))))visited.add(q);
   assert.equal(visited.size,paths.length);
-  assert.equal(of('door').length,20);
-  for(const door of of('door'))assert.ok(paths.some(p=>overlaps(p,door)));
-  for(const [i,p] of paths.entries()){
-    for(const other of [...paths.slice(i+1),...of('college'),...of('tree'),...reserved])
-      assert.ok(!overlaps(p,other),JSON.stringify([p,other]));
+  assert.equal(of('door').length,7);
+  for(const door of of('door'))assert.ok(paths.some(p=>p.some(a=>near(a,door))));
+  const obstacles=['tree','bench','lamp','sign','fountain'].flatMap(of);
+  for(const [a,b] of paths){
+    const dx=b.x-a.x,dz=b.z-a.z;
+    for(const o of obstacles){
+      const t=Math.max(0,Math.min(1,((o.x-a.x)*dx+(o.z-a.z)*dz)/(dx*dx+dz*dz)));
+      assert.ok(Math.hypot(o.x-a.x-t*dx,o.z-a.z-t*dz)>1.85,JSON.stringify(o));
+    }
+    for(let i=1;i<10;i++){
+      const point={x:a.x+dx*i/10,z:a.z+dz*i/10,w:0,d:0};
+      assert.ok(!overlaps(point,green)&&halls.every(h=>!overlaps(point,h)),JSON.stringify([point,halls.filter(h=>overlaps(point,h))]));
+    }
   }
   for(const trunk of of('forestTrunk')){
     assert.ok(Math.abs(trunk.x-creek(trunk.z))>5.5);
@@ -148,7 +169,7 @@ test('MP-090 MP-092 Millbrooke matches the starting map and keeps buildings and 
     assert.ok(p.z-p.d/2>158&&p.z+p.d/2<179&&p.x-p.w/2>136&&p.x+p.w/2<199);
     assert.ok(Math.abs(p.x-166)>p.w/2+2);
   }
-  const solids=['house','porch','shop','tree','college','school','vacant','civic','barn','silo','stack','auto'].flatMap(of);
+  const solids=['house','porch','shop','tree','college','school','vacant','civic','barn','silo','stack','auto','pole','hydrant','bench','lamp','sign','fountain'].flatMap(of);
   for(const [i,a] of solids.entries()){
     for(let z=a.z-a.d/2;z<=a.z+a.d/2;z+=.1)assert.ok(Math.abs(a.x-creek(z))>=5+a.w/2,JSON.stringify(a));
     for(const b of reserved)assert.ok(!overlaps(a,b),JSON.stringify([a,b]));
