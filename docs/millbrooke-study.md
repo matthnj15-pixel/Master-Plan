@@ -23,3 +23,11 @@ Open **Explore Millbrooke · 3D**. The aerial view uses the 24 × 24 starting ma
 Old Mill is still a decision. A future park could open the creek approach, while a commercial proposal could reuse the industrial footprint. Neither outcome appears in the starting scene. The viewer reads the authored map only. Changes to a saved town remain on the planning map.
 
 The scenery outside the grid, crops, vehicles, and people are illustrative. The two school parcels represent one school. The two bridge approaches, college district, and Route 22 are part of the authored layout. No new road, historic designation, or land restriction changes gameplay.
+
+## Flying over a neighborhood
+
+In Aerial, drag right to move the camera right or drag up to travel forward across the ground. Pinch around a block to descend toward it. The minus and plus buttons zoom around the current focus. Select Orbit to rotate or tilt around that same block. Select Orbit again to return to pan. Aerial restores the town overview. The normal planning map keeps its own controls.
+
+With the canvas focused, arrow keys pan, Shift plus arrows orbits, plus and minus zoom, and Home resets the view. On foot, arrows turn the camera. Pause holds traffic and pedestrians still while you inspect the neighborhood.
+
+For a middle-distance check, zoom in on the school and orbit toward the clock. Watch the slate and brick roofs, porch roofs, garden beds, driveways, and tree crowns as you change altitude. Pan past Route 22 to inspect the farm boundaries. The camera steepens near the perimeter to clear the surrounding hills.
