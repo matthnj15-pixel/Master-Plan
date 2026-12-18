@@ -33,7 +33,8 @@
         const length=Math.hypot(dx,dz);
         const x=X+point[0],z=Z+point[1];
         const h=(loop?-.066:-.078)+Math.max(0,(2-point[0])/3.64)*.218;
-        const edge=k=>[x-k*dz/length,h,z+k*dx/length];
+        // At the street, the entire apron meets the straight sidewalk edge.
+        const edge=i===0&&from[0]<0?k=>[x,h,z+k]:k=>[x-k*dz/length,h,z+k*dx/length];
         const half=width/2;
         const row=[edge(-half),edge(.18-half),edge(half-.18),edge(half)];
         if(prev){

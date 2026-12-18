@@ -142,6 +142,15 @@ test('MP-090 MP-092 MP-093 Millbrooke matches the starting map and keeps buildin
   const links=paths.filter(([p])=>of('walk').some(w=>
     Math.abs(p.x-w.x-w.w/2)<1e-5&&Math.abs(p.z-w.z)<=w.d/2));
   assert.equal(links.length,3);
+  for(const [p] of links){
+    const half=Math.abs(p.z+90)<1e-5?1.75:1.25;
+    const edges=new Set();
+    for(let i=0;i<town.length;i+=12){
+      if(Math.abs(town[i]-p.x)<1e-4&&Math.abs(town[i+1]-.14)<1e-4
+        &&Math.abs(Math.abs(town[i+2]-p.z)-half)<1e-4)edges.add(Math.sign(town[i+2]-p.z));
+    }
+    assert.equal(edges.size,2,'Both edges of the ramp must meet the sidewalk at grade');
+  }
   const visited=new Set([links[0]]);
   for(const p of visited)for(const q of paths)
     if(p.some(a=>q.some(b=>near(a,b)||plaza(a)&&plaza(b))))visited.add(q);

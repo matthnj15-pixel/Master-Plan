@@ -163,7 +163,7 @@ function surfaces(gl,footprints){
   rect(0,0,256,256,'#23473e');
   ctx.strokeStyle='#dfc580';ctx.lineWidth=1.5;ctx.strokeRect(4,3,248,58);
   ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillStyle='#fff2cf';
-  ctx.font='bold 26px Georgia, serif';ctx.fillText('MILLBROOKE',128,22,225);
+  ctx.font='bold 26px Georgia, serif';ctx.fillText('PENNS VALLEY',128,22,225);
   ctx.font='16px Georgia, serif';ctx.fillText('C O L L E G E',128,46);
   layer(25);
   gl.generateMipmap(type);
