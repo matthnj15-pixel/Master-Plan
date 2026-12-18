@@ -1,4 +1,4 @@
-// Millbrooke • Riverwalk. A self-contained visual study, independent of town state.
+// Millbrooke • Riverwalk. Read-only projection of the current campaign.
 (()=>{
 if(!MP_BUILD.flags.riverwalk)return;
 const launch=document.createElement('button');
@@ -285,7 +285,20 @@ function surfaces(gl,footprints,size=512){
   return size;
 }
 
-function district(record){
+function projectPlots(p,s){
+  const plots=p.layout?.cells?.filter(c=>c.usedArea>0).map(c=>c.plot)??ENGINE.plotsOf(p,s);
+  if(s.proposals.includes(p))return plots;
+  return plots.filter(([x,y])=>{
+    const b=s.grid[y*s.scenario.map.width+x].b;
+    if(b?.projectId&&b.projectId!==p.id)return false;
+    return p.kind==='bridge'||(s.pending.includes(p)?b?.type==='construction':b?.type===p.kind);
+  });
+}
+function liveProjects(s){
+  if(!s)return [];
+  return [...s.built,...s.pending].filter(p=>!p.closed&&projectPlots(p,s).length);
+}
+function district(record,campaign){
   // Bake the streets into one static buffer. Coordinates are in metres, Y up.
   let data=[],seed=312;
   const clockFaces=[];
@@ -943,23 +956,54 @@ function district(record){
   // Group the academic parcels as a single site instead of rendering the
   // simulation's building and quad counts as individual structures.
   const districtSeed=seed;
-  collegeGrounds();
+  const fullCampus=map.grid.every((c,i)=>{
+    const k=ENGINE.MILLBROOKE.map.grid[i].b?.type;
+    return !['college','quad'].includes(k)||c.b?.type===k;
+  });
+  if(fullCampus)collegeGrounds();
   flush(0,0);
   seed=districtSeed;
   for(const c of map.grid){
     const x=world(c.x),z=world(c.y),kind=c.b?.type;
-    if(kind==='college'||kind==='quad')continue;
-    if(!kind&&!c.road&&x>=-80&&x<=32&&z<=-128)continue; // North End design study.
+    if(c.northStreet)continue;
+    const project=sites.get(c.y*map.width+c.x);
+    if(project&&project.kind!=='bridge'&&kind){
+      campaignSite(c,x,z,project);
+      flush(x,z,'lot');
+      continue;
+    }
+    if(kind==='college'||kind==='quad'){
+      if(!fullCampus){
+        if(kind==='college')collegeHall('lodge',x,z,12,10,0);
+        else tree(x,z,3);
+        flush(x,z,'lot');
+      }
+      continue;
+    }
+    if(showNorth&&!kind&&!c.road&&x>=-80&&x<=32&&z<=-128)continue; // North End design study.
     if((c.y===13||c.y===15)&&(c.x===11||c.x===12))continue; // Recess yard and front lawn.
     if(c.road){
       street(c,x,z);
+      if(c.x===2&&c.y===11&&(project||campaign?.flags.bridgeClosed)){
+        const closed=campaign.flags.bridgeClosed,works=kind==='construction';
+        record?.(closed?'bridge-closed':works?'bridge-works':'bridge-repaired',x,z,16,9);
+        for(const side of [-1,1]){
+          if(closed)box(x+side*7,.75,z,.25,.45,8,0xcf5030);
+          for(const edge of [-1,1]){
+            box(x+side*7,.47,z+edge*4.1,.32,.94,.32,works||closed?0xe77725:0x455561);
+            box(x+side*7,.77,z+edge*4.1,.34,.13,.34,0xffefc0);
+          }
+        }
+      }
       if(c.y===11&&c.x>=5&&c.x<=15&&!roadAt(c.x,c.y-1)&&!roadAt(c.x,c.y+1)){
         lamp(x+3,-4.46);lamp(x-3,4.46);
       }
     }else if(kind){
       const id=counts[kind]||0;
       counts[kind]=id+1;
-      if(kind==='house'||kind==='shop'){
+      if(kind==='apt'||kind==='shop'&&ENGINE.MILLBROOKE.map.grid[c.y*map.width+c.x].b?.type!=='shop'){
+        campaignSite(c,x,z,{kind:kind==='apt'?'studenthousing':'boutique',plots:[[c.x,c.y]],plan:{stories:3}});
+      }else if(kind==='house'||kind==='shop'){
         flush(x,z);
         residence(c,x,z,kind==='house',id);
       }else if(kind==='lot'){
@@ -990,7 +1034,7 @@ function district(record){
   }
   // The creek moves through its shader. Keep its vertices on the GPU and
   // draw them after the scenery copy, without rebuilding the banks each frame.
-  northStreet();
+  if(showNorth)northStreet();
   streetLife();
   flush(0,0);
   // A distant full-screen triangle fills only uncovered sky. The static
@@ -1016,6 +1060,8 @@ function district(record){
 /*ATMOSPHERE*/
 
 launch.onclick=()=>{
+  const campaign=launch.campaign?.(),focus=document.activeElement,requested=launch.project;
+  launch.project=null;
   const dialog=document.createElement('dialog');
   dialog.id='riverwalk';
   dialog.style.cssText='margin:auto;width:min(100%,1100px);height:100dvh;max-height:100%;max-width:100%;padding:0;border:0;background:#192824;color:#fff';
@@ -1067,6 +1113,11 @@ launch.onclick=()=>{
   <section class="places"><button data-view="aerial">Aerial</button><button data-view="street">Main St</button><button data-view="park">Old Mill</button><button data-view="homes">Homes</button><button data-view="bridge">Bridge</button><button data-view="campus">College</button><button data-view="school">School</button><button data-view="farms">Farms</button><button data-view="north">North End</button></section>
   <section style="padding-top:0;padding-bottom:max(8px,env(safe-area-inset-bottom))"><button data-move="-1">Reverse</button><button data-move="1">Forward</button><button data-orbit aria-pressed="false">Orbit</button><button data-pause>Pause</button></section>`;
   dialog.setAttribute('aria-labelledby','riverTitle');
+  if(campaign){
+    const year=campaign.year-Number(['election','won','lost'].includes(campaign.phase));
+    dialog.querySelector('small').textContent=ENGINE.calendarYear(campaign,Math.min(year,campaign.maxYears))+' · Your town';
+    if(!campaign.scenario.map.northEnd)dialog.querySelector('[data-view=north]').remove();
+  }
   document.body.append(dialog);dialog.showModal();
   const canvas=dialog.querySelector('canvas'),pause=dialog.querySelector('[data-pause]');
   for(const event of ['gesturestart','gesturechange','gestureend'])canvas.addEventListener(event,e=>e.preventDefault(),{passive:false});
@@ -1076,7 +1127,7 @@ launch.onclick=()=>{
   dialog.onclose=()=>{
     stopped=true;cancelAnimationFrame(raf);dialog.remove();
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    launch.focus({preventScroll:true});
+    (focus?.isConnected&&focus!==document.body?focus:launch).focus({preventScroll:true});
   };
   function fallback(){
     if(stopped)return;
@@ -1089,7 +1140,7 @@ launch.onclick=()=>{
   if(!gl)return fallback();
   canvas.onwebglcontextlost=fallback;
   let render,scene;
-  try{scene=district();render=renderer(canvas,gl,scene);}catch(error){console.warn(error);return fallback();}
+  try{scene=district(null,campaign);render=renderer(canvas,gl,scene);}catch(error){console.warn(error);return fallback();}
   const views={
     north:[34,2.15,-142.5,-1.35,.085,1.12],
     aerial:[36,222,166,-.22,-.965,1.28],street:[-33,1.85,5.7,1.23,.16,1.11],
@@ -1135,16 +1186,18 @@ launch.onclick=()=>{
     button.onclick=e=>{if(!handled||!e.detail)action();handled=false;};
   }
   activate(mode,()=>{if(flight){flight.orbit=!flight.orbit;begin();sync();}});
+  let destination;
   function view(name){
     const [x,y,z,yaw,pitch,fov]=views[name];
+    if(destination)destination.value='';
     camera={x,y,z,yaw,pitch,fov};
     flight=name==='aerial'?{x:0,z:8,distance:270,orbit:false,tilt:pitch}:null;
     pointers.clear();move=0;
     if(flight)place();
     sync();
     if(name==='north'){
-      hint.textContent='North End · CityGen preview · Hold to move';
-      canvas.setAttribute('aria-label','North End development preview. Drag to look, pinch to zoom or hold Forward to walk.');
+      hint.textContent=typeof campaign!=='undefined'&&campaign?'North End · Hold to move':'North End · CityGen preview · Hold to move';
+      canvas.setAttribute('aria-label','North End. Drag to look, pinch to zoom or hold Forward to walk.');
     }
     for(const button of dialog.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===name));
   }
@@ -1295,6 +1348,38 @@ launch.onclick=()=>{
     if(e.key==='Home'&&flight){e.preventDefault();view('aerial');}
     if(['+','=','-'].includes(e.key)){e.preventDefault();zoom(e.key==='-'?1/1.16:1.16);}
   };
+  // Campaign destinations share the aerial camera and preserve the originating sheet.
+  if(campaign){
+    const targets=[...campaign.proposals.filter(p=>p.status==='open'),...liveProjects(campaign).reverse()]
+      .filter(p=>projectPlots(p,campaign).length);
+    if(targets.length){
+      const row=document.createElement('section'),select=document.createElement('select');
+      row.className='sky';
+      select.setAttribute('aria-label','Visit a project');
+      select.add(new Option('Visit a project…',''));
+      targets.forEach((p,i)=>{
+        const phase=campaign.pending.includes(p)?'Construction':campaign.built.includes(p)?'Built':'Proposed';
+        select.add(new Option(phase+' · '+p.title,String(i)));
+      });
+      row.append(select);
+      dialog.querySelector('#renderTools').before(row);
+      destination=select;
+      select.onchange=()=>{
+        const chosen=select.value;
+        view('aerial');
+        select.value=chosen;
+        if(!select.value)return;
+        const plots=projectPlots(targets[Number(select.value)],campaign);
+        const axis=i=>plots.map(p=>(p[i]-11)*16);
+        const mid=a=>(Math.min(...a)+Math.max(...a))/2;
+        const span=a=>Math.max(...a)-Math.min(...a);
+        Object.assign(flight,{x:mid(axis(0)),z:mid(axis(1)),distance:55+1.6*Math.max(span(axis(0)),span(axis(1))),tilt:-1.06});
+        place();
+      };
+      const index=targets.indexOf(requested);
+      if(index>=0){select.value=String(index);select.onchange();}
+    }
+  }
   // Two bounded resolution steps for sustained slow animation. Keep the HUD
   // and paused inspection at full resolution, and reset the budget on re-entry.
   const daylight=dialog.querySelector('[data-time]'),clock=dialog.querySelector('output');

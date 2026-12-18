@@ -350,7 +350,11 @@ let toastT=null;
 function toast(t){const r=$('#toastRoot');r.innerHTML=`<div class="toast" role="status">${esc(t)}</div>`;clearTimeout(toastT);toastT=setTimeout(()=>r.innerHTML='',4200);}
 
 /* ---------- top-level render ---------- */
-function renderAll(){renderHeader();renderMeters();drawMap();renderPanel();renderBar();if(sheet)renderSheet();}
+const living=DEV&&!!BUILD.flags.livingTown;
+function renderAll(){
+  const explore=$('#visitRiver');
+  if(living&&explore)explore.campaign=()=>S;
+  renderHeader();renderMeters();drawMap();renderPanel();renderBar();if(sheet)renderSheet();}
 function renderHeader(){
   const scenario=meta();
   $('#scenarioName').textContent=scenario.displayName;
@@ -391,10 +395,49 @@ function renderPanel(){
 function itemHTML(p,i){
   const e=E.effectsOf(p,S),pr=E.presentersOf(S)[p.presenter];
   const st=p.status==='open'?(p.mine?'<span class="pill council">Your idea</span>':p.council?'<span class="pill council">Needs council</span>':'<span class="pill">Your call</span>'):p.status==='approved'?'<span class="pill ok">Approved</span>':p.status==='tabled'?(p.grantPending?'<span class="pill">Grant pending</span>':'<span class="pill">Tabled</span>'):'<span class="pill no">Rejected</span>';
-  return `<button class="item" data-open="${p.id}"><div class="no">R-${calYear(S.year)}-${String(i+1).padStart(2,'0')}</div><div class="grow"><div class="t">${esc(p.title)}</div><div class="m">${p.mine?'Your proposal, drafted by '+esc(pr.name):esc(pr.name)+', '+esc(pr.role)} · ${fmtK(e.cost)}${e.costHigh>e.cost*1.05?' to '+fmtK(e.costHigh):''}${p.grant?' after grant':''}</div></div>${st}</button>`;
+  return `<button class="item" data-open="${p.id}"><div class="no">R-${calYear(S.year)}-${String(i+1).padStart(2,'0')}</div><div class="grow"><div class="t">${esc(p.title)}</div><div class="m">${p.mine?'Your proposal, drafted by '+esc(pr.name):esc(pr.name)+', '+esc(pr.role)} · ${fmtK(e.cost)}${e.costHigh>e.cost*1.05?' to '+fmtK(e.costHigh):''}${p.grant?' after grant':''}</div></div>${st}</button>`+(p.status==='open'?visitLink(p,'proposals'):'');
+}
+// Personal goals use the saved opening baseline. Council and election rules
+// remain the same regardless of the goal a player chooses.
+const pledges={
+  walk:['Walkability',5,'Compare paths and crossings in the plan editor.'],
+  afford:['Housing affordability',3,'Check rents and displacement before approving housing.'],
+  cash:['Build reserves',150,'Compare upfront costs with annual upkeep and debt payments.']
+};
+function termBrief(report){
+  if(!living||!S.history.length)return '';
+  const year=report?.year??(S.phase==='election'?S.year-1:S.year),last=S.calendar.electionEvery;
+  if(year>last)return '';
+  const key=S.facts.termGoal,start=S.history[0],now=report?.after||E.snapshotStats(S);
+  const focus=[
+    'Inspect the bridge and Route 22. Decide how much cash to keep for next year.',
+    'Compare the Old Mill plans. Only one can use the site.',
+    'Check who benefits from new jobs and what happens to housing costs.',
+    'Review growth at the edge of town and check your record before the polls.'
+  ][year-1];
+  const final=year===last&&(report||S.phase==='election');
+  let goal='';
+  if(Object.hasOwn(pledges,key)){
+    const [name,step,tip]=pledges[key],target=start[key]+step;
+    const value=n=>key==='cash'?fmtK(n):String(Math.round(n*10)/10);
+    goal=`<p><b>${name} · ${now[key]>=target?(final?'Met':'On target'):(final?'Missed':'In progress')}</b></p>
+      <div class="note">Started at ${value(start[key])} · Now ${value(now[key])} · Goal ${value(target)}</div>
+      ${final?'':'<p class="note">'+tip+'</p>'}`;
+  }else if(!report&&year===1&&S.phase==='agenda'){
+    goal=`<details><summary>Choose a first-term goal</summary><p class="note">Track one personal target through election day. This choice stays with your save and leaves the vote rules unchanged.</p>
+    <div class="stack">${Object.entries(pledges).map(([id,[name,step]])=>`<button class="btn" data-goal="${id}">${name} +${id==='cash'?fmtK(step):step}</button>`).join('')}</div></details>`;
+  }
+  if(report&&!goal)return '';
+  return `<section class="box" data-term><b>${final?'Your first term':'First term · Year '+year+' of '+last}</b>
+    ${report||final?'':'<p class="note">'+focus+'</p>'}${goal}</section>`;
+}
+function visitLink(p,group){
+  if(!living||!BUILD.flags.riverwalk||!E.plotsOf(p,S).length||p.closed)return '';
+  const label=group==='built'?'Visit completed site':group==='pending'?'See construction':'Inspect site';
+  return `<button class="btn" data-visit="${group}" data-index="${S[group].indexOf(p)}">${label} · ${esc(p.title)}</button>`;
 }
 function agendaHTML(){
-  let h='';const props=S.proposals;let i=0;const seen=new Set();
+  let h=termBrief();const props=S.proposals;let i=0;const seen=new Set();
   if(S.phase==='election')h+=`<div class="box"><b>Election day.</b><div class="note">Your first term is over. Make your case to ${esc(town())} voters.</div><div style="margin-top:10px"><button class="btn gold" data-act="election">Go to the polls</button></div></div>`;
   h+=`<div class="sect"><span>Proposals to review</span><span>${S.capital} political favor${S.capital===1?'':'s'}</span></div><div class="stack">`;
   if(!props.length)h+=`<div class="note">No new proposals this year. End the year to let the town grow.</div>`;
@@ -404,7 +447,7 @@ function agendaHTML(){
       h+=`<div class="group"><div class="gh"><b>Competing plans for the Old Mill lot.</b> The council can approve one, or neither.</div>${g.map(q=>itemHTML(q,i++)).join('')}${BUILD.flags.planDrawings?`<button type="button" class="btn" data-compare="${g[0].id}">Compare site plans</button>`:''}${g.some(q=>q.status==='open')?`<button class="btn" data-hear="${p.id}">Open the council hearing</button>`:''}</div>`;}
     else{seen.add(p.id);h+=itemHTML(p,i++);}
   }
-  h+='</div>';
+  h+=S.pending.map(p=>visitLink(p,'pending')).join('')+'</div>';
   if(S.phase==='agenda')h+=E.canProposeInitiative(S)?`<button class="item initiative-item" data-act="initiative"><span class="no">+</span><span class="grow"><span class="t">Bring your own idea</span><span class="m">One initiative available this year. Choose plots or describe what to change.</span></span></button>`:`<p class="note">Your initiative for ${calYear(S.year)} is on the agenda.</p>`;
   if(COMPOSITION)h+=`<div class="chips"><button type="button" class="btn" data-comp="workspace">Private workspace</button><button type="button" class="btn" data-act="quickInitiative">Quick plan</button></div>`;
   const pend=S.pending;
@@ -683,7 +726,7 @@ const DESC={house:'Homes · about 62 residents',apt:'Apartments · about 200 res
 function onMapTap(px,py){
   const c=tileAt(px,py);if(!c)return;
   if(picking){const k=c.x+','+c.y;
-    if(!E.canBuildOn(S,c.x,c.y)){toast(c.b&&c.b.type==='construction'?'That plot is under construction.':'Roads and the creek can\'t be built on.');return;}
+    if(!E.canBuildOn(S,c.x,c.y)){toast(c.northStreet?"North End homes and their access are reserved.":S.scenario.map.northEnd&&(c.x===11||c.x===12)&&(c.y===13||c.y===15)?"Keep the school entrance and yard clear.":c.b&&c.b.type==='construction'?'That plot is under construction.':'Roads and the creek can\'t be built on.');return;}
     if(picking.has(k))picking.delete(k);else picking.set(k,[c.x,c.y]);
     $('#mapinfo').innerHTML=`<b>${esc(plotLabel(c))}</b> ${picking.has(k)?'added':'removed'}. Tap more plots anywhere, then Done.`;renderBar();drawMap();return;}
   selTile={x:c.x,y:c.y};
@@ -1638,6 +1681,8 @@ function reportSheet(){
   <p class="note">${opening?'The annual surplus is separate from cash paid for decisions.':'Showing the recorded balance before year-end resolution; an opening-year balance is not available.'}</p></section>
   ${projects.length?`<section class="box"><h3>Decisions and projects</h3>${causes(projects)}</section>`:''}
   ${response.length?`<section class="box"><h3>The town responded</h3>${causes(response)}</section>`:''}
+  ${termBrief(r)}
+  ${S.built.filter(p=>p.done===r.year).map(p=>visitLink(p,'built')).join('')}
   <details class="report-measures"><summary>All nine town measures</summary><div class="details-content">${Object.keys(METER_LABEL).map(key=>`<div class="row" data-meter="${key}"><span>${METER_LABEL[key]}</span><span>${value(key,before[key])} → ${value(key,r.after[key])}</span></div>`).join('')}<p class="note">Jobs is the town's jobs score relative to its population, rather than a count of positions.</p></div></details>
   <details><summary>Annual budget detail</summary><div class="details-content"><div class="row"><span>Taxes collected</span><span>${fmtK(r.budget.propTax+r.budget.comTax)}</span></div><div class="row"><span>Services and upkeep</span><span>−${fmtK(r.budget.services+r.budget.upkeep)}</span></div><div class="row"><span>Bond payments</span><span>−${fmtK(r.budget.bonds)}</span></div></div></details>`;
   const next=S.phase==='election'?'<button class="btn gold" data-act="election">Go to the polls</button>':S.phase==='bankrupt'?'<button class="btn danger" data-act="over">See what happened</button>':`<button class="btn primary" data-act="close">Start ${calYear(S.year)}</button>`;
@@ -1951,6 +1996,17 @@ document.addEventListener('click',async ev=>{
     return;
   }
   if(storageBusy){toast('Saving this action…');return;}
+  if(living&&d.visit&&['built','pending','proposals'].includes(d.visit)){
+    const launch=$('#visitRiver');
+    if(launch){launch.project=S[d.visit][Number(d.index)];launch.click();}
+    return;
+  }
+  if(living&&d.goal&&Object.hasOwn(pledges,d.goal)&&S.phase==='agenda'&&S.year===1&&!S.facts.termGoal){
+    S.facts.termGoal=d.goal;
+    if(await save())renderAll();
+    else delete S.facts.termGoal;
+    return;
+  }
   if(d.accountImport){await accountImport(d.accountImport);return;}
   if(COMPOSITION&&(d.comp||d.compEdit||d.compOpen||d.compDelete||d.compVersion||d.compRemove!==undefined||d.project)){await compositionAction(d);return;}
   if(d.offlineModel){void connectOfflineAI(d.offlineModel,true);return;}

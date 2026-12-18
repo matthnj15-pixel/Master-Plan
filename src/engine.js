@@ -151,12 +151,42 @@ function growthTiles(g,map=MILLBROOKE.map){
 }
 
 /* ---------- state ---------- */
+// Project the baked CityGen centreline onto the planner's 16 m grid.
+// Save the original curves with this town so later packs cannot move its lots.
+function settleNorth(map,grid,plan){
+  const tile=v=>Math.round(v/16)+11;
+  function claim(x,y,house){
+    const c=grid[y*map.width+x];
+    if(c.northStreet&&c.road&&!house)return;
+    if(c.site||c.b||c.road||c.t==='water')throw Error('Occupied North End plot');
+    c.northStreet=true;
+    if(house)c.b=house;
+    else c.road=true;
+  }
+  let last=tile(plan.path[0][1]);
+  for(const [u,v] of plan.path){
+    const x=tile(u),y=tile(v);
+    if(x===14)continue; // Existing collector
+    if(last!==y)claim(x,last);
+    claim(x,y);
+    last=y;
+  }
+  plan.lots.forEach(({x,z},i)=>claim(tile(x),tile(z),{type:'house',northLot:i}));
+  map.northEnd=copy(plan);
+  for(const c of grid){
+    if(c.x>=7&&c.x<=13&&c.y<=3){
+      c.northStreet=true;
+      map.growth.excluded.push([c.x,c.y]);
+    }
+  }
+}
 function newGame(seed,definition=MILLBROOKE,options={}){
   seed=seed??(Date.now()%100000);
   const scenario=copy(definition),initial=scenario.initial;
   const grid=scenario.map.grid;delete scenario.map.grid;
   if(!scenario.id||!Number.isInteger(scenario.map.width)||!Number.isInteger(scenario.map.height)||
     !Array.isArray(grid)||grid.length!==scenario.map.width*scenario.map.height)throw new Error('Invalid scenario map');
+  if(FLAGS.livingTown&&definition===MILLBROOKE&&MP_BUILD.northEnd)settleNorth(scenario.map,grid,MP_BUILD.northEnd);
   const s={v:3,seed,scenarioId:scenario.id,scenario,calendar:copy(scenario.calendar),year:1,maxYears:scenario.calendar.maxTurns,termYear:1,term:1,town:scenario.metadata.town,
     pop:initial.pop,cash:initial.cash,taxRate:'hold',prevTax:'hold',propIdx:1.0,
     meters:{walk:48,live:55,conf:58,approval:52,safety:62,afford:58,...initial.meters},policies:{},
@@ -509,7 +539,7 @@ function floodRisk(s,ec){ec=ec||econ(s);let exposure=0,storm=0;for(const b of s.
 function canProposeInitiative(s){return s.phase==='agenda'&&s.initiativeYear!==s.year;}
 // ---------- MP-033 to MP-035: any plots, named places, capacity, demolition ----------
 function plotsOf(p,s){return(p.plots&&p.plots.length)?p.plots:(sitesOf(s)[p.site]||[]);}
-function canBuildOn(s,x,y){const c=cellAt(s,x,y);if(!c)return false;return !c.road&&c.t!=='water'&&c.t!=='bridge'&&!(c.b&&c.b.type==='construction');}
+function canBuildOn(s,x,y){const c=cellAt(s,x,y);if(!c||c.northStreet||s.scenario?.map.northEnd&&(x===11||x===12)&&(y===13||y===15))return false;return !c.road&&c.t!=='water'&&c.t!=='bridge'&&!(c.b&&c.b.type==='construction');}
 function placePlots(s,id){
   const query=placesOf(s)[id]?.query;
   if(query)return s.grid.filter(c=>c.b&&query.buildings.includes(c.b.type)&&(!query.rows||query.rows.includes(c.y))&&(!query.bounds||inBounds(c,query.bounds))).map(c=>[c.x,c.y]);

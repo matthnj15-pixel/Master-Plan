@@ -71,7 +71,18 @@ For Safari checks, compare a slow walk on Main Street with a stationary view, or
 
 Both entrances face a public lawn. Millbrooke excludes the two frontage cells from automatic growth. New towns place the two displaced houses elsewhere. The starting-town viewer shows this arrangement even if a saved campaign retains its earlier layout. Creek distance increases toward positive Z. Texture motion follows that distance across each bend.
 
-North End is an unapproved development preview in the read-only study. Choose North End or look west from the northern end of College Avenue. Its five homes, curved street and turning circle do not affect campaign totals, roads or approvals.
+## Playing the living town (MP-107 to MP-109)
+
+Fresh Dev campaigns include five North End houses and a connected street on both maps. The planning grid approximates its curve at 16 metres per plot. The saved street geometry supplies the 3D view. These lots and school access stay reserved. The opening population stays at 3,200. Earlier towns retain their original grid and omit the North End shortcut.
+
+A first-term play route for about 30 minutes, at your own pace
+
+1. In 2027, choose a personal goal, inspect the bridge, compare funding and approve a repair. Visit its work zone, then read the annual report.
+2. In 2028, compare the competing Old Mill plans. Review council forecasts, make a revision or lobby a member, and call a vote. Visit the result from the report. Reload your save.
+3. In 2029, weigh student housing and retail incentives. Draft a local initiative and check its cost, land use and resident response before submitting it.
+4. In 2030, review the subdivision, check the goal against the opening baseline, and defend the record at the debate. Winning permits another term. There is no timer or voting bonus for the goal.
+
+Explore uses the current year and grid. Proposed sites retain existing buildings. Approved projects display construction until delivery. Completed structures illustrate primary uses, with simplified treatments for partial campus and mill redevelopment. The 2D plan retains the allocation details. Back returns to the same planning or report screen.
 
 The authoring dependency [CityGen](https://github.com/hxtnv/citygen) by hxtnv (MIT, 0.1.1) supplies street samples, road widths, facing, and lot positions. To regenerate, edit neighborhoods/north-end.json, run npm ci, then node scripts/neighborhood.mjs and node --test tests/neighborhood.test.mjs. Commit the recipe and generated plan together. The offline shell includes the resulting coordinates and uses Millbrooke's meshes. Pages can rebuild without installing the generator. No third-party renderer is bundled.
 

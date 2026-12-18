@@ -1,5 +1,10 @@
   // Local planning coordinates. A parcel is sixteen metres on each side.
-  const map=ENGINE.MILLBROOKE.map;
+  const map=campaign?{...campaign.scenario.map,grid:campaign.grid}:ENGINE.MILLBROOKE.map;
+  const showNorth=!campaign||!!settled;
+  const sites=new Map();
+  for(const project of liveProjects(campaign)){
+    for(const [x,y] of projectPlots(project,campaign))sites.set(y*map.width+x,project);
+  }
   const cell=(x,y)=>x>=0&&x<map.width&&y>=0&&y<map.height?map.grid[y*map.width+x]:null;
   const world=i=>(i-11)*16;
   const lampPoints=[];
@@ -331,13 +336,14 @@
   const planted=new Set();
   // Reserve the barnyard and driveway before laying out crop polygons.
   for(const c of map.grid)if(c.y>=21&&c.x>=20)planted.add(c);
-  for(const [left,right] of [[137.4,162.3],[169.7,197.6]]){
+  const barnyard=!map.grid.some(c=>c.y>=21&&c.x>=20&&c.b);
+  if(barnyard)for(const [left,right] of [[137.4,162.3],[169.7,197.6]]){
     const a=[left,-.042,160],b=[left,-.042,178.5],c=[right,-.042,178.5],d=[right,-.042,160];
     const uv=p=>[p[0]/8,p[2]/12];
     fieldPatch([a,b,c,d],0xb9ac59,21,uv);
     record?.('pasture',(left+right)/2,169.25,right-left,18.5);
   }
-  const farmland=(i,j)=>cell(i,j)?.t==='farm'&&!planted.has(cell(i,j));
+  const farmland=(i,j)=>cell(i,j)?.t==='farm'&&!cell(i,j).b&&!planted.has(cell(i,j));
   for(const c of map.grid){
     const {x:i,y:j}=c;
     if(!farmland(i,j))continue;
@@ -368,7 +374,9 @@
       tri(at(i,10),[silo,11.6,z],at(i+1,10),0x697881);
     }
   }
-  farmstead(166,186);farmstead(245,-56);farmstead(78,238);
+  farmstead(245,-56);farmstead(78,238);
+  if(barnyard){
+  farmstead(166,186);
 
   // Two-rail fence and headland along the farm lane.
   const timber=0x8c7055;
@@ -388,6 +396,7 @@
     for(const x of [139,171]){
       for(let j=0;j<(x===139?11:13);j++)spray(x+2*j,-.04,161+i*1.45,.64,.13,16,0xc6bd60);
     }
+  }
   }
   const roadAt=(x,y)=>!!cell(x,y)?.road;
   const walk=(x,z,w,d)=>{record?.('walk',x,z,w,d);box(x,-.12,z,w,.26,d,stone,0,true);};
@@ -496,7 +505,7 @@
   }
   function street(c,x,z){
     const arms=directions.map(([a,b])=>roadAt(c.x+a,c.y+b));
-    if(c.x===0||x===northEnd.path[0][0]+8&&z===northEnd.path[0][1])arms[3]=true;
+    if(c.x===0||showNorth&&x===northEnd.path[0][0]+8&&z===northEnd.path[0][1])arms[3]=true;
     if(c.x===23)arms[1]=true;
     const bridge=c.t==='bridge';
     const slab=(a,b,w,d)=>{
@@ -616,6 +625,10 @@
   // beams and trolley rails without deciding the site's next use.
   function millLot(x,z){
     record?.('millParcel',x,z,16,16);
+    if(![6,7].every(i=>[12,13].every(j=>cell(i,j).b?.type==='lot'))){
+      box(x,-.12,z,15,.112,15,0x999485,0,true);
+      return;
+    }
     if(x!==-80||z!==16)return;
     const brick=0x99503e,rust=0x774938,iron=0x443c35;
     box(-72,-.12,24,31.8,.112,31.7,0x999485,0,true);
@@ -794,7 +807,7 @@
       for(const y of [.18,.83])box(x,y,26.57,w,.095,.07,0xc4bea5);
     }
   }
-  schoolGrounds();
+  if(cell(11,14)?.b?.type==='school'&&cell(12,14)?.b?.type==='school')schoolGrounds();
   function lamp(x,z){
     lampPoints.push([x,3.88,z]);
     const iron=0x233335,lip=0x455654,brass=0xb88c53;

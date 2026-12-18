@@ -36,6 +36,11 @@
       "dev": true,
       "stable": false
     },
+    "livingTown": {
+      "description": "Start with the CityGen North End and visit campaign projects in Explore.",
+      "dev": true,
+      "stable": false
+    },
     "riverwalk": {
       "description": "Explore the offline Millbrooke starting town in 3D.",
       "dev": true,

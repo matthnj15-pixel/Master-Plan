@@ -183,3 +183,6 @@ external gates are recorded in the autonomous evidence ledger.
 | MP-104 | School frontage | Keep both approaches to the elementary school open from the public sidewalk through subsequent growth, retain 53 homes, and preserve historical saves. | Test | Accepted |
 | MP-105 | Creek current | Carry ripples downstream along the creek, including at bends. | Test | Accepted |
 | MP-106 | North End | Generate a connected residential street using CityGen, with an offline 3D preview using local home assets, without adding homes to campaign totals. | Test | Accepted |
+| MP-107 | Explore | Honor Eclipse appearance and density in the town viewer with touch controls. | Test | Accepted |
+| MP-108 | Living North End | Include CityGen homes and street in new Dev towns while retaining existing layouts. | Test | Accepted |
+| MP-109 | First term | Track a personal goal through four annual reports and inspect campaign sites before and after decisions. | Test | Accepted |

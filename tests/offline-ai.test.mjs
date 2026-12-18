@@ -107,7 +107,7 @@ test('MP-065 opted-in dev Pages reopens offline and uses the saved model for fre
     page.on('pageerror', error => errors.push(String(error)));
     await page.goto(url);
     await page.getByText('Offline AI ready', { exact: false }).waitFor({ timeout: 10000 });
-    await page.getByRole('button', { name: /Main Street bridge repair/ }).click();
+    await page.getByRole('button', { name: /Main Street bridge repair/ }).and(page.locator('.item[data-open]')).click();
     await page.getByText('This bridge plan supports two repair scopes:', { exact: false }).waitFor();
     await page.fill('#negInput', 'Add walkways with guardrails');
     await page.locator('[data-form="neg"] button').click();
@@ -142,7 +142,7 @@ test('MP-065 opted-in dev Pages reopens offline and uses the saved model for fre
     assert.equal(proposal.plan.green, 3);
     await page.reload();
     await page.getByText('Offline AI ready', { exact: false }).waitFor({ timeout: 10000 });
-    await page.getByRole('button', { name: /Old Mill Homes/ }).waitFor({ timeout: 5000 });
+    await page.getByRole('button', { name: /Old Mill Homes/ }).and(page.locator('.item[data-open]')).waitFor({ timeout: 5000 });
     assert.equal(await page.evaluate(() => localStorage.getItem('millbrook.v1')), null);
   } finally {
     await browser?.close();

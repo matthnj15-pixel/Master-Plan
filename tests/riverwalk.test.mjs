@@ -18,7 +18,7 @@ function build(t,channel){
 
 const saved=page=>page.evaluate(()=>localStorage.getItem('masterplan.dev.save.v4'));
 
-test('MP-087 MP-089 MP-091 MP-098 MP-100 MP-103 touch players can explore Riverwalk, pause, and return without changing the Dev save',async t=>{
+test('MP-107 MP-087 MP-089 MP-091 MP-098 MP-100 MP-103 touch players can explore Riverwalk, pause, and return without changing the Dev save',async t=>{
   const url=build(t,'dev');
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
   t.after(()=>browser.close());
@@ -37,6 +37,8 @@ test('MP-087 MP-089 MP-091 MP-098 MP-100 MP-103 touch players can explore Riverw
     await launch.tap();
     await page.locator('dialog#riverwalk[open][data-ready=true]').waitFor();
     const canvas=dialog.locator('canvas');
+    assert.match(await dialog.locator("small").first().textContent(),/2027 · Your town/);
+    assert.ok(await dialog.locator('[aria-label="Visit a project"]').count());
     await canvas.waitFor();
     assert.ok(await canvas.evaluate(c=>c.width>0&&c.height>0&&!!c.getContext('webgl2')));
     assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth&&document.documentElement.scrollWidth<=innerWidth));
@@ -384,7 +386,7 @@ test('MP-091 MP-092 aerial controls move the ground target, invert orbit, zoom l
   const {readFileSync}=await import('node:fs');
   const {runInNewContext}=await import('node:vm');
   const src=readFileSync(new URL('../src/riverwalk.js',import.meta.url),'utf8');
-  const controls=src.slice(src.indexOf('  const views='),src.indexOf('  // Two bounded'));
+  const controls=src.slice(src.indexOf('  const views='),src.indexOf('  // Campaign destinations'));
   const canvas={clientHeight:600,getBoundingClientRect:()=>({left:0,top:0,width:400,height:600}),setPointerCapture(){},setAttribute(){}};
   const button=()=>({style:{},setAttribute(){}});
   const mode=button(),moves=[-1,1].map(move=>({...button(),dataset:{move:String(move)}}));
