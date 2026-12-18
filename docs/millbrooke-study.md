@@ -49,3 +49,20 @@ The old schoolhouse takes its scale from rural schools such as [Foltz School](ht
 The 3D study grades the rural approaches across the valley, with level benches for the town center and barns. Creek water stays level between carved banks. The walking camera and traffic use the same ground profile.
 
 Choose a fixed sky or run the day cycle. Pause freezes the clock, activity, and rainfall. The shader approximates wet reflections using sky and lamp light. Outdoor dining, student groups, and passing traffic illustrate town life. These controls and people live only in the viewer. They have no effect on planning outcomes or saved data.
+
+## Millbrooke Realism (MP-100 through MP-103)
+
+Preserve the Pennsylvania town's proportions, warm masonry and wooded skyline. At walking distance use modeled lanterns, vegetation and joinery. Adjust house, pedestrian and vehicle detail with distance, zoom and preset. The offline viewer generates its own 512 × 512 material layers.
+
+Open Graphics to choose a preset or toggle Stats. High is the default for each visit. Settings stay out of planning saves.
+
+| Preset | Pixel budget | Density limit | Shadow side | Screen effects |
+| --- | ---: | ---: | ---: | --- |
+| Performance | 640,000 | 1.25× | 1,024 | Direct color |
+| Balanced | 1,100,000 | 1.75× | 2,048 | Edge smoothing and night halo |
+| High | 2,200,000 | 2.5× | 2,048 | Adds contact shading |
+| Ultra | 4,000,000 | 4× | 4,096 | Extra contact samples |
+
+Device density and resource limits can reduce these targets. Sustained slow frames lower resolution during movement and animation. Pause requests full preset quality. The viewer measures submitted frames over a rolling interval. Triangle and draw counts describe one rendered frame, including shadow and screen passes when issued. A cached scene can have a much lower count. Memory estimates cover mesh buffers, materials, shadows and active offscreen targets, excluding driver overhead, browser compositing, and CPU memory.
+
+For Safari checks, compare a slow walk on Main Street with a stationary view, orbit around Homes, and inspect a College lantern at night. Repeat with rain and compare High and Ultra during sustained movement.

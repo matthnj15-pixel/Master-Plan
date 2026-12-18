@@ -176,3 +176,7 @@ external gates are recorded in the autonomous evidence ledger.
 | MP-097 | Valley grade | Grade rural approaches and match walking and traffic heights. Keep the creek and bridge decks level. | Test | Accepted |
 | MP-098 | Light and rain | Choose daylight, golden hour, night or a pausable cycle and switch rain independently in the offline viewer. | Test | Accepted |
 | MP-099 | Street life | Show outdoor dining, campus gatherings, walkers and moving traffic without changing the plan. | Test | Accepted |
+| MP-100 | Millbrooke Realism rendering | Smooth edges and improve contact shading, stone, metal, and lamp lighting in the offline viewer. | Test | Accepted |
+| MP-101 | Lanterns and planting | Model period lanterns and layered foliage, with light sources aligned to the fixtures. Keep campus paths clear. | Test | Accepted |
+| MP-102 | Street architecture | Add dimensional joinery and facade details on Main Street and homes without moving lot boundaries. | Test | Accepted |
+| MP-103 | Graphics and performance | Offer four quality presets with distance detail, adaptive resolution, and optional frame and drawing metrics. Leave planning saves unchanged. | Test | Accepted |
