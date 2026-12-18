@@ -5,7 +5,7 @@ const launch=document.createElement('button');
 launch.className='btn';
 launch.id='visitRiver';
 launch.style.margin='0 12px 12px';
-launch.textContent='Explore Riverwalk · 3D';
+launch.textContent='Explore Millbrooke · 3D';
 document.querySelector('.mapcard').append(launch);
 
 // Generated once per visit. Layers share a mip chain and need no external images.
@@ -19,7 +19,7 @@ function surfaces(gl){
   const type=gl.TEXTURE_2D_ARRAY;
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(type,gl.createTexture());
-  gl.texStorage3D(type,9,gl.RGBA8,size,size,21);
+  gl.texStorage3D(type,9,gl.RGBA8,size,size,22);
   function rect(x,y,w,h,color){
     ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
   }
@@ -99,15 +99,6 @@ function surfaces(gl){
     for(let i=-2;i<=2;i++)sprig(128,215,-Math.PI/2+i*.43,42,4);
     layer(flowers?17:16);
   }
-  // The opposite bank is seen as a distant facade, never a playable lot.
-  rect(0,0,256,256,'#988479');
-  for(let y=0;y<8;y++)for(let x=0;x<7;x++){
-    const a=x*36+5,b=y*32+5;
-    rect(a,b,23,22,'#ccc2aa');
-    rect(a+2,b+2,19,18,rand()<.15?'#e1bf88':'#486173');
-    rect(a+2,b+9,19,2,'#b6ad9a');
-  }
-  layer(18);
   // Staggered courses tile seamlessly over both pitches.
   rect(0,0,256,256,'#858585');
   for(let j=0;j<16;j++)for(let i=-1;i<8;i++){
@@ -115,6 +106,12 @@ function surfaces(gl){
     rect(32*i+16*(j%2),j*16,31,14,'rgb('+g+','+g+','+g+')');
   }
   layer(20);
+  rect(0,0,size,size,'#958563');
+  for(let row=0;row<16;row++){
+    rect(row*16,0,13,256,'#e4e4cc');
+    for(let i=0;i<200;i++)rect(row*16+rand()*11,rand()*256,2,4,rand()>.5?'#fff6':'#59492144');
+  }
+  layer(21);
   gl.generateMipmap(type);
   gl.texParameteri(type,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.activeTexture(gl.TEXTURE0);
@@ -163,15 +160,6 @@ function district(record){
       tri(a[i],a[j],b[j],col,material);tri(b[j],b[i],a[i],col,material);
     }
   }
-  function crown(x,y,z,r,h,col){
-    const ring=(s,t)=>Array.from({length:7},(_,i)=>[x+r*s*Math.cos(i*.898),y+h*t,z-r*s*Math.sin(i*.898)]);
-    const a=ring(.7,0),b=ring(1,.42),c=ring(.56,.84);
-    for(let i=0;i<7;i++){
-      const j=(i+1)%7;
-      quad(a[i],a[j],b[j],b[i],col);quad(b[i],b[j],c[j],c[i],col);
-      tri(c[i],c[j],[x,y+h,z],col);tri(a[j],a[i],[x,y-.35,z],col);
-    }
-  }
   function spray(x,y,z,r,angle,layer,tint=0xffffff){
     const u=Math.cos(angle)*r,v=Math.sin(angle)*r;
     const a=[x-u,y,z-v],b=[x+u,y,z+v],c=[x+u,y+2*r,z+v],d=[x-u,y+2*r,z-v];
@@ -180,7 +168,7 @@ function district(record){
   }
   const footprints=[];
   function tree(x,z,r=1.6){
-    if(z<53)footprints.push({x,z,halfWidth:.33,halfDepth:.33});
+    footprints.push({x,z,halfWidth:.33,halfDepth:.33});
     record?.("tree",x,z,.36,.36);
     const tint=pick([0xe4f5ce,0xf2f6ae,0xc3e3bb,0xffefaf,0xffcc74]);
     // Tapered trunk and limbs, with clumps at different depths and heights.
@@ -197,167 +185,32 @@ function district(record){
     for(let i=0;i<3;i++)spray(x,1.97+r*.25,z,r*1.28,i*1.047,16,tint);
   }
   const stone=0xddd2bd,metal=0x30434b,road=0x555960,paint=0xf4edd6;
-  const bank=29,farBank=53,extent=256;
-  record?.('water',0,(bank+farBank)/2,extent*2,farBank-bank);
-  box(0,-1.5,(bank-extent)/2,extent*2,1.45,extent+bank,0x86a45b);
-  box(0,-1.5,(farBank+extent)/2,extent*2,1.45,extent-farBank,0x709557);
-  for(let i=0;i<340;i++)box(random()*180-90,-.59,29+random()*23,random()*2+.2,0,.07,0x9bcebf);
-  for(let i=0;i<52;i++){
-    const x=random()*210-105;
-    crown(x,-1,i%2?113:-113,13+random()*14,12+random()*13,0x63866a);
-    tree(x,55+random()*4,2.6);
-  }
-  // Distant blocks close the sight lines along the river and down Main Street.
-  for(let i=-7;i<=7;i++){
-    const h=8+((i+8)*13%19);
-    for(const side of [-1,1]){
-      // Leave the northbound boulevard open to the horizon.
-      if(side<0&&i===0)continue;
-      const z=side*(68+Math.abs(i%3)*3);
-      record?.('tower',i*13,z,12.5,10.5);
-      const tint=[0xb99579,0xf0e3ce,0xa8bfcc,0xe3b292][(i+8)%4];
-      box(i*13,-.05,z,12,h+.05,10,tint,18);
-      box(i*13,h-.36,z,12.5,.45,10.5,0xd7c9b9);
-      if(i%3===0){
-        for(const a of [-1,1])for(const b of [-1,1])box(i*13+a*1.1,h+1,z+b*1.1,.2,2.8,.2,metal);
-        for(let k=0;k<10;k++){
-          const point=(j,y)=>[i*13+1.85*Math.cos(j*Math.PI/5),y,z+1.85*Math.sin(j*Math.PI/5)];
-          quad(point(k,h+3.6),point(k,h+6.5),point(k+1,h+6.5),point(k+1,h+3.6),0x825742);
-          tri(point(k,h+6.5),[i*13,h+7.6,z],point(k+1,h+6.5),metal);
-        }
-      }
-      box(i*13,h,z,9,1.5,7,0x766f65);
-      // Side elevations use the same buildable bands as the main blocks.
-      const lotZ=[-52,-38,-11,12][i];
-      if(lotZ!==undefined){
-        const depth=lotZ===-11?8:10;
-        record?.('tower',side*81,lotZ,11,depth);
-        box(side*81,-.05,lotZ,11,h*.76,depth,0xa09a8a,18);
-      }
-    }
-  }
-  // Road and sidewalk rectangles meet edge to edge. The cross street occupies
-  // only the gaps between the two carriageways, never the intersections twice.
-  function strip(kind,x0,x1,z0,z1){
-    const x=(x0+x1)/2,z=(z0+z1)/2,w=x1-x0,d=z1-z0;
-    record?.(kind,x,z,w,d);
-    if(kind==='road')box(x,0,z,w,0,d,road);
-    else box(x,-.05,z,w,kind==='path'?.08:.19,d,stone,0,true);
-  }
-  for(const z of [0,-22]){
-    strip('road',-132,132,z-4,z+4);
-    for(const side of [-1,1]){
-      const near=z+side*4,far=z+side*6.5;
-      for(const dir of [-1,1]){
-        const start=dir*4,end=dir*132;
-        strip('walk',Math.min(start,end),Math.max(start,end),Math.min(near,far),Math.max(near,far));
-        box(dir*68,.14,near+side*.085,128,.018,.17,0xb8b4a8);
-      }
-      for(let x=8;x<130;x+=4)box(side*x,.012,z,2,0,.105,0xeabc62);
-    }
-  }
-  strip('road',-4,4,-128,-26);
-  strip('road',-4,4,-18,-4);
-  strip('road',-4,4,4,6.5);
-  for(const side of [-1,1]){
-    const x0=side<0?-6.5:4;
-    strip('walk',x0,x0+2.5,-128,-28.5);
-    strip('walk',x0,x0+2.5,-15.5,-6.5);
-    for(let i=-3;i<=3;i++){
-      for(const z of [0,-22])box(side*5,.016,z+i,1.65,0,.46,paint);
-      box(i,.016,-22+side*5,.46,0,1.65,paint);
-      box(i,.016,side*5,.46,0,1.65,paint);
-    }
-  }
-  // One paving material and one world-space joint grid through the T junction.
-  strip('path',-96,96,20.4,23.6);
-  strip('path',-1.6,1.6,6.5,20.4);
-  strip('path',-1.6,1.6,23.6,27.25);
-  for(const side of [-1,1]){
-    box(side*1.69,.005,13.45,.18,.029,13.9,0x968b78);
-    box(side*1.69,.005,25.425,.18,.029,3.65,0x968b78);
-    for(const edge of [20.31,23.69])box(side*48.89,.005,edge,94.22,.029,.18,0x968b78);
-  }
-  box(0,-1,28.75,extent*2,1,1,0x928270);
-  box(0,-1,53,extent*2,1,.46,0x938476);
-  box(0,-.2,31,5,.36,9,0x936544);
-  for(let i=-5;i<=5;i++){
-    const x=i*11;
-    if(i){
-      tree(x,19,1.5+random());tree(x+3,25);
-      for(const y of [.52,.79])box(x,y,24,2.4,.14,y<.6?.52:.12,0x955737);
-      for(const s of [-1,1])box(x+s*.9,0,24,.12,.57,.36,metal);
-    }
-    for(const z of [-4.5,4.5,20.2]){
-      if(!i)continue;
-      box(x,0,z,.1,3.3,.1,metal);box(x,3.3,z,.34,.52,.34,0xffe8ad);
-      box(x,3.82,z,.51,.1,.51,metal);
-    }
-  }
-  for(let i=-20;i<=20;i++){
-    if(Math.abs(i)<=1)continue;
-    box(i*2,0,27.5,.08,1,.08,metal);
-    box(i*2,.94,27.5,2,.085,.085,metal);
-  }
-  // Stone edging, iron drain grates and flush sidewalk joints.
-  for(const s of [-1,1])for(const dir of [-1,1]){
-    for(let j=0;j<6;j++){
-      const x=dir*(8+j*8);
-      box(x,.024,s*3.79,.9,0,.35,metal);
-      for(let q=0;q<7;q++)box(x-.36+q*.12,.036,s*3.79,.035,0,.33,0x898a82);
-    }
-  }
-  const glass=0x3d5965;
-  function planter(x,z){
-    const ground=z>20 ? -.05 : .14;
-    box(x,ground,z,1.85,.56-ground,.57,0x985539);
-    box(x,.5,z,1.94,.1,.63,0xbf8051);
-    box(x,.6,z,1.79,.16,.54,0x456735);
-    for(let j=-2;j<=2;j++){
-      spray(x+j*.34,.54,z,.4,j*.25,17);
-      spray(x+j*.34,.53,z,.35,1.35+j*.28,16);
-    }
-  }
-  // Timber pilings and boards, two moored sailing dinghies and a waterside garden.
-  for(let i=0;i<24;i++)box(0,.165,27.8+i*.32,5,.02,.025,0x533929);
-  for(const side of [-1,1]){
-    for(const z of [28,31.5,35]){
-      box(side*2.42,-.75,z,.26,1.53,.26,0x543f33);
-      box(side*2.42,.63,z,.28,.1,.28,paint);
-    }
-    const x=side*4.35,z=32+side*1.2;
-    box(x,-.61,z,2,.51,4.9,side>0?0x9a4230:0x234c70);
-    box(x,-.1,z,2.12,.16,5,paint);
-    box(x,.06,z,1.6,.08,3.7,0x997349);
-    box(x,.1,z,.09,5.5,.09,metal);
-    tri([x,.55,z],[x,5.46,z],[x,.55,z+2.3],paint);
-    tri([x,.55,z-.18],[x,.55,z-2.25],[x,4.6,z-.18],0xe6a248);
-    for(let i=0;i<5;i++)planter(side*(5+i*9),26.6);
-  }
+  /*VALLEY*/
   function planterAtRail(x,y,z){
     box(x,y+.74,z,2,.23,.32,0x824838);
     for(let j=-2;j<=2;j++)spray(x+.35*j,y+.82,z,.31,.19*j,17);
   }
-  function building(x,z,side,house){
-    const w=house?7.6:10.56,d=house?8:8.68;
+  let houseColor,roofColor,roofPeak;
+  function building(x,z,side,house,id){
+    const w=house?7.6:15.48,d=house?8:10.56;
     record?.(house?'house':'shop',x,z,w,d);
     footprints.push({x,z,halfWidth:w/2+.27,halfDepth:d/2+.31});
     if(house)footprints.push({x,z:z+4.85,halfWidth:2.53,halfDepth:1.12});
     const stories=house?2:pick([2,2,3,4]),h=stories*3.2;
-    const bay=Math.floor(Math.abs(x)/11);
+    const bay=id%4;
     const eaves=[0x374755,0x49463d,0x633d32,0x394849][bay%4];
     const brick=pick(house?[0xe9d7ba,0xabc4be,0xc8b784,0xa9b8c9]:[0xa3553f,0xcc8661,0x994d3b,0xc59a73,0xdfc796,0x9c6348]);
     const trim=pick([0x185752,0x9e4132,0x32455a,0x9c652c]);
     box(x,-.05,z,w,h+.05,d,brick,house?2:1);
     box(x,h,z,w+.34,.3,d+.34,stone);
-    box(x,-.05,z,w+.09,.42,d+.09,house?0x95897c:0x74665d);
+    box(x,-.12,z,w+.09,.49,d+.09,house?0x95897c:0x74665d);
     for(const a of [-1,1])for(const b of [-1,1]){
       box(x+a*w/2,.37,z+b*d/2,.2,h-.37,.2,house?paint:0xac9076);
     }
     if(house){
       // Covered entry with a walk to the curb, porch rail and front hedge.
       record?.('porch',x,z+4.85,4.9,1.8);
-      const porchFront=z+5.69,curb=-28.5;
+      const porchFront=z+5.69,curb=-29.36;
       box(x,-.05,(porchFront+curb)/2,1.66,.19,curb-porchFront,stone,0,true);
       box(x,.14,porchFront+.17,1.84,.052,.34,0xb0a28b);
       box(x,-.05,z+4.85,4.7,.29,1.68,0xab8764);
@@ -379,9 +232,9 @@ function district(record){
       }
       // The gable ends seal the wall plane. Both roof slopes project beyond
       // them, with a separate fascia below the shingles on each rake.
-      const rise=2.35+Math.abs(x)%3*.24,eave=h+.3;
+      const rise=2.35+id%3*.24,eave=h+.3;
       const ridge=y=>[x,eave+rise,y],edge=(s,y)=>[x+s*4.27,eave,y];
-      const dark=eaves;
+      const dark=eaves;houseColor=brick;roofColor=dark;roofPeak=eave+rise;
       for(const s of [-1,1]){
         const face=z+s*4;
         const left=edge(-s,face),right=edge(s,face);
@@ -411,9 +264,9 @@ function district(record){
         box(bed,.03,z+6.33,2.72,.09,.09,0x93816b);
       }
       const postX=x-1.47;
-      box(postX,-.05,-29.08,.12,1.09,.12,paint);
-      box(postX,1.04,-29.08,.29,.26,.5,trim);
-      box(postX+.16,1.16,-29.08,.045,.26,.075,0xb34c34);
+      box(postX,-.05,-30.09,.12,1.09,.12,paint);
+      box(postX,1.04,-30.09,.29,.26,.5,trim);
+      box(postX+.16,1.16,-30.09,.045,.26,.075,0xb34c34);
     }else{
       box(x,h+.3,z,w-.42,.08,d-.42,metal);
       for(const s of [-1,1]){
@@ -433,7 +286,7 @@ function district(record){
         box(x,h-.12,face,w,.16,.72,trim);
         for(let j=-8;j<=8;j++)box(x+j*.61,h-.36,face+s*.18,.14,.24,.26,stone);
         // Vary the rhythm between cast-iron balconies and masonry piers.
-        if((Math.abs(x)+side)%2){
+        if(id%2){
           for(let j=1;j<stories;j++){
             const floor=j*3.2+.58;
             box(x,floor,face+s*.52,5,.13,1.1,dark);
@@ -462,7 +315,7 @@ function district(record){
         box(x,.18,face,w-.76,2.45,.22,trim);
         for(let j=-2;j<=2;j++)box(x+j*1.93,.46,face+s*.14,1.7,1.91,.11,glass);
         if(s===side){
-          const id=(Math.round((Math.abs(x)-12)/11)+(x<0?4:0)+(s<0?2:0))%shops.length;
+
           const front=face+s*.21;
           for(const j of [-2,-1,1,2]){
             const center=x+j*1.93;
@@ -498,7 +351,7 @@ function district(record){
         }else box(x,.14,face+s*.24,1.46,2.23,.2,trim);
       }
     }
-    if(house||Math.abs(x)===12||Math.abs(x)===45){
+    if(house||[0,3,4,7].includes(id)){
       for(const s of [-1,1])for(let j=0;j<stories;j++)for(const v of [-2.5,0,2.5]){
         const edge=x+s*w/2,y=j*3.2+.76;
         box(edge,y,z+v,.11,1.7,1.22,glass);
@@ -507,19 +360,103 @@ function district(record){
       }
     }
   }
-  for(const s of [-1,1])for(let i=0;i<4;i++){
-    const x=s*(12+11*i);
-    building(x,-11,1,false);building(x,11,-1,false);building(x,-39,1,true);
-    tree(x+3,-30.55,1.35+.12*(i%3));
-    tree(x+2,17.05,1.03);
+  // Pack static geometry by lot. Far homes switch to a roof and wall shell.
+  let packed=new Float32Array(1024*1024),used=0;
+  const groups=[];
+  function flush(x,z,mode='always'){
+    if(used+data.length>packed.length){
+      const next=new Float32Array(Math.max(used+data.length,packed.length*2));
+      next.set(packed);packed=next;
+    }
+    if(data.length)groups.push({first:used/12,count:data.length/12,x,z,mode});
+    packed.set(data,used);used+=data.length;data=[];
   }
-  const town=new Float32Array(data);
+  const counts={};
+  function residence(c,x,z,house,id){
+    // Author a facade facing local south. Rotate its geometry, normals, and
+    // collision bounds together, independently of the map camera.
+    let facing=!house?(c.y<11?0:2):directions.findIndex(([a,b])=>roadAt(c.x+a,c.y+b));
+    // The corner parcel southwest of the cul-de-sac reaches its end walk.
+    if(facing<0){
+      facing=2;
+      box(x+5.235,-.12,z-8.81,8.81,.26,1.66,stone,0,true);
+      flush(x,z,'lot');
+    }
+    const [sn,cs]=directions[facing];
+    const origin=house?-39:-11,shift=house?0:2.4;
+    const worldPoint=(u,v)=>[x+cs*u+sn*(v-origin+shift),z-sn*u+cs*(v-origin+shift)];
+    const start=footprints.length,report=record;
+    if(report)record=(kind,u,v,w,d)=>report(kind,...worldPoint(u,v),sn?d:w,sn?w:d);
+    building(0,origin,1,house,id);
+    if(!house)box(0,-.05,origin+6.26,15.96,.19,1.96,stone,0,true);
+    record=report;
+    for(let j=start;j<footprints.length;j++){
+      const f=footprints[j];
+      [f.x,f.z]=worldPoint(f.x,f.z);
+      if(sn)[f.halfWidth,f.halfDepth]=[f.halfDepth,f.halfWidth];
+    }
+    for(let i=0;i<data.length;i+=12){
+      const a=data[i+3],b=data[i+5];
+      [data[i],data[i+2]]=worldPoint(data[i],data[i+2]);
+      data[i+3]=cs*a+sn*b;data[i+5]=-sn*a+cs*b;
+    }
+    if(house){
+      flush(x,z,'near');
+      box(x,-.12,z,7.6,6.82,8,houseColor);
+      for(const s of [-1,1]){
+        const at=(u,h,v)=>{const [a,b]=worldPoint(u,origin+v);return[a,h,b];};
+        const a=at(s*4.27,6.7,-4.36*s),b=at(0,roofPeak,-4.36*s);
+        const d=at(s*4.27,6.7,4.36*s),e=at(0,roofPeak,4.36*s);
+        quad(a,b,e,d,roofColor);
+        tri(at(-s*4.27,6.7,s*4),at(s*4.27,6.7,s*4),at(0,roofPeak,s*4),houseColor);
+      }
+      flush(x,z,'far');
+    }else flush(x,z,'lot');
+  }
+  flush(0,0);
+  for(const c of map.grid){
+    const x=world(c.x),z=world(c.y),kind=c.b?.type;
+    if(c.road){
+      street(c,x,z);
+      if(c.y===11&&c.x>=5&&c.x<=15&&!roadAt(c.x,c.y-1)&&!roadAt(c.x,c.y+1)){
+        lamp(x+3,-4.46);lamp(x-3,4.46);
+      }
+    }else if(kind){
+      const id=counts[kind]||0;
+      counts[kind]=id+1;
+      if(kind==='house'||kind==='shop'){
+        flush(x,z);
+        residence(c,x,z,kind==='house',id);
+      }else if(kind==='lot')millLot(x,z);
+      else {
+        if(kind!=='quad')box(x,-.12,z,9,.12,7,0x84796a);
+        landmark(kind,x,z,id);
+      }
+    }else if(c.t==='farm'){
+      field(x,z,15.98,15.98,crops[(Math.floor(c.x/4)+2*Math.floor(c.y/3))%5]);
+      if(c.x%4===0&&Math.abs(x-creek(z))>18){
+        for(let j=-6;j<=6;j+=4)copse(x-7,z+j,2.1);
+      }
+    }else if(c.t==='forest'){
+      for(let i=0;i<10;i++)copse(x+random()*13-6.5,z+random()*13-6.5,3+random()*3);
+    }else if(c.t==='grass'&&Math.abs(x-creek(z))>14){
+      if(c.var%2===0)tree(x+2,z+1,2.4);
+      if(!c.site)copse(x-3,z-2,2.6);
+    }
+    flush(x,z,'lot');
+  }
+  // The creek moves through its shader. Keep its vertices on the GPU and
+  // draw them after the scenery copy, without rebuilding the banks each frame.
+  const waterFirst=used/12;
+  water();
+  const waterCount=data.length/12;
+  flush(0,0,'water');
+  const town=packed.subarray(0,used);
   // Moving actors share the same mesh builder. Only their small buffer changes.
   function actors(t,eyeX,eyeY,eyeZ){
     data=[];
-    box(0,-.62,(bank+farBank)/2,extent*2,0,farBank-bank,0x45969c);
-    for(let i=0;i<8;i++){
-      const s=i%2?1:-1,x=s*((t*5+i*17+37)%128-64),z=s*1.92;
+    for(let i=0;i<16;i++){
+      const s=i%2?1:-1,x=s*((t*(i<10?6:10)+i*43+158)%440-220),z=s*1.92+(i<10?0:144);
       box(x,.26,z,4,.72,1.8,[0xb44333,0xefe6ca,0x496f83,0xd09b41][i%4]);
       box(x,.98,z,2.4,.59,1.63,glass);box(x,1.57,z,2.36,.09,1.62,metal);
       for(const a of [-1,1])for(const b of [-1,1])box(x+a*1.29,.02,z+b*.85,.66,.62,.23,0x252830);
@@ -533,8 +470,8 @@ function district(record){
     // Tapered rings connect at the walking joints. Phase offsets keep neighbours out of sync.
     for(let i=0;i<26;i++){
       const direction=i%2?1:-1;
-      const x=direction*((i*17+t*1.18)%97-48),z=[4.98,-5.2,22,21.3][i%4];
-      const y=z>10 ? .043 : Math.abs(x)<4 ? .02 : .16;
+      const x=direction*((i*17+t*1.18)%130-65),z=[4.98,-5.2,5.7,-5.75][i%4];
+      const y=Math.abs(x+32)<4||(z<0&&Math.abs(x-48)<4) ? .03 : .16;
       const phase=t*5.7+i,sway=Math.sin(phase),bob=.034*Math.abs(sway);
       const skin=[0xbd8158,0x754835,0xe4b792][i%3],hair=[0x483328,0x201a18,0x794631,0xc29456][i%4];
       const coat=[0x973e32,0x32616a,0xd79132,0xe7d8bd,0x3c5748][i%5];
@@ -573,7 +510,7 @@ function district(record){
     }
     return new Float32Array(data);
   }
-  return {town,actors,footprints};
+  return {town,actors,footprints,groups,creek,waterFirst,waterCount};
 }
 
 function renderer(canvas,gl,scene){
@@ -603,7 +540,7 @@ function renderer(canvas,gl,scene){
       lightPos=vec3(dot(pos,r),dot(pos,cross(r,sun)),-dot(pos,sun))/85.;
       vec3 p=pos-eye;
       float d=dot(p,forward);
-      gl_Position=depthPass?vec4(lightPos,1.):vec4(vec2(dot(p,rightward),dot(p,cross(rightward,forward)))*scale,1.001*d-.20,d);
+      gl_Position=depthPass?vec4(lightPos,1.):vec4(vec2(dot(p,rightward),dot(p,cross(rightward,forward)))*scale,1.00022*d-.20,d);
       distanceToEye=d;ray=p;wall=normal;
       diffuse=max(0.,dot(normal,sun));
       albedo=color;texCoord=surface;
@@ -664,8 +601,8 @@ function renderer(canvas,gl,scene){
           lit=mix(lit*detail*1.13,vec3(.68,.62,.53)*(.66+.34*shade),mortar*.74);
         }else lit*=detail*1.075;
       }
-      vec3 haze=mix(lit,vec3(.81,.87,.88),smoothstep(25.,157.,distanceToEye)*.81);
-      pixel=vec4(mix(haze,vec3(.82,.89,.92),smoothstep(105.,185.,distanceToEye)),1.);
+      vec3 haze=mix(lit,vec3(.81,.87,.88),smoothstep(50.,660.,distanceToEye)*.74);
+      pixel=vec4(mix(haze,vec3(.82,.89,.92),smoothstep(500.,880.,distanceToEye)),1.);
     }`);
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
@@ -679,13 +616,23 @@ function renderer(canvas,gl,scene){
   const {town,actors}=scene,fixed=gl.createBuffer(),mobile=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,fixed);
   gl.bufferData(gl.ARRAY_BUFFER,town,gl.STATIC_DRAW);
-  function draw(buffer,count){
+  function draw(buffer,count,visible,offset=0){
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     for(let i=0;i<4;i++){
       gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(i,3,gl.FLOAT,false,48,i*12);
     }
-    gl.drawArrays(gl.TRIANGLES,0,count/12);
+    if(!visible){gl.drawArrays(gl.TRIANGLES,offset,count/12);return;}
+    let first=0,end=0;
+    for(const g of scene.groups){
+      if(!visible(g))continue;
+      if(g.first!==end){
+        if(end>first)gl.drawArrays(gl.TRIANGLES,first,end-first);
+        first=g.first;
+      }
+      end=g.first+g.count;
+    }
+    if(end>first)gl.drawArrays(gl.TRIANGLES,first,end-first);
   }
   const texture=gl.createTexture(),fb=gl.createFramebuffer();
   gl.bindTexture(gl.TEXTURE_2D,texture);
@@ -699,7 +646,7 @@ function renderer(canvas,gl,scene){
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow target unavailable');
   gl.bindTexture(gl.TEXTURE_2D,null);
   gl.uniform1i(pass,1);gl.viewport(0,0,2048,2048);gl.clear(gl.DEPTH_BUFFER_BIT);
-  draw(fixed,town.length);
+  draw(fixed,town.length,g=>g.mode!=='far'&&g.mode!=='water');
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.uniform1i(pass,0);
@@ -747,9 +694,17 @@ function renderer(canvas,gl,scene){
       lastView=key;
       gl.bindFramebuffer(gl.FRAMEBUFFER,cached?scenery.framebuffer:null);
       gl.clear(mask);
-      draw(fixed,town.length);
+      draw(fixed,town.length,g=>{
+        if(g.mode==='water')return false;
+        if(g.mode==='always')return true;
+        const dx=g.x-x,dz=g.z-z;
+        if((dx*s-dz*c)*k-y*Math.sin(pitch)<-25)return false;
+        const near=dx*dx+dz*dz+y*y<82*82;
+        return g.mode==='lot'||(g.mode==='near')===near;
+      });
     }
     if(cached)copy(scenery.framebuffer,composite.framebuffer,width,height,mask);
+    draw(fixed,scene.waterCount*12,null,scene.waterFirst);
     const people=actors(time,x,y,z);
     gl.bindBuffer(gl.ARRAY_BUFFER,mobile);gl.bufferData(gl.ARRAY_BUFFER,people,gl.DYNAMIC_DRAW);
     draw(mobile,people.length);
@@ -769,15 +724,16 @@ launch.onclick=()=>{
     #riverwalk::backdrop{background:#15251fee}
     #riverwalk section{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px}
     #riverwalk button{background:#30463f;color:#fff;min-height:44px;min-width:44px;border:1px solid #839c93;border-radius:22px;padding:5px 11px;font:600 14px system-ui;flex:1}
+    #riverwalk .places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
     #riverwalk button[data-view]{padding-inline:5px}
     #riverwalk button[aria-pressed=true]{background:#f9dfa8;color:#182921}
     #riverwalk canvas{width:100%;min-height:100px;flex:1;touch-action:none;cursor:grab;background:linear-gradient(#80b5dc,#d5e5ea 55%)}
     #riverwalk small{display:block;color:#d1e0d6;font-size:13px}
   </style>
-  <section style="padding-top:max(8px,env(safe-area-inset-top))"><div style="flex:auto"><b id="riverTitle">Millbrooke · Riverwalk</b><small>Neighborhood study · 24 buildings</small></div><button data-close style="flex:none">Back</button></section>
-  <canvas tabindex="0" aria-label="Riverwalk. Drag to look around, pinch to zoom. Use arrow keys to turn or look up and down."></canvas>
+  <section style="padding-top:max(8px,env(safe-area-inset-top))"><div style="flex:auto"><b id="riverTitle">Millbrooke · Pennsylvania</b><small>2027 · Starting town · Read-only</small></div><button data-close style="flex:none">Back</button></section>
+  <canvas tabindex="0" aria-label="Millbrooke. Drag to look around, pinch to zoom. Use arrow keys to turn or look up and down."></canvas>
   <small role="status" style="margin:8px 12px 0">Drag to look · Pinch to zoom · Hold to move</small>
-  <section><button data-view="aerial">Aerial</button><button data-view="street">Main St</button><button data-view="park">Park</button><button data-view="homes">Homes</button></section>
+  <section class="places"><button data-view="aerial">Aerial</button><button data-view="street">Main St</button><button data-view="park">Old Mill</button><button data-view="homes">Homes</button><button data-view="bridge">Bridge</button><button data-view="campus">College</button><button data-view="school">School</button><button data-view="farms">Farms</button></section>
   <section style="padding-top:0;padding-bottom:max(8px,env(safe-area-inset-bottom))"><button data-move="-1">Reverse</button><button data-move="1">Forward</button><button data-pause>Pause</button></section>`;
   dialog.setAttribute('aria-labelledby','riverTitle');
   document.body.append(dialog);dialog.showModal();
@@ -801,7 +757,12 @@ launch.onclick=()=>{
   canvas.onwebglcontextlost=fallback;
   let render,scene;
   try{scene=district();render=renderer(canvas,gl,scene);}catch(error){console.warn(error);return fallback();}
-  const views={aerial:[36,57,52,-.59,-.73,.94],street:[.5,1.87,2.9,1.96,.235,1.05],park:[-6.6,2.1,23.45,2.31,-.06,1.12],homes:[6,1.75,-25,.72,.085,1.14]};
+  const views={
+    aerial:[36,222,166,-.22,-.965,1.28],street:[-33,1.85,5.7,1.23,.16,1.11],
+    park:[-83,3.6,5.1,2.59,-.14,1.11],homes:[6,1.8,75,.64,.12,1.24],
+    bridge:[-160,4.4,5.5,1.60,-.21,.96],campus:[53,2.1,-74,1.32,.1,1.03],
+    school:[-6.4,2.2,58.2,.69,.19,.82],farms:[151,2.6,153,2.72,.03,1.33]
+  };
   let camera,dirty=true,move=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
   function view(name){
@@ -817,10 +778,10 @@ launch.onclick=()=>{
   setPause(paused);pause.onclick=()=>setPause(!paused);
   function advance(delta){
     if(camera.y>10){zoom(Math.exp(delta*.025));return;}
-    const clear=(x,z)=>!scene.footprints.some(b=>Math.abs(x-b.x)<b.halfWidth&&Math.abs(z-b.z)<b.halfDepth);
-    const x=clamp(camera.x+Math.sin(camera.yaw)*delta,-50,50);
-    if(clear(x,camera.z)&&(camera.z<=27||Math.abs(x)<2.2))camera.x=x;
-    const z=clamp(camera.z-Math.cos(camera.yaw)*delta,-38,Math.abs(camera.x)<2.2?35:27);
+    const clear=(x,z)=>(Math.abs(x-scene.creek(z))>5.4||Math.abs(z)<6||Math.abs(z-144)<6)&&!scene.footprints.some(b=>Math.abs(x-b.x)<b.halfWidth&&Math.abs(z-b.z)<b.halfDepth);
+    const x=clamp(camera.x+Math.sin(camera.yaw)*delta,-183,199);
+    if(clear(x,camera.z))camera.x=x;
+    const z=clamp(camera.z-Math.cos(camera.yaw)*delta,-183,199);
     if(clear(camera.x,z))camera.z=z;
     dirty=true;
   }
