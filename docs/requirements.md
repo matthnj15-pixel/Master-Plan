@@ -173,3 +173,6 @@ external gates are recorded in the autonomous evidence ledger.
 | MP-094 | Distinct historic districts | Show an unreclaimed mill shell across the four vacant lots, a brick schoolhouse and connected wing, and three Main Line home styles. Preserve existing planning parcels and navigation. | Test | Accepted |
 | MP-095 | Ground and daylight | Generate offline clouds and weathered pavement, vary lawn and garden treatments, and align curb ramps with crossings. Preserve clear walks, camera gestures, saves, and the bridge deck. | Test | Accepted |
 | MP-096 | Tree canopies and building surfaces | Give planted trees layered crowns and bark. Show weathered masonry and angle-dependent reflections in daytime and warm windows. Keep streets and paths clear and support offline viewing. | Test | Accepted |
+| MP-097 | Valley grade | Grade rural approaches and match walking and traffic heights. Keep the creek and bridge decks level. | Test | Accepted |
+| MP-098 | Light and rain | Choose daylight, golden hour, night or a pausable cycle and switch rain independently in the offline viewer. | Test | Accepted |
+| MP-099 | Street life | Show outdoor dining, campus gatherings, walkers and moving traffic without changing the plan. | Test | Accepted |

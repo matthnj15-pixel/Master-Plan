@@ -1,3 +1,4 @@
+import {riverwalkSource} from '../scripts/riverwalk-source.mjs';
 import {createRequire} from 'node:module';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,7 +18,7 @@ function build(t,channel){
 
 const saved=page=>page.evaluate(()=>localStorage.getItem('masterplan.dev.save.v4'));
 
-test('MP-087 MP-089 MP-091 touch players can explore Riverwalk, pause, and return without changing the Dev save',async t=>{
+test('MP-087 MP-089 MP-091 MP-098 touch players can explore Riverwalk, pause, and return without changing the Dev save',async t=>{
   const url=build(t,'dev');
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
   t.after(()=>browser.close());
@@ -64,6 +65,23 @@ test('MP-087 MP-089 MP-091 touch players can explore Riverwalk, pause, and retur
     assert.equal(await pause.getAttribute('aria-pressed'),'true');
     await pause.tap();
     assert.equal(await pause.getAttribute('aria-pressed'),'false');
+    const hour=dialog.locator('[data-time]'),rain=dialog.locator('[data-rain]');
+    await hour.selectOption('18');
+    await page.waitForSelector('#riverwalk[data-sky="18/false"]');
+    await rain.tap();
+    await hour.selectOption('22');
+    await page.waitForSelector('#riverwalk[data-sky="22/true"]');
+    assert.equal(await rain.getAttribute('aria-checked'),'true');
+    await pause.tap();
+    await hour.selectOption('cycle');
+    await page.waitForFunction(()=>document.querySelector('#riverwalk output').textContent!=='10:00 PM');
+    await pause.tap();
+    const clock=await dialog.locator('output').textContent();
+    await page.waitForTimeout(950);
+    assert.equal(await dialog.locator('output').textContent(),clock);
+    await rain.tap();
+    await hour.selectOption('14');
+    await page.waitForSelector('#riverwalk[data-sky="14/false"]');
     assert.equal(await canvas.evaluate(c=>c.getContext("webgl2").getError()),0,"Scene and depth copies complete without WebGL errors");
     await dialog.locator('[data-close]').tap();
     await dialog.waitFor({state:'hidden'});
@@ -83,11 +101,9 @@ test('MP-089 Stable keeps the Riverwalk launcher unavailable',async t=>{
   assert.equal(await page.locator('#visitRiver').isVisible(),false);
 });
 
-test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
-  const {readFileSync}=await import('node:fs');
+test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 MP-097 MP-099 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
   const {runInNewContext}=await import('node:vm');
-  const read=name=>readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8');
-  const source=read('riverwalk').replace('/*CAMPUS*/',()=>read('campus')).replace('/*VALLEY*/',()=>read('valley').replace('/*LANDMARKS*/',()=>read('landmarks')));
+  const source=riverwalkSource();
   const ENGINE=createRequire(import.meta.url)('../src/engine.js');
   const map=ENGINE.MILLBROOKE.map,original=JSON.stringify(map);
   // Instrument the actual generated district without opening a GPU context.
@@ -95,10 +111,18 @@ test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 Millbrooke matches the starting 
     ENGINE,MP_BUILD:{flags:{riverwalk:true}},document:{createElement:()=>({style:{}}),querySelector:()=>({append(){}})}
   });
   const lots=[];
-  const {town,creek,actors,groups}=district((kind,x,z,w,d)=>lots.push({kind,x,z,w,d}));
+  const {town,creek,actors,groups,elevation,waterFirst,waterCount}=district((kind,x,z,w,d)=>lots.push({kind,x,z,w,d}));
   const of=kind=>lots.filter(l=>l.kind===kind);
   const overlaps=(a,b)=>2*Math.abs(a.x-b.x)<a.w+b.w-1e-6&&2*Math.abs(a.z-b.z)<a.d+b.d-1e-6;
   assert.equal(JSON.stringify(map),original);
+  assert.equal(elevation(0,0),0);
+  assert.ok(elevation(-184,0)>1 && elevation(200,0)>1);
+  for(let x=-320;x<320;x++)assert.ok(Math.abs(elevation(x+1,0)-elevation(x,0))<.07);
+  assert.ok(waterCount>0);
+  for(let i=waterFirst;i<waterFirst+waterCount;i++)
+    assert.ok(Math.abs(town[12*i+1]+.36)<.001);
+  for(const [kind,count] of Object.entries({dining:4,patron:8,streetBench:3,studentGroup:2,communityGroup:1}))
+    assert.ok(of(kind).length>=count,kind);
   const first=actors(0,-158,2,0).slice();
   assert.ok(first.every(Number.isFinite));
   assert.notEqual(actors(1,-158,2,0)[0],first[0]);

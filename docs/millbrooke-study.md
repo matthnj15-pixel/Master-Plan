@@ -43,3 +43,9 @@ The four vacant Old Mill lots share a roofless shell inspired by Pennsylvania in
 The old schoolhouse takes its scale from rural schools such as [Foltz School](https://events.dcnr.pa.gov/event/foltz-school-holiday-open-day-2026). A connected classroom wing suggests later expansion. The recess yard occupies two unassigned grass cells and leaves the school development site clear.
 
 [PHMC's suburban landscapes](https://www.phmc.state.pa.us/portal/communities/architecture/landscapes/suburban.html) informed the Main Line mix of Colonial and Tudor Revival homes, stone cottages, and planted front gardens. The compact lots retain the existing street grid.
+
+## MP-097 through MP-099
+
+The 3D study grades the rural approaches across the valley, with level benches for the town center and barns. Creek water stays level between carved banks. The walking camera and traffic use the same ground profile.
+
+Choose a fixed sky or run the day cycle. Pause freezes the clock, activity, and rainfall. The shader approximates wet reflections using sky and lamp light. Outdoor dining, student groups, and passing traffic illustrate town life. These controls and people live only in the viewer. They have no effect on planning outcomes or saved data.
