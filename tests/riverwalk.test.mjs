@@ -17,7 +17,7 @@ function build(t,channel){
 
 const saved=page=>page.evaluate(()=>localStorage.getItem('masterplan.dev.save.v4'));
 
-test('MP-089 touch players can explore Riverwalk, pause, and return without changing the Dev save',async t=>{
+test('MP-089 MP-091 touch players can explore Riverwalk, pause, and return without changing the Dev save',async t=>{
   const url=build(t,'dev');
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
   t.after(()=>browser.close());
@@ -42,6 +42,17 @@ test('MP-089 touch players can explore Riverwalk, pause, and return without chan
       assert.ok(box.width>=44&&box.height>=44&&box.x>=0&&box.x+box.width<=width&&box.y>=0&&box.y+box.height<=951,
         'Riverwalk controls fit the viewport and meet the touch minimum: '+await button.evaluate(el=>el.outerHTML));
     }
+    // A fast swipe can suppress the next synthetic click on touch devices.
+    const cdp=await page.context().newCDPSession(page);
+    const send=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+    await send('touchStart',{x:90,y:322});
+    await send('touchMove',{x:181,y:322});
+    await send('touchEnd');
+    const orbit=dialog.locator('[data-orbit]');
+    await orbit.tap();
+    assert.equal(await orbit.getAttribute('aria-pressed'),'true');
+    await dialog.locator('[data-view=aerial]').tap();
+    assert.equal(await orbit.getAttribute('aria-pressed'),'false');
     for(const view of ['park','homes','bridge','campus','school','farms','aerial','street']){
       await dialog.locator('[data-view="'+view+'"]').tap();
       assert.deepEqual(await dialog.locator('[data-view][aria-pressed=true]').evaluateAll(nodes=>nodes.map(el=>el.dataset.view)),[view]);
@@ -82,12 +93,20 @@ test('MP-090 Millbrooke matches the starting map and keeps buildings and trees c
     ENGINE,MP_BUILD:{flags:{riverwalk:true}},document:{createElement:()=>({style:{}}),querySelector:()=>({append(){}})}
   });
   const lots=[];
-  const {town,creek}=district((kind,x,z,w,d)=>lots.push({kind,x,z,w,d}));
+  const {town,creek,actors}=district((kind,x,z,w,d)=>lots.push({kind,x,z,w,d}));
   const of=kind=>lots.filter(l=>l.kind===kind);
   const overlaps=(a,b)=>2*Math.abs(a.x-b.x)<a.w+b.w-1e-6&&2*Math.abs(a.z-b.z)<a.d+b.d-1e-6;
   assert.equal(JSON.stringify(map),original);
+  const first=actors(0,-158,2,0).slice();
+  assert.ok(first.every(Number.isFinite));
+  assert.notEqual(actors(1,-158,2,0)[0],first[0]);
+  assert.deepEqual(actors(0,-158,2,0),first);
+  assert.ok(of('hedge').length>20);
+  for(const h of of('hedge'))assert.ok(Math.abs(h.x-creek(h.z))>=6+h.w/2);
   assert.equal(town.length%36,0);
   for(let i=0;i<town.length;i+=12){
+    const edge=Math.max(Math.abs(town[i]),Math.abs(town[i+2]));
+    if(edge>250&&town[i+1]>(edge-199)*Math.tan(.68))assert.fail('Ridge can block perimeter camera at '+i);
     if(!(Math.abs(town[i])<=810&&Math.abs(town[i+2])<=810&&town[i+1]>=-3&&town[i+1]<160))
       assert.fail('Vertex outside the valley at '+i);
   }
@@ -100,13 +119,14 @@ test('MP-090 Millbrooke matches the starting map and keeps buildings and trees c
     assert.ok(of(c.t==='bridge'?'bridge':'road').some(l=>l.x===(c.x-11)*16&&l.z===(c.y-11)*16));
   }
   assert.equal(of('porch').length,53);
+  assert.ok(of('auto').length>=20);
   assert.equal(of('tower').length,0);
   assert.ok(of('tree').length>100);
   const reserved=['bridge','road','walk'].flatMap(of);
   for(const [i,a] of reserved.entries()){
     for(const b of reserved.slice(i+1))assert.ok(!overlaps(a,b),JSON.stringify([a,b]));
   }
-  const solids=['house','porch','shop','tree','college','school','vacant','civic','barn','silo','stack'].flatMap(of);
+  const solids=['house','porch','shop','tree','college','school','vacant','civic','barn','silo','stack','auto'].flatMap(of);
   for(const [i,a] of solids.entries()){
     for(let z=a.z-a.d/2;z<=a.z+a.d/2;z+=.1)assert.ok(Math.abs(a.x-creek(z))>=5+a.w/2,JSON.stringify(a));
     for(const b of reserved)assert.ok(!overlaps(a,b),JSON.stringify([a,b]));
@@ -115,4 +135,56 @@ test('MP-090 Millbrooke matches the starting map and keeps buildings and trees c
       assert.ok(!overlaps(a,b),JSON.stringify([a,b]));
     }
   }
+});
+
+test('MP-091 aerial controls move the ground target, invert orbit, zoom locally and reset independently of walking',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const {runInNewContext}=await import('node:vm');
+  const src=readFileSync(new URL('../src/riverwalk.js',import.meta.url),'utf8');
+  const controls=src.slice(src.indexOf('  const views='),src.indexOf('  // Two bounded'));
+  const canvas={clientHeight:600,getBoundingClientRect:()=>({left:0,top:0,width:400,height:600}),setPointerCapture(){},setAttribute(){}};
+  const button=()=>({style:{},setAttribute(){}});
+  const mode=button(),moves=[-1,1].map(move=>({...button(),dataset:{move:String(move)}}));
+  const dialog={querySelector:k=>k==='[data-orbit]'?mode:button(),querySelectorAll:k=>k==='[data-move]'?moves:[]};
+  const api=runInNewContext(controls+'\n({read:()=>({...camera,...(flight?{target:{...flight}}:{})}),view,pan,zoom,look});',
+    {canvas,dialog,pause:button(),matchMedia:()=>({matches:true})});
+  const drag=(x,y)=>{const p={pointerId:1,clientX:200,clientY:300};canvas.onpointerdown(p);
+    canvas.onpointermove({...p,clientX:200+x,clientY:300+y});canvas.onpointerup(p);};
+  const start=api.read();
+  drag(55,42);
+  const moved=api.read();
+  assert.ok(moved.target.x>start.target.x&&moved.target.z>start.target.z);
+  assert.equal(moved.yaw,start.yaw);
+  mode.getBoundingClientRect=()=>({left:10,right:90,top:0,bottom:44});
+  const tap={isPrimary:true,pointerType:'touch',pointerId:3,clientX:50,clientY:20};
+  mode.onpointerdown(tap);mode.onpointercancel();mode.onpointerup(tap);
+  assert.equal(api.read().target.orbit,false);
+  mode.onpointerdown(tap);mode.onpointerup({...tap,clientX:99});
+  assert.equal(api.read().target.orbit,false);
+  mode.onpointerdown(tap);mode.onpointerup(tap);mode.onclick({detail:1});
+  assert.equal(api.read().target.orbit,true);
+  drag(32,20);
+  const orbit=api.read();
+  assert.ok(orbit.yaw>start.yaw&&orbit.pitch<start.pitch);
+  assert.equal(orbit.target.x,moved.target.x);
+  assert.equal(orbit.target.z,moved.target.z);
+  api.zoom(2);
+  assert.equal(api.read().target.x,moved.target.x);
+  assert.equal(api.read().target.distance,135);
+  api.view('aerial');
+  const touch=(pointerId,clientX)=>({pointerId,clientX,clientY:300});
+  canvas.onpointerdown(touch(1,240));canvas.onpointerdown(touch(2,320));
+  canvas.onpointermove(touch(1,200));canvas.onpointermove(touch(2,360));
+  assert.ok(api.read().target.x>10);
+  assert.equal(api.read().target.distance,135);
+  canvas.onpointercancel(touch(1,200));canvas.onlostpointercapture(touch(2,360));
+  api.pan(1e5,-1e5);api.zoom(500);api.look(0,5);
+  const limit=api.read();
+  assert.ok(limit.y>=25.99&&limit.target.x<=199&&limit.target.z>=-183);
+  assert.ok(Math.abs(limit.pitch+.68)<1e-9);
+  api.view('aerial');assert.deepEqual(api.read(),start);
+  api.view('street');assert.equal(mode.hidden,true);
+  const street=api.read();drag(32,20);
+  assert.ok(api.read().yaw<street.yaw&&api.read().pitch>street.pitch);
+  assert.equal(moves[1].textContent,'Forward');
 });

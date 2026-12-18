@@ -165,6 +165,11 @@
       put(0,h-.58,0,12.87,.23,9.67,stone);
       put(0,h,0,13,.24,9.8,paint);
       put(0,h+.24,0,12.5,.05,9.3,slate);
+      rooftop(x,h+.3,z-1.05,variant);
+      for(const s of [-1,1]){
+        put(s*6.32,h+.24,0,.21,.31,9.52,stone);
+        put(0,h+.24,s*4.67,12.46,.31,.21,stone);
+      }
       for(let side=0;side<4;side++){
         const {sash,panel}=facade(side,side%2?6.3:4.7);
         const n=side%2?1:2;

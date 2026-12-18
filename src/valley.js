@@ -38,37 +38,171 @@
       if(random()<.32)box(x,-.04,z,.83,.14,.62,0x8e8b7a);
     }
   }
-  function ridge(radius,height,phase,col){
-    const point=(i,k)=>{
-      const a=i*Math.PI/64,r=radius+Math.sin(a*6+phase)*21;
-      const h=height*(.78+.12*Math.sin(a*5+phase)+.09*Math.cos(a*11)+.032*Math.sin(39*a));
-      return [Math.cos(a)*(r+k*95),k===0?-2:h*(k===1?.63:1),Math.sin(a)*(r+k*95)];
-    };
-    for(let i=0;i<128;i++)for(let j=0;j<2;j++){
-      quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),col);
-    }
-  }
-  ridge(315,74,1,0x355c43);ridge(478,139,3,0x425f66);
-  // Crossed foliage at the horizon costs four triangles per tree.
   function copse(x,z,r){
     spray(x,-.12,z,r,0,16,0xa8c493);
     spray(x,-.12,z,r,1.57,16,0xb2c890);
   }
-  for(let i=0;i<450;i++){
-    const a=6.283*i/450,r=273+random()*68;
-    copse(Math.cos(a)*r,Math.sin(a)*r,4+random()*6);
+
+  // The occupied valley floor stays level. Lower hills rise beyond the farms,
+  // while the gaps in the outer ridges follow the creek and road approaches.
+  const turn=2*Math.PI;
+  const smooth=(a,b,x)=>{
+    const t=Math.max(0,Math.min(1,(x-a)/(b-a)));
+    return t*t*(3-2*t);
+  };
+  function hillHeight(x,z){
+    const r=Math.hypot(x,z),a=Math.atan2(z,x);
+    const edge=Math.max(Math.abs(x)-278,Math.abs(z)-270);
+    const foothill=32+13*Math.cos(3*a+.6)+12*Math.sin(7*a-1)+7*Math.cos(13*a);
+    const crest=74+19*Math.sin(4*a+1)+11*Math.cos(9*a)+8*Math.sin(17*a);
+    const nearRise=smooth(-6,82,edge+8*Math.sin(6*a))*(1-smooth(386,550,r));
+    const farRise=smooth(360,515+25*Math.sin(5*a),r)*(1-.64*smooth(541,695,r));
+    const creekGap=smooth(40,115,Math.abs(x-creek(z)));
+    const roadGap=smooth(28,54,Math.min(Math.abs(z),Math.abs(z-144)));
+    const passes=roadGap+(1-roadGap)*smooth(358,428,Math.abs(x));
+    return -.54+(nearRise*foothill+farRise*crest)*creekGap*passes;
   }
-  function field(x,z,w,d,col){
-    const a=[x-w/2,-.036,z-d/2],b=[x-w/2,-.036,z+d/2],c=[x+w/2,-.036,z+d/2],e=[x+w/2,-.036,z-d/2];
-    tri(a,b,c,col,21);tri(c,e,a,col,21);
+  const terrainPoint=(x,z)=>[x,hillHeight(x,z),z];
+  const bands=[248,260,272,284,296,308,320,332,345,358,372,386,401,416,432,448,
+    464,481,498,515,532,550,570,594,620,650,683,718];
+  const sectors=128;
+  const rings=bands.map(radius=>Array.from({length:sectors},(_,i)=>{
+    const a=i*turn/sectors;
+    return terrainPoint(radius*Math.cos(a),radius*Math.sin(a));
+  }));
+  const blendColor=(a,b,t)=>{
+    let result=0;
+    for(const shift of [16,8,0]){
+      const start=(a>>shift)&255,end=(b>>shift)&255;
+      result|=Math.round(start+(end-start)*t)<<shift;
+    }
+    return result;
+  };
+  function hillside(a,b,c){
+    const x=(a[0]+b[0]+c[0])/3,z=(a[2]+b[2]+c[2])/3;
+    const h=(a[1]+b[1]+c[1])/3,r=Math.hypot(x,z);
+    const patch=.5+.22*Math.sin(x*.042+z*.025)+.18*Math.cos(z*.049-x*.021);
+    const green=blendColor(ground,0x658450,smooth(0,18,h));
+    const forest=blendColor(green,0x345c43,smooth(8,67,h)*patch);
+    const stone=smooth(70,128,h)*smooth(.43,.84,patch);
+    const color=blendColor(forest,0x787d68,stone);
+    const distant=blendColor(color,0x526c67,smooth(427,635,r)*.7);
+    const uv=p=>[p[0]/58,p[2]/58];
+    tri(a,b,c,distant,h>5?24:4,[uv(a),uv(b),uv(c)]);
+  }
+  for(let j=1;j<rings.length;j++){
+    for(let i=0;i<sectors;i++){
+      const next=(i+1)%sectors;
+      const [a,b,c,d]=[rings[j-1][i],rings[j-1][next],rings[j][next],rings[j][i]];
+      if(Math.max(a[1],b[1],c[1],d[1])<=-.54)continue;
+      hillside(a,b,c);hillside(c,d,a);
+    }
+  }
+
+  // Solid crowns read from above, while crossed sprays soften their sides.
+  const broadleaf=[0x6a8b49,0x78974c,0x567845,0x8b9b51,0x647d41];
+  const evergreen=[0x40664c,0x426d50,0x4d7554];
+  function woodedTree(x,z,r,conifer){
+    const y=hillHeight(x,z)-1.35;
+    const a=random()*turn;
+    const color=pick(conifer?evergreen:broadleaf);
+    const tint=conifer?0xaac6a8:0xc8d6a2;
+    const layer=conifer?22:16;
+    spray(x,y,z,r,a,layer,tint);
+    spray(x,y,z,r,a+Math.PI/2,layer,tint);
+    const crown=Array.from({length:5},(_,i)=>{
+      const angle=a+i*turn/5,w=r*(.35+random()*.22);
+      return [x+Math.cos(angle)*w,y+r*(conifer?.74:1.04),z+Math.sin(angle)*w];
+    });
+    const top=[x,y+r*(conifer?1.86:1.59),z],base=[x,y+r*.54,z];
+    for(let i=0;i<crown.length;i++){
+      const next=crown[(i+1)%crown.length];
+      const shade=blendColor(color,0x345844,i*.07);
+      tri(top,next,crown[i],shade);
+      tri(base,crown[i],next,shade);
+    }
+  }
+  for(let grove=0;grove<44;grove++){
+    const a=grove*turn/44+random()*.19;
+    const r=319+random()*220;
+    const x=Math.cos(a)*r,z=Math.sin(a)*r;
+    for(let i=0;i<16;i++){
+      const px=x+(random()-.5)*100,pz=z+(random()-.5)*100;
+      const h=hillHeight(px,pz);
+      if(h<2||h>139||Math.abs(px-creek(pz))<19)continue;
+      const fir=random()<.32+.28*smooth(15,65,h);
+      woodedTree(px,pz,2.5+random()*(fir?6.4:5.1),fir);
+    }
+  }
+
+  // Thin tree lines follow the contours. Their silhouettes break up the
+  // ridge while the ground texture fills the gaps between distant stands.
+  for(let i=0;i<1480;i++){
+    const angle=turn*i/1480,r=330+random()*169;
+    const x=Math.cos(angle)*r,z=Math.sin(angle)*r,h=hillHeight(x,z);
+    if(h<4||Math.abs(x-creek(z))<24)continue;
+    spray(x,h-2.8,z,4.6+random()*4.4,angle+Math.PI/2,random()<.55?22:16,0x9cae8a);
   }
   const crops=[0xcabb68,0x799240,0xb2aa4b,0x859c4a,0xc2a36a];
-  for(let i=-4;i<=4;i++){
-    for(const s of [-1,1]){
-      const x=i*63;
-      if(Math.abs(x+128)>52)field(x,s*244,61,65,pick(crops));
-      if(Math.abs(i)<3)field(s*246,i*64,67,62,pick(crops));
+  function field(x,z,w,d,crop){
+    const outline=[
+      [-.5,-.46],[-.5,.25],[-.39,.5],[.35,.48],[.5,.27],[.47,-.44],[.13,-.5]
+    ].map(([a,b])=>[a*w,b*d]);
+    const angle=(random()-.5)*(crop ? .045 : .22),ca=Math.cos(angle),sa=Math.sin(angle);
+    const point=(a,b,y)=>[x+a*ca-b*sa,y,z+a*sa+b*ca];
+    const uv=([px,,pz])=>{
+      const a=px-x,b=pz-z;
+      return [(a*ca+b*sa)/8,(b*ca-a*sa)/12];
+    };
+    const col=crop??pick(crops),border=blendColor(col,0x738744,.74);
+    const center=point(0,0,-.042);
+    for(let i=0;i<outline.length;i++){
+      const [a,b]=outline[i],[c,d]=outline[(i+1)%outline.length];
+      const p=point(a,b,-.045),q=point(c,d,-.045);
+      const r=point(c*.946,d*.94,-.042),s=point(a*.946,b*.94,-.042);
+      quad(p,q,r,s,border);
+      tri(center,s,r,col,21,[uv(center),uv(s),uv(r)]);
+      // Low hedgerows along selected boundaries leave breaks at farm entrances.
+      if(i===1||i===4){
+        for(let k=.1;k<.95;k+=.12){
+          if(random()<.26)continue;
+          const [px,,pz]=point(a+(c-a)*k,b+(d-b)*k,0);
+          const radius=.45+random()*.75;
+          if(Math.abs(px-creek(pz))>6+radius*2){
+            copse(px,pz,radius);
+            record?.('hedge',px,pz,2*radius,2*radius);
+          }
+        }
+      }
     }
+  }
+  for(const s of [-1,1]){
+    for(const x of [-216,-166,-67,-8,49,109,173,232]){
+      if(s===1&&(x===49||x===109||x===173))continue;
+      const center=x===-67&&s===1?-59:x===-166&&s===1?-179:x;
+      field(center,s*(231+random()*8),39+random()*9,43+random()*11);
+    }
+    for(const z of [-163,-111,-25,42,98,192]){
+      if(s===1&&(z===-25||z===192))continue;
+      field(s*(231+random()*10),z,39+random()*12,39+random()*8);
+    }
+  }
+  field(31,231,39,49);
+  field(124,227,61,58);
+  field(181,239,41,44);
+  // Consolidate adjacent farm tiles into fields without bridging a road,
+  // a water cell or the corridor occupied by a turn in the creek.
+  const planted=new Set();
+  const farmland=(i,j)=>cell(i,j)?.t==='farm'&&!planted.has(cell(i,j));
+  for(const c of map.grid){
+    const {x:i,y:j}=c;
+    if(!farmland(i,j))continue;
+    let w=1,d=1;
+    while(w<4&&farmland(i+w,j))w++;
+    while(d<3&&Array.from({length:w},(_,k)=>farmland(i+k,j+d)).every(Boolean))d++;
+    for(let u=0;u<w;u++)for(let v=0;v<d;v++)planted.add(cell(i+u,j+v));
+    const x=world(i)+(w-1)*8,z=world(j)+(d-1)*8;
+    field(x,z,w*16-1.5,d*16-1.5,crops[(i+2*j)%5]);
   }
   function farmstead(x,z){
     const red=0x933f32;
@@ -135,17 +269,55 @@
       if(horizontal||vertical)walk(x+a*(horizontal?6:5.18),z+b*(vertical?6:5.18),horizontal?4:2.36,vertical?4:2.36);
     }
     if(bridge){
+      for(const end of [-7.64,7.64]){
+        box(x+end,.016,z,.18,0,7.94,0x393b40);
+        box(x+end+.21,.018,z,.065,0,7.93,0x919495);
+      }
       for(const side of [-1,1]){
         const edge=z+side*6.24;
-        box(x,.13,edge,16,.27,.32,stone);
-        for(let k=-7;k<=7;k++)box(x+k,.39,edge,.12,.74,.15,metal);
-        for(const h of [.66,1.13])box(x,h,edge,16,.086,.12,metal);
-        for(const k of [-7.6,7.6])box(x+k,.14,edge,.6,1.28,.62,0xb4a998);
+        box(x,-.45,edge,16,.6,.58,0x9e9985,1);
+        box(x,.15,edge,16,.25,.42,stone);
+        for(let k=-7;k<=7;k+=2){
+          box(x+k,.4,edge,.15,.89,.19,metal);
+          box(x+k,.4,edge,.41,.054,.32,0x777f7a);
+          box(x+k,.99,edge-side*.11,.17,.105,.055,0xe2c279);
+        }
+        for(const h of [.64,.91,1.26])box(x,h,edge,16,.078,.14,metal);
+        for(const k of [-7.6,7.6]){
+          box(x+k,.14,edge,.62,1.27,.66,0xb4a998,1);
+          box(x+k,1.41,edge,.75,.12,.76,stone);
+        }
+        const curb=z+side*3.86;
+        box(x,.018,curb,15.95,.11,.24,0xaea896);
       }
     }
   }
+  function countryRoad(z,side,inside,outside){
+    const width=Math.abs(outside-inside),middle=(inside+outside)/2;
+    const verge=0xaa9e7c;
+    box(middle,0,z,width,0,8,road);
+    for(const s of [-1,1]){
+      box(middle,-.035,z+s*4.65,width,0,1.3,verge,0,true);
+      box(middle,.019,z+s*3.44,width,0,.095,0xdad6be);
+      for(let x=inside+side*12;Math.abs(x)<Math.abs(outside)-8;x+=side*22){
+        box(x,-.045,z+s*5.37,.115,1.03,.19,0xd9dbbc);
+        box(x,.78,z+s*5.38,.13,.16,.22,0x465249);
+      }
+    }
+    for(let x=inside+side*3;Math.abs(x)<Math.abs(outside)-2;x+=side*7.5){
+      box(x,.021,z,3.4,0,.105,0xe6b455);
+    }
+    // Gravel shoulders meet an unpaved continuation at the edge of the valley.
+    const a=outside,b=outside+side*29,c=b+side*19;
+    const vergePath=[[a,0,z-4],[b,-.012,z-2.6],[c,-.071,z-1.25],[c,-.071,z+1.25],[b,-.012,z+2.6],[a,0,z+4]];
+    if(side>0)vergePath.reverse();
+    for(let i=1;i<vergePath.length-1;i++){
+      tri(vergePath[0],vergePath[i],vergePath[i+1],verge,3);
+    }
+  }
   for(const z of [0,144]){
-    box(-238,0,z,108,0,8,road);box(250,0,z,100,0,8,road);
+    countryRoad(z,-1,-184,-292);
+    countryRoad(z,1,200,300);
   }
   // An undeveloped industrial parcel with evidence of former use. The
   // concrete and bricked-in footings confer no park or commerce benefits.
