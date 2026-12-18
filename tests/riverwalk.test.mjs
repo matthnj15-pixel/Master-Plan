@@ -83,7 +83,7 @@ test('MP-089 Stable keeps the Riverwalk launcher unavailable',async t=>{
   assert.equal(await page.locator('#visitRiver').isVisible(),false);
 });
 
-test('MP-090 MP-092 MP-093 MP-094 MP-095 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
+test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
   const {readFileSync}=await import('node:fs');
   const {runInNewContext}=await import('node:vm');
   const read=name=>readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8');
@@ -108,7 +108,7 @@ test('MP-090 MP-092 MP-093 MP-094 MP-095 Millbrooke matches the starting map and
   assert.equal(town.length%36,0);
   for(let i=0;i<town.length;i+=12){
     const edge=Math.max(Math.abs(town[i]),Math.abs(town[i+2]));
-    if(town[i+11]===16&&town[i]>-88&&town[i]<-56&&town[i+2]>0&&town[i+2]<40)
+    if((town[i+11]===16||town[i+11]===30)&&town[i]>-88&&town[i]<-56&&town[i+2]>0&&town[i+2]<40)
       assert.ok(town[i+1]<12,"Mill planting must stay below the stack");
     if(edge>250&&town[i+1]>(edge-199)*Math.tan(.68))assert.fail('Ridge can block perimeter camera at '+i);
     if(!(Math.abs(town[i])<=810&&Math.abs(town[i+2])<=810&&town[i+1]>=-3&&town[i+1]<160))
@@ -149,6 +149,21 @@ test('MP-090 MP-092 MP-093 MP-094 MP-095 Millbrooke matches the starting map and
   assert.ok(of('auto').length>=20);
   assert.equal(of('tower').length,0);
   assert.ok(of('tree').length>100);
+  const crowns=of('crown');
+  assert.equal(crowns.length,of('tree').length);
+  for(const t of of('tree'))assert.ok(crowns.some(c=>c.x===t.x&&c.z===t.z));
+  let bark=0,leaves=0,warmGlass=0;
+  for(let i=0;i<town.length;i+=12){
+    const material=town[i+11];
+    if(material===19&&town[i+6]>.8)warmGlass++;
+    if(material===29)bark++;
+    if(material===30){
+      leaves++;
+      assert.ok(town[i+9]>=0&&town[i+9]<=1&&town[i+10]>=0&&town[i+10]<=1);
+      assert.ok(town[i+1]>0&&town[i+1]<13);
+    }
+  }
+  assert.ok(bark>0&&leaves>0&&warmGlass>0);
   const reserved=['bridge','road','walk'].flatMap(of);
   for(const [i,a] of reserved.entries()){
     for(const b of reserved.slice(i+1))assert.ok(!overlaps(a,b),JSON.stringify([a,b]));
