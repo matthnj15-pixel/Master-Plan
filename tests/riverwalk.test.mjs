@@ -42,6 +42,17 @@ test('MP-089 MP-091 touch players can explore Riverwalk, pause, and return witho
       assert.ok(box.width>=44&&box.height>=44&&box.x>=0&&box.x+box.width<=width&&box.y>=0&&box.y+box.height<=951,
         'Riverwalk controls fit the viewport and meet the touch minimum: '+await button.evaluate(el=>el.outerHTML));
     }
+    // A fast swipe can suppress the next synthetic click on touch devices.
+    const cdp=await page.context().newCDPSession(page);
+    const send=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+    await send('touchStart',{x:90,y:322});
+    await send('touchMove',{x:181,y:322});
+    await send('touchEnd');
+    const orbit=dialog.locator('[data-orbit]');
+    await orbit.tap();
+    assert.equal(await orbit.getAttribute('aria-pressed'),'true');
+    await dialog.locator('[data-view=aerial]').tap();
+    assert.equal(await orbit.getAttribute('aria-pressed'),'false');
     for(const view of ['park','homes','bridge','campus','school','farms','aerial','street']){
       await dialog.locator('[data-view="'+view+'"]').tap();
       assert.deepEqual(await dialog.locator('[data-view][aria-pressed=true]').evaluateAll(nodes=>nodes.map(el=>el.dataset.view)),[view]);
@@ -144,7 +155,15 @@ test('MP-091 aerial controls move the ground target, invert orbit, zoom locally 
   const moved=api.read();
   assert.ok(moved.target.x>start.target.x&&moved.target.z>start.target.z);
   assert.equal(moved.yaw,start.yaw);
-  mode.onclick();drag(32,20);
+  mode.getBoundingClientRect=()=>({left:10,right:90,top:0,bottom:44});
+  const tap={isPrimary:true,pointerType:'touch',pointerId:3,clientX:50,clientY:20};
+  mode.onpointerdown(tap);mode.onpointercancel();mode.onpointerup(tap);
+  assert.equal(api.read().target.orbit,false);
+  mode.onpointerdown(tap);mode.onpointerup({...tap,clientX:99});
+  assert.equal(api.read().target.orbit,false);
+  mode.onpointerdown(tap);mode.onpointerup(tap);mode.onclick({detail:1});
+  assert.equal(api.read().target.orbit,true);
+  drag(32,20);
   const orbit=api.read();
   assert.ok(orbit.yaw>start.yaw&&orbit.pitch<start.pitch);
   assert.equal(orbit.target.x,moved.target.x);

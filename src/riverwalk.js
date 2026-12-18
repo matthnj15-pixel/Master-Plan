@@ -995,7 +995,24 @@ launch.onclick=()=>{
     for(const b of moves)b.setAttribute('aria-label',flight?(b.dataset.move==='1'?'Zoom in':'Zoom out'):b.textContent);
     dirty=true;
   }
-  mode.onclick=()=>{if(flight){flight.orbit=!flight.orbit;sync();}};
+  // A browser can suppress the click immediately after a touch fling.
+  // Complete an in-bounds tap on release and ignore its compatibility click.
+  function activate(button,action){
+    let touch=null,handled=false;
+    button.onpointerdown=e=>{
+      handled=false;
+      touch=e.isPrimary&&e.pointerType==='touch'?e.pointerId:null;
+    };
+    button.onpointercancel=()=>{touch=null;};
+    button.onpointerup=e=>{
+      if(e.pointerId!==touch)return;
+      touch=null;handled=true;
+      const r=button.getBoundingClientRect();
+      if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)action();
+    };
+    button.onclick=e=>{if(!handled||!e.detail)action();handled=false;};
+  }
+  activate(mode,()=>{if(flight){flight.orbit=!flight.orbit;sync();}});
   function view(name){
     const [x,y,z,yaw,pitch,fov]=views[name];
     camera={x,y,z,yaw,pitch,fov};
@@ -1054,12 +1071,12 @@ launch.onclick=()=>{
     flight.z+=d*(down*u*s-v*c);
     place();
   }
-  for(const button of dialog.querySelectorAll('[data-view]'))button.onclick=()=>view(button.dataset.view);
+  for(const button of dialog.querySelectorAll('[data-view]'))activate(button,()=>view(button.dataset.view));
   view('aerial');
   function setPause(value){
     dirty=true;paused=value;pause.textContent=value?'Resume':'Pause';pause.setAttribute('aria-pressed',String(value));
   }
-  setPause(paused);pause.onclick=()=>setPause(!paused);
+  setPause(paused);activate(pause,()=>setPause(!paused));
   function advance(delta){
     if(flight){zoom(Math.exp(delta*.13));return;}
     const clear=(x,z)=>(Math.abs(x-scene.creek(z))>5.4||Math.abs(z)<6||Math.abs(z-144)<6)&&!scene.footprints.some(b=>Math.abs(x-b.x)<b.halfWidth&&Math.abs(z-b.z)<b.halfDepth);
