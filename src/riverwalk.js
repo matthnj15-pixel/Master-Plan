@@ -469,7 +469,7 @@ function district(record){
             const px=pole+dir*.08;
             panel([px,3.24,edge+dir*1.37],[px,3.24,edge-dir*1.37],.72,8+id);
           }
-          box(x,2.84,face+s*.29,6,.83,.26,trim);
+          box(x,2.84,face+s*.21,6,.83,.42,trim);
           panel([x-s*2.92,2.87,face+s*.44],[x+s*2.92,2.87,face+s*.44],.78,8+id);
           planter(x+3.25,face+s*.68);
           box(x,.44,face+s*.35,1,1.57,.04,glass);
@@ -479,9 +479,9 @@ function district(record){
         // faces compete for depth when looking up from the sidewalk.
         for(let j=0;j<17;j++){
           const l=x+(j-8.5)*.58,r=l+.58,col=j%2?paint:trim;
-          const back=face+s*.23,lip=face+s*1.37;
+          const back=face,lip=face+s*1.37;
           const a=[l,2.81,back],b=[r,2.81,back],c=[r,2.52,lip],d=[l,2.52,lip];
-          quad(a,d,c,b,col);
+          if(s>0)quad(a,d,c,b,col);else quad(b,c,d,a,col);
           quad(d,[l,2.34,lip],[r,2.34,lip],c,col);
           if(j===0)tri(a,d,[l,2.52,back],col);
           if(j===16)tri(b,c,[r,2.52,back],col);
@@ -766,7 +766,12 @@ function renderer(canvas,gl,scene){
       lightPos=vec3(dot(pos,r),dot(pos,cross(r,sun)),-dot(pos,sun))/85.;
       vec3 p=pos-eye;
       float d=dot(p,forward);
-      gl_Position=depthPass?vec4(lightPos,1.):vec4(vec2(dot(p,rightward),dot(p,cross(rightward,forward)))*scale,1.00022*d-.20,d);
+      // Preserve centimetre-scale separation between paving and grass from
+      // across town. The aerial camera always clears the tallest roof.
+      float nearPlane=eye.y>=25. ? 2. : .1;
+      float farPlane=910.;
+      float clip=((farPlane+nearPlane)*d-2.*farPlane*nearPlane)/(farPlane-nearPlane);
+      gl_Position=depthPass?vec4(lightPos,1.):vec4(vec2(dot(p,rightward),dot(p,cross(rightward,forward)))*scale,clip,d);
       distanceToEye=d;ray=p;wall=normal;
       diffuse=max(0.,dot(normal,sun));
       albedo=color;texCoord=surface;
