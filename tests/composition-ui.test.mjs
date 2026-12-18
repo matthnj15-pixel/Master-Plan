@@ -179,7 +179,7 @@ test('MP-033 MP-056 MP-077 rapid adjacent plot taps select each plot while norma
   const {context,page,errors}=await open(400);
   try{
     await page.locator('[data-act="initiative"]').click();await page.fill('#compositionIntent','A small shared work space.');await page.locator('[data-comp="pickPlots"]').click();await page.locator('#plotCount').waitFor();
-    const points=await page.locator('#map').evaluate(canvas=>{const b=canvas.getBoundingClientRect(),t=canvas.clientWidth/24;return [[7,0],[8,0]].map(([x,y])=>({x:b.left+canvas.clientWidth/2+(x-y)*t/2,y:b.top+t*1.7+(x+y+1)*t/4}));});
+    const points=await page.locator('#map').evaluate(canvas=>{const b=canvas.getBoundingClientRect(),t=canvas.clientWidth/24;return [[5,0],[6,0]].map(([x,y])=>({x:b.left+canvas.clientWidth/2+(x-y)*t/2,y:b.top+t*1.7+(x+y+1)*t/4}));});
     await page.evaluate(()=>{window.__pickingEvents=[];for(const type of ['pointerdown','pointerup','pointercancel'])document.addEventListener(type,e=>window.__pickingEvents.push({type,target:e.target.id,x:e.clientX,y:e.clientY,top:document.querySelector('#map').getBoundingClientRect().top}),true);});
     await page.touchscreen.tap(points[0].x,points[0].y);await page.touchscreen.tap(points[1].x,points[1].y);
     await page.waitForFunction(()=>document.querySelector('#plotCount')?.dataset.count==='2',{},{timeout:1500}).catch(async()=>assert.fail(JSON.stringify(await page.evaluate(()=>({count:document.querySelector('#plotCount')?.dataset.count,zoom:document.querySelector('#map').dataset.zoom,info:document.querySelector('#mapinfo').textContent,events:window.__pickingEvents})))));

@@ -25,6 +25,7 @@ try { commitFull = execSync('git rev-parse HEAD', { cwd: root }).toString().trim
 const flagDefs = JSON.parse(read('flags.json')).flags;
 const flags = Object.fromEntries(Object.entries(flagDefs).map(([k, v]) => [k, !!v[channel]]));
 const build = { channel, version, commit, commitFull, flags, flagInfo: Object.fromEntries(Object.entries(flagDefs).map(([k, v]) => [k, v.description])) };
+if(flags.livingTown)build.northEnd=JSON.parse(read('neighborhoods/north-end.plan.json'));
 if (flags.contentPacks) build.packs = loadPacks(root);
 
 // Build info runs before the engine. On dev, flags can be overridden from the in-game menu.

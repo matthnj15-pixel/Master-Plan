@@ -140,3 +140,72 @@ body{font-size:var(--reading)}
 :focus-visible{outline:2px solid var(--ec-focus);outline-offset:2px}
 html{scroll-padding-bottom:var(--bar-height)}
 .wrap{padding-bottom:calc(var(--bar-height,140px) + 24px)}
+
+/* Explore Millbrooke loads its own defaults when the dialog opens.
+   Only the dialog's two inline colors need !important. */
+dialog#riverwalk {
+  background:var(--ec-surface) !important;
+  color:var(--ec-text) !important;
+  font:500 var(--reading)/1.3 var(--ec-font);
+  box-shadow:var(--ec-depth);
+  overscroll-behavior:contain;
+}
+dialog#riverwalk::backdrop {background:color-mix(in srgb,var(--ec-bg) 90%,transparent)}
+dialog#riverwalk section {
+  flex-shrink:0;
+  padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));
+}
+dialog#riverwalk section:first-of-type div {width:8em;min-width:0;overflow-wrap:anywhere}
+dialog#riverwalk #riverTitle {font-size:var(--reading);letter-spacing:-.025em}
+dialog#riverwalk small {font-size:var(--secondary);color:var(--ec-soft)}
+dialog#riverwalk button,dialog#riverwalk .sky select {
+  min-height:44px;
+  color:var(--ec-text);
+  background:var(--ec-glass);
+  box-shadow:var(--ec-gloss);
+  border:1px solid var(--ec-border);
+  border-radius:var(--ec-pill);
+  padding-inline:8px;
+  font:600 var(--secondary)/1.2 var(--ec-font);
+  cursor:pointer;
+  overflow-wrap:anywhere;
+}
+dialog#riverwalk .sky select {font-size:16px;text-overflow:ellipsis}
+dialog#riverwalk .sky option {background:var(--ec-pop);color:var(--ec-text)}
+dialog#riverwalk .tools label {min-width:0;font-size:var(--secondary)}
+dialog#riverwalk .sky output {
+  font:650 var(--secondary) var(--ec-font);
+  font-variant-numeric:tabular-nums;
+  color:var(--ec-accent);
+}
+dialog#riverwalk button:is([aria-pressed=true],[aria-expanded=true]) {
+  background:var(--ec-accent);
+  color:var(--ec-fill);
+}
+dialog#riverwalk button:active {box-shadow:var(--ec-recess)}
+dialog#riverwalk [role=switch] i {
+  flex-shrink:0;
+  border-color:var(--ec-soft);
+  background:var(--ec-field);
+  box-shadow:var(--ec-recess);
+}
+dialog#riverwalk [role=switch] i::after {background:var(--ec-text)}
+dialog#riverwalk [role=switch][aria-checked=true] i {
+  background:var(--ec-accent);
+  border-color:var(--ec-accent);
+}
+dialog#riverwalk [role=switch][aria-checked=true] i::after {background:var(--ec-fill)}
+dialog#riverwalk [data-metrics] {
+  background:var(--ec-pop);
+  color:var(--ec-text);
+  font:600 var(--secondary)/1.4 var(--ec-mono);
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+dialog#riverwalk :focus-visible {outline:2px solid var(--ec-focus);outline-offset:1px}
+dialog#riverwalk canvas:focus-visible {outline-offset:-4px}
+[data-density=compact] dialog#riverwalk section.places {padding-block:5px}
+@media(max-width:420px){
+  dialog#riverwalk .places button,dialog#riverwalk section:last-child button {font-size:13px;padding-inline:3px}
+  dialog#riverwalk #riverTitle {font-size:14px}
+}

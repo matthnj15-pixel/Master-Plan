@@ -6,7 +6,7 @@ export function riverwalkSource() {
   return read('riverwalk')
     .replace('/*NEIGHBORHOOD*/', () => read('neighborhood').replace('/*PLAN*/', () =>
       JSON.stringify(JSON.parse(readFileSync(new URL('../neighborhoods/north-end.plan.json',import.meta.url),'utf8')))))
-    .replace('/*VALLEY*/', () => read('valley').replace('/*LANDMARKS*/', () => read('landmarks')))
+    .replace('/*VALLEY*/', () => read('valley').replace('/*LANDMARKS*/', () => read('landmarks'))+'\n'+read('campaign-sites'))
     .replace('/*CAMPUS*/', () => read('campus'))
     .replace('/*STREETLIFE*/', () => read('streetlife'))
     .replace('/*ATMOSPHERE*/', () => read('atmosphere'));

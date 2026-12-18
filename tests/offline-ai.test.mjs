@@ -107,7 +107,7 @@ test('MP-065 opted-in dev Pages reopens offline and uses the saved model for fre
     page.on('pageerror', error => errors.push(String(error)));
     await page.goto(url);
     await page.getByText('Offline AI ready', { exact: false }).waitFor({ timeout: 10000 });
-    await page.getByRole('button', { name: /Main Street bridge repair/ }).click();
+    await page.getByRole('button', { name: /Main Street bridge repair/ }).and(page.locator('.item[data-open]')).click();
     await page.getByText('This bridge plan supports two repair scopes:', { exact: false }).waitFor();
     await page.fill('#negInput', 'Add walkways with guardrails');
     await page.locator('[data-form="neg"] button').click();

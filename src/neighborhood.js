@@ -1,6 +1,6 @@
   // MP-106. CityGen street coordinates and front doors share one local frame.
-  // The north parcel is a read-only preview, outside the occupied town grid.
-  const northEnd=/*PLAN*/;
+  const settled=campaign?.scenario.map.northEnd;
+  const northEnd=settled||/*PLAN*/;
   function northStreet(){
     const {path,half,walk,radius,lots}=northEnd;
     const [cx,cz]=path.at(-1),[ax,az]=path.at(-2);
