@@ -623,6 +623,32 @@
   // concrete and bricked-in footings confer no park or commerce benefits.
   // One vacant works across four planning lots. Retain the shell, crane
   // beams and trolley rails without deciding the site's next use.
+  function boilerStack(sx,sz){
+    // A tapered round boiler stack with iron ties and a hollow rim.
+    const brick=0x99503e,iron=0x443c35;
+    solid('stack',sx,sz,3.6,3.6);
+    box(sx,-.06,sz,3.6,1.5,3.6,0xb5a997,26);
+    box(sx,1.44,sz,3.75,.23,3.75,0xa79580);
+    function drum(y,h,r,R,c,m=0){
+      const p=(i,t,a)=>[sx+a*Math.cos(i*Math.PI/12),t,sz+a*Math.sin(i*Math.PI/12)];
+      for(let i=0;i<24;i++){
+        const a=p(i,y,r),b=p(i+1,y,r),d=p(i,y+h,R),e=p(i+1,y+h,R);
+        const uv=(j,t)=>[j/4,t/1.32];
+        tri(a,b,e,c,m,[uv(i,y),uv(i+1,y),uv(i+1,y+h)]);
+        tri(e,d,a,c,m,[uv(i+1,y+h),uv(i,y+h),uv(i,y)]);
+      }
+    }
+    drum(1.67,15,1.56,.93,brick,1);
+    for(let j=0;j<6;j++){
+      const r=1.56-.042*(.63+j*2.5)+.035;
+      drum(2.3+j*2.5,.106,r,r,iron);
+    }
+    drum(16.5,.47,.94,1.12,0x733f33,1);
+    drum(16.97,.37,1.12,1.12,0x653d32,1);
+    drum(17.34,0,1.12,.81,0x6c5345);
+    drum(17.34,-1,.81,.81,iron);
+    drum(16.34,0,.81,0,0x251f1b);
+  }
   function millLot(x,z){
     record?.('millParcel',x,z,16,16);
     if(![6,7].every(i=>[12,13].every(j=>cell(i,j).b?.type==='lot'))){
@@ -697,30 +723,7 @@
         quad([x,y,z],[x+.14,y,z],[x+1.39,v,z],[x+1.25,v,z],rust);
       if(!(i%2))box(x,7,25,.11,1.19,.12,iron);
     }
-    // A tapered round boiler stack with iron ties and a hollow rim.
-    const sx=-71,sz=18;
-    solid('stack',sx,sz,3.6,3.6);
-    box(sx,-.06,sz,3.6,1.5,3.6,0xb5a997,26);
-    box(sx,1.44,sz,3.75,.23,3.75,0xa79580);
-    function drum(y,h,r,R,c,m=0){
-      const p=(i,t,a)=>[sx+a*Math.cos(i*Math.PI/12),t,sz+a*Math.sin(i*Math.PI/12)];
-      for(let i=0;i<24;i++){
-        const a=p(i,y,r),b=p(i+1,y,r),d=p(i,y+h,R),e=p(i+1,y+h,R);
-        const uv=(j,t)=>[j/4,t/1.32];
-        tri(a,b,e,c,m,[uv(i,y),uv(i+1,y),uv(i+1,y+h)]);
-        tri(e,d,a,c,m,[uv(i+1,y+h),uv(i,y+h),uv(i,y)]);
-      }
-    }
-    drum(1.67,15,1.56,.93,brick,1);
-    for(let j=0;j<6;j++){
-      const r=1.56-.042*(.63+j*2.5)+.035;
-      drum(2.3+j*2.5,.106,r,r,iron);
-    }
-    drum(16.5,.47,.94,1.12,0x733f33,1);
-    drum(16.97,.37,1.12,1.12,0x653d32,1);
-    drum(17.34,0,1.12,.81,0x6c5345);
-    drum(17.34,-1,.81,.81,iron);
-    drum(16.34,0,.81,0,0x251f1b);
+    boilerStack(-71,18);
     for(let j=0;j<24;j++){
       const z=12+j*.88;
       if(j!==5&&j!==17)box(-78,.001,z,2.21,.046,.19,0x665242);

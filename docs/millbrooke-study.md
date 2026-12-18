@@ -87,3 +87,13 @@ Explore uses the current year and grid. Proposed sites retain existing buildings
 The authoring dependency [CityGen](https://github.com/hxtnv/citygen) by hxtnv (MIT, 0.1.1) supplies street samples, road widths, facing, and lot positions. To regenerate, edit neighborhoods/north-end.json, run npm ci, then node scripts/neighborhood.mjs and node --test tests/neighborhood.test.mjs. Commit the recipe and generated plan together. The offline shell includes the resulting coordinates and uses Millbrooke's meshes. Pages can rebuild without installing the generator. No third-party renderer is bundled.
 
 The first recipe fits a west-facing, flat residential site. Its kit names existing home models and reserves space for their gardens. A new building family needs its own mesh, footprint, access and clearance checks before the authoring tool can accept it. Preserve civic approaches before allocating private lots. Terrain grading, arbitrary connectors and edits to live campaign parcels remain future work.
+
+## Four Seasons (MP-110 and MP-111)
+
+Open [the seasonal game](https://matthnj15-pixel.github.io/Master-Plan/dev/#seasons) or choose Play Four Seasons above Explore on Dev. This is a standalone first term in the CityGen town. Its browser save uses masterplan.dev.seasons.v1. It stores choices, negotiations, annual promises and whether the latest newspaper is open. Exit returns to the original planning game. Record lets you start over after confirmation. A stale tab stops before replacing a newer save that it can see.
+
+- Visit the marker or use the bottom action. Tap a concept to see it, compare with the arrows, then choose. Previews do not spend the reserve. You may negotiate one eligible project per year.
+- Each spring, visit two neighbors and optionally promise one a result. Check progress on the map and the verdict in winter. New homes and jobs count from that spring. A reserve promise checks the closing balance.
+- Completed land uses are illustrative. Operating decisions such as training, leases and public access can change the story without replacing a building. Explore lets you walk Main Street and the mill. Devices without WebGL retain decisions and the paper.
+- After sixteen seasons, election night explains the vote. You can explore the result or replay the term. The story has no timer. Thirty minutes is a playtest target.
+- After a Dev build, run `node scripts/play-seasons.mjs` for a 30-minute browser soak or pass 0 for a quick route. The automated test budgets time for reading and exploration. Measure human pacing separately.

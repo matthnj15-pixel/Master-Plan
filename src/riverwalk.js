@@ -155,13 +155,16 @@ function surfaces(gl,footprints,size=512){
   layer(22);
   // Bake a low-frequency contact shadow under walls and tree roots. The
   // shadow remains visible in outskirts beyond the directional shadow map.
-  rect(0,0,256,256,'#fff');
-  for(const {x,z,halfWidth:w,halfDepth:d} of footprints){
-    for(const pad of [3,1.75,.6]){
-      rect(128+(x-w-pad)/2,128+(z-d-pad)/2,w+pad,d+pad,'#15191924');
+  function contacts(plots){
+    rect(0,0,256,256,'#fff');
+    for(const {x,z,halfWidth:w,halfDepth:d} of plots){
+      for(const pad of [3,1.75,.6]){
+        rect(128+(x-w-pad)/2,128+(z-d-pad)/2,w+pad,d+pad,'#15191924');
+      }
     }
+    layer(23);
   }
-  layer(23);
+  contacts(footprints);
   rect(0,0,256,256,'#546757');
   for(let i=0;i<1050;i++){
     const x=rand()*256,y=rand()*256,r=3+rand()*7;
@@ -282,7 +285,13 @@ function surfaces(gl,footprints,size=512){
     Math.min(4,gl.getParameter(filter.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   gl.activeTexture(gl.TEXTURE0);
   if(gl.getError()!==gl.NO_ERROR)return recover();
-  return size;
+  return {size,updateContacts(plots){
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(type,array);
+    contacts(plots);
+    gl.generateMipmap(type);
+    gl.activeTexture(gl.TEXTURE0);
+  }};
 }
 
 function projectPlots(p,s){
@@ -968,6 +977,15 @@ function district(record,campaign){
     if(c.northStreet)continue;
     const project=sites.get(c.y*map.width+c.x);
     if(project&&project.kind!=='bridge'&&kind){
+      if(project.site==='oldmill'&&project.plan?.seasonPick!==undefined&&c.x===6&&c.y===12){
+        boilerStack(-72,23);
+        if(project.plan.seasonBell===0){
+          box(-80,0,24,3,9,3,0x994c34,1);
+          for(const u of [-1,1])for(const v of [-1,1])box(-80+u,9,24+v,.22,2.2,.22,stone);
+          box(-80,10,24,.95,.85,.95,0xb5974b);
+          box(-80,11.2,24,3.4,.36,3.4,0x486c67);
+        }
+      }
       campaignSite(c,x,z,project);
       flush(x,z,'lot');
       continue;
@@ -986,6 +1004,16 @@ function district(record,campaign){
       street(c,x,z);
       if(c.x===2&&c.y===11&&(project||campaign?.flags.bridgeClosed)){
         const closed=campaign.flags.bridgeClosed,works=kind==='construction';
+        const choice=project?.plan?.seasonPick;
+        if(choice===0||choice===1||project?.plan?.crossing===0){
+          const zLane=choice===1?2.1:4.95;
+          box(x,.16,zLane,16,.035,choice===1?3.5:1.8,0x468479);
+          for(let i=-7;i<8;i+=2)box(x+i,.195,zLane,.95,.012,.11,paint);
+        }
+        if(choice===2)for(const sign of [-1,1]){
+          box(x+sign*7,.1,-4.45,.14,2.6,.14,metal);
+          box(x+sign*7,2.3,-4.45,.23,.8,1.4,0xffad38);
+        }
         record?.(closed?'bridge-closed':works?'bridge-works':'bridge-repaired',x,z,16,9);
         for(const side of [-1,1]){
           if(closed)box(x+side*7,.75,z,.25,.45,8,0xcf5030);
@@ -1061,9 +1089,14 @@ function district(record,campaign){
 
 launch.onclick=()=>{
   const campaign=launch.campaign?.(),focus=document.activeElement,requested=launch.project;
+  // Optional one-visit host. mount receives camera controls and a live
+  // site projection in CSS pixels relative to the canvas. Season 0 is spring.
+  const story=launch.story;
+  launch.story=null;
   launch.project=null;
   const dialog=document.createElement('dialog');
   dialog.id='riverwalk';
+  if(story)dialog.dataset.story='true';
   dialog.style.cssText='margin:auto;width:min(100%,1100px);height:100dvh;max-height:100%;max-width:100%;padding:0;border:0;background:#192824;color:#fff';
   dialog.innerHTML=`<style>
     #riverwalk[open]{display:flex;flex-direction:column}
@@ -1122,7 +1155,12 @@ launch.onclick=()=>{
   const canvas=dialog.querySelector('canvas'),pause=dialog.querySelector('[data-pause]');
   for(const event of ['gesturestart','gesturechange','gestureend'])canvas.addEventListener(event,e=>e.preventDefault(),{passive:false});
   const gl=canvas.getContext('webgl2',{antialias:false,alpha:true});
-  let raf,stopped=false;
+  let raf,stopped=false,mounted=false;
+  function mount(controls){
+    if(!story||mounted)return;
+    mounted=true;
+    story.mount({dialog,canvas,...controls});
+  }
   dialog.querySelector('[data-close]').onclick=()=>dialog.close();
   dialog.onclose=()=>{
     stopped=true;cancelAnimationFrame(raf);dialog.remove();
@@ -1132,6 +1170,12 @@ launch.onclick=()=>{
   function fallback(){
     if(stopped)return;
     cancelAnimationFrame(raf);
+    if(story){
+      dialog.dataset.fallback='true';
+      const noop=()=>null;
+      mount({focus:noop,project:noop,season:noop,refresh:noop,walk:noop,zoom:noop});
+      return;
+    }
     dialog.querySelector('[role=status]').textContent='3D is unavailable here. Use Back to return to your planning map.';
     canvas.style.display='none';
     dialog.querySelectorAll('.sky,[data-metrics]').forEach(el=>el.hidden=true);
@@ -1349,7 +1393,7 @@ launch.onclick=()=>{
     if(['+','=','-'].includes(e.key)){e.preventDefault();zoom(e.key==='-'?1/1.16:1.16);}
   };
   // Campaign destinations share the aerial camera and preserve the originating sheet.
-  if(campaign){
+  if(campaign&&!story){
     const targets=[...campaign.proposals.filter(p=>p.status==='open'),...liveProjects(campaign).reverse()]
       .filter(p=>projectPlots(p,campaign).length);
     if(targets.length){
@@ -1440,6 +1484,53 @@ launch.onclick=()=>{
     metrics.textContent=rate+' · '+canvas.width+' × '+canvas.height+'\n'+
       counts.triangles.toLocaleString('en-US')+' triangles · '+counts.calls+' draws · ~'+counts.mib+' MiB';
   }
+  let seasonIndex=-1;
+  if(story){
+    function center(key){
+      const plots=ENGINE.SITES[key];
+      if(!plots?.length)return null;
+      const axis=i=>plots.reduce((v,p)=>v+(p[i]-11)*16,0)/plots.length;
+      return {x:axis(0),z:axis(1)};
+    }
+    function focusSite(key){
+      view('aerial');
+      const target=center(key);
+      if(!target)return;
+      Object.assign(flight,target,{distance:82,tilt:-1.01});
+      place();
+      const r=canvas.getBoundingClientRect();
+      if(r.height)anchor(target,r.left+r.width/2,r.top+r.height*.32);
+    }
+    // Match the forward, right and up basis in the vertex shader.
+    function project(key){
+      const target=center(key);
+      if(!target||stopped||dialog.dataset.fallback)return null;
+      const {x,y,z,yaw,pitch,fov}=camera,w=canvas.clientWidth,h=canvas.clientHeight;
+      const dx=target.x-x,dz=target.z-z,dy=scene.elevation(target.x,target.z)-y-(flight?0:scene.elevation(x,z));
+      const s=Math.sin(yaw),c=Math.cos(yaw),along=dx*s-dz*c;
+      const depth=along*Math.cos(pitch)+dy*Math.sin(pitch);
+      if(!w||!h||depth<.1||depth>910)return null;
+      const scale=h*fov/(2*depth);
+      const u=w/2+scale*(dx*c+dz*s),v=h/2-scale*(dy*Math.cos(pitch)-along*Math.sin(pitch));
+      return u>=0&&u<=w&&v>=0&&v<=h?[u,v]:null;
+    }
+    function refresh(next){
+      if(stopped||dialog.dataset.fallback)return;
+      try{
+        scene=district(null,next);
+        render.replaceScene(scene);
+        dirty=true;
+      }catch(error){console.warn(error);fallback();}
+    }
+    function season(index){
+      seasonIndex=index;
+      minute=[10,13,17,15][index]*60;
+      dirty=true;
+    }
+    season(story.season??0);
+    focusSite(story.site);
+    mount({focus:focusSite,project,refresh,season,walk:view,zoom});
+  }
   let last=0,time=0,width=0,height=0,fence;
   function tick(now){
     if(stopped)return;
@@ -1466,7 +1557,7 @@ launch.onclick=()=>{
       const eye=flight?camera:{...camera,y:camera.y+scene.elevation(camera.x,camera.z)};
       const hour=updateLight(dt);
       let counts;
-      try{counts=render(eye,time,paused?1:quality,hour,rain,tier);}
+      try{counts=render(eye,time,paused?1:quality,hour,rain,tier,seasonIndex);}
       catch(error){console.warn(error);return fallback();}
       if(counts)report(now,counts);
       dialog.dataset.tier=preset.value;

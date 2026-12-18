@@ -186,3 +186,5 @@ external gates are recorded in the autonomous evidence ledger.
 | MP-107 | Explore | Honor Eclipse appearance and density in the town viewer with touch controls. | Test | Accepted |
 | MP-108 | Living North End | Include CityGen homes and street in new Dev towns while retaining existing layouts. | Test | Accepted |
 | MP-109 | First term | Track a personal goal through four annual reports and inspect campaign sites before and after decisions. | Test | Accepted |
+| MP-110 | Four seasons | Play sixteen seasonal choices with recurring residents, consequences, an election and independent offline resume. | Test | Accepted |
+| MP-111 | On the ground | Start in the 3D world, compare site futures, walk the town and see committed changes without editing the planner save. | Test | Accepted |

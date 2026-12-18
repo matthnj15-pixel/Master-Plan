@@ -115,7 +115,7 @@
     const width=house?(p.lotSize==='large'?8:9.5):12;
     const roof=.16+floors*3.15;
     const wall=house?[0xe9dec2,0xa9bcbb,0xdac3ac][index%3]||stone:
-      boutique?0xf4e7ce:industrial?0x8e9c9b:[0xad6348,0xcc8963,0x99513f][(c.x+c.y)%3];
+      boutique?0xf4e7ce:project.site==='oldmill'&&p.seasonPick!==undefined?0x9e5040:industrial?0x8e9c9b:[0xad6348,0xcc8963,0x99513f][(c.x+c.y)%3];
     path(0,5,house?2:14,6);
     block(0,.02,-2,width,.38,8,0x93877b);
     block(0,.4,-2,width,roof-.4,8,wall,house||industrial?2:1);
