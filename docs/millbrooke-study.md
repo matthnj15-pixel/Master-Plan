@@ -1,0 +1,25 @@
+# Millbrooke in 2027
+
+The starting town sits in a central Pennsylvania valley. From the bridge a visitor should be able to find the borough clock. From the clock they should be able to walk past a vacant shop into a neighborhood. Beyond the last blocks, the horizon belongs to fields, trees, and ridges.
+
+## What the reference towns contribute
+
+| Place and source | Observation | Decision for Millbrooke |
+| --- | --- | --- |
+| [Lewisburg](https://www.lewisburgpa.com/history) | Its historic district includes ordinary houses from different periods as well as much of Bucknell. | Mix porch houses and storefront heights. Give the college its own greens and halls within walking distance of downtown. |
+| [Lewistown](https://www.mifflincountypa.gov/planning/monument-square) | Main and Market meet at Monument Square. The county improved the streetscape in phases. | Make the civic intersection recognizable with a clock, crosswalks, lamps, and planters. |
+| [Northumberland](https://17857.org/history/) | River transport, canals, and rail shaped the borough. | Let travel routes organize the settlement. Both bridge decks must carry an actual road across the creek. |
+| [Huntingdon](https://gis.penndot.gov/BPR_pdf_files/Maps/Type5/31407.pdf) | The borough street map shows the river constraining the street network. | Follow the existing creek bends and keep the two crossings distinct. |
+| [Milton](https://www.miltonpa.org/about-milton/) | Fire and flood changed the built fabric. | Leave gaps and signs of previous use. Keep the floodplain available for decisions. |
+| [Kimberton](https://frenchandpickering.org/french-pickering-creeks-conservation-trust-preserves-4-45-more-acres-and-connects-trails-in-the-heart-of-kimberton-village-east-pikeland-township/) | Land protection connected trails in the village. | Preserve open land next to homes. Future paths could link it to the creek. |
+| [Phoenixville](https://www.phoenixvillefoundry.org/the-foundry/) | A surviving foundry became a focus of reuse after the steelworks closed. | Show the Old Mill through its foundations and chimney. Leave its future to the player. |
+
+Kimberton and Phoenixville are Chester County precedents for conservation and redevelopment. Lewisburg is the main reference for scale. The town, architecture, and distances are fictional. The 16 m parcels compress a borough into a playable area.
+
+## What to look for in Dev
+
+Open **Explore Millbrooke · 3D**. The aerial view uses the 24 × 24 starting map. Locate the two crossings, dense storefronts, residential blocks, school, college, and agricultural edge. Walk the Main Street sidewalk, then compare the school and college entrances. Look back toward town from Farms. The ridges should remain visible above the low roofs.
+
+Old Mill is still a decision. A future park could open the creek approach, while a commercial proposal could reuse the industrial footprint. Neither outcome appears in the starting scene. The viewer reads the authored map only. Changes to a saved town remain on the planning map.
+
+The scenery outside the grid, crops, vehicles, and people are illustrative. The two school parcels represent one school. The two bridge approaches, college district, and Route 22 are part of the authored layout. No new road, historic designation, or land restriction changes gameplay.
