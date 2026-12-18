@@ -50,6 +50,7 @@ test('MP-089 touch players can explore Riverwalk, pause, and return without chan
     assert.equal(await pause.getAttribute('aria-pressed'),'true');
     await pause.tap();
     assert.equal(await pause.getAttribute('aria-pressed'),'false');
+    assert.equal(await canvas.evaluate(c=>c.getContext("webgl2").getError()),0,"Scene and depth copies complete without WebGL errors");
     await dialog.locator('[data-close]').tap();
     await dialog.waitFor({state:'hidden'});
     await launch.waitFor();
