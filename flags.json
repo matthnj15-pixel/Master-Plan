@@ -36,6 +36,11 @@
       "dev": true,
       "stable": false
     },
+    "seasons": {
+      "description": "Play a separate four-year story in Millbrooke.",
+      "dev": true,
+      "stable": false
+    },
     "livingTown": {
       "description": "Start with the CityGen North End and visit campaign projects in Explore.",
       "dev": true,

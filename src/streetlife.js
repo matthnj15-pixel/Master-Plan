@@ -71,8 +71,10 @@
   let mobileData=new Float32Array(256*1024);
   function actors(t,eyeX,eyeY,eyeZ,hour,detailScale){
     let offset=0;
+    const singleLane=campaign?.built.some(p=>p.kind==='bridge'&&p.plan?.seasonPick===1);
     for(let i=campaign?.flags.bridgeClosed?10:0;i<16;i++){
       const s=i%2?1:-1,x=s*((t*(i<10?6:10)+3*Math.sin(t*.66+i)+i*43+158)%440-220),z=s*1.92+(i<10?0:144);
+      if(singleLane&&i<10&&s>0)continue;
       const close=(eyeX-x)**2+eyeY**2+(eyeZ-z)**2<(42*detailScale)**2;
       const key=i+(close?16:0);
       if(!traffic.has(key)){

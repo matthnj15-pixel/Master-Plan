@@ -55,7 +55,7 @@ function renderer(canvas,gl,scene){
     uniform vec3 sunDir;
     out vec4 pixel;
     uniform float daylight,gold,wet;
-    uniform int lightCount;
+    uniform int lightCount,season;
     uniform bool postEnabled;
     // The palette is already display-referred. Roll off only the highlights
     // before storing in RGBA8 so lamps and bright stone retain their hue.
@@ -305,6 +305,17 @@ function renderer(canvas,gl,scene){
           lit+=emission*dusk;
         }
       }
+      // Warm deciduous crowns in fall. Keep the white pines evergreen.
+      if(leaf&&abs(texCoord.z-22.)>.5){
+        if(season==0)lit*=vec3(1.14,1.12,.94);
+        if(season==2)lit=vec3(lit.g*1.56,lit.g*.74,lit.b*.43);
+        if(season==3)lit=mix(lit,vec3(.67,.73,.81)*(.55+.45*shade),.69);
+      }
+      if(season==3){
+        if(abs(texCoord.z-4.)<.5||abs(texCoord.z-20.)<.5)
+          lit=mix(lit,vec3(.81,.88,.94)*(.62+.38*shade),.72);
+        lit*=vec3(.91,.96,1.09);
+      }
       float fog=1.-exp(-max(0.,distanceToEye-8.)*wet*.0065);
       vec3 haze=mix(lit,horizon(),max(fog,smoothstep(65.,710.,distanceToEye)*.62));
       pixel=vec4(tone(mix(haze,horizon(),smoothstep(500.,880.,distanceToEye))),postEnabled?1.-glowMask:1.);
@@ -414,10 +425,12 @@ function renderer(canvas,gl,scene){
   const seconds=uniform('seconds'),sunDir=uniform('sunDir'),daylight=uniform('daylight');
   const postEnabled=uniform('postEnabled');
   const gold=uniform('gold'),wet=uniform('wet');
-  const materialSize=surfaces(gl,scene.footprints);
+  const seasonSlot=uniform('season');
+  const {size:materialSize,updateContacts}=surfaces(gl,scene.footprints);
   gl.uniform1i(uniform('materials'),1);
   gl.enable(gl.DEPTH_TEST);
-  const {town,actors}=scene,fixed=gl.createBuffer(),mobile=gl.createBuffer();
+  let {town,actors}=scene;
+  const fixed=gl.createBuffer(),mobile=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,fixed);
   gl.bufferData(gl.ARRAY_BUFFER,town,gl.STATIC_DRAW);
   if(!fixed||!mobile||gl.getError()!==gl.NO_ERROR)throw Error('Town mesh unavailable');
@@ -476,14 +489,17 @@ function renderer(canvas,gl,scene){
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     gl.bindTexture(gl.TEXTURE_2D,texture);
   }
-  const lamps=scene.lampPoints?.slice(0,48).flat()??[];
-  if(!scene.lampPoints)for(let i=0;i<town.length&&lamps.length<144;i+=36){
-    if(town[i+6]!==1||Math.round(town[i+7]*255)!==221||Math.round(town[i+8]*255)!==161||town[i+4]<.99)continue;
-    lamps.push((town[i]+town[i+24])/2,town[i+1]-.325,(town[i+2]+town[i+26])/2);
-    i+=36;
+  function updateLights(){
+    const lamps=scene.lampPoints?.slice(0,48).flat()??[];
+    if(!scene.lampPoints)for(let i=0;i<town.length&&lamps.length<144;i+=36){
+      if(town[i+6]!==1||Math.round(town[i+7]*255)!==221||Math.round(town[i+8]*255)!==161||town[i+4]<.99)continue;
+      lamps.push((town[i]+town[i+24])/2,town[i+1]-.325,(town[i+2]+town[i+26])/2);
+      i+=36;
+    }
+    gl.uniform1i(uniform('lightCount'),lamps.length/3);
+    if(lamps.length)gl.uniform3fv(uniform('lights[0]'),lamps);
   }
-  gl.uniform1i(uniform('lightCount'),lamps.length/3);
-  if(lamps.length)gl.uniform3fv(uniform('lights[0]'),lamps);
+  updateLights();
   let lastHour=-1;
   function positionSun(hour){
     // Place dusk just after the golden-hour preset. At night the moon
@@ -534,7 +550,20 @@ function renderer(canvas,gl,scene){
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,to);
     gl.blitFramebuffer(0,0,w,h,0,0,w,h,mask,gl.NEAREST);
   }
-  return function frame({x,y,z,yaw,pitch,fov},time,quality,hour=14,rain=false,tier=2){
+  // Reuse shaders, textures and framebuffers across campaign changes.
+  frame.replaceScene=next=>{
+    scene=next;
+    ({town,actors}=scene);
+    gl.bindBuffer(gl.ARRAY_BUFFER,fixed);
+    gl.bufferData(gl.ARRAY_BUFFER,town,gl.STATIC_DRAW);
+    updateContacts(scene.footprints);
+    updateLights();
+    if(gl.getError()!==gl.NO_ERROR)throw Error('Town refresh unavailable');
+    lastHour=-1;
+    lastView='';
+  };
+  return frame;
+  function frame({x,y,z,yaw,pitch,fov},time,quality,hour=14,rain=false,tier=2,season=-1){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
     calls=triangles=0;
@@ -554,13 +583,14 @@ function renderer(canvas,gl,scene){
     if(hour!==lastHour){positionSun(hour);lastHour=hour;}
     const postActive=cached&&tier>0;
     gl.uniform1i(postEnabled,postActive);
+    gl.uniform1i(seasonSlot,season);
     gl.uniform1f(wet,rain?1:0);
     gl.viewport(0,0,width,height);
     const c=Math.cos(yaw),s=Math.sin(yaw),k=Math.cos(pitch);
     gl.uniform1f(seconds,time);
     gl.uniform3f(eye,x,y,z);gl.uniform3f(forward,s*k,Math.sin(pitch),-c*k);
     gl.uniform3f(right,c,0,s);gl.uniform2f(scale,fov*h/w,fov);
-    const key=[x,y,z,yaw,pitch,fov,hour,rain,tier].join(',');
+    const key=[x,y,z,yaw,pitch,fov,hour,rain,tier,season].join(',');
     if(!cached||key!==lastView){
       lastView=key;
       gl.bindFramebuffer(gl.FRAMEBUFFER,cached?scenery.framebuffer:null);
