@@ -81,7 +81,7 @@ test('MP-089 Stable keeps the Riverwalk launcher unavailable',async t=>{
   assert.equal(await page.locator('#visitRiver').isVisible(),false);
 });
 
-test('MP-090 MP-092 MP-093 MP-094 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
+test('MP-090 MP-092 MP-093 MP-094 MP-095 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
   const {readFileSync}=await import('node:fs');
   const {runInNewContext}=await import('node:vm');
   const read=name=>readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8');
@@ -161,6 +161,23 @@ test('MP-090 MP-092 MP-093 MP-094 Millbrooke matches the starting map and keeps 
     assert.ok(h.x-h.w/2>=56&&h.x+h.w/2<=136&&h.z-h.d/2>=-152&&h.z+h.d/2<=-56);
     assert.ok(!overlaps(h,green));
   }
+  const ramps=of('curbRamp');
+  assert.equal(ramps.length,60);
+  for(const r of ramps){
+    assert.ok(of('walk').some(w=>Math.abs(w.x-r.x)+r.w/2<=w.w/2+1e-5&&Math.abs(w.z-r.z)+r.d/2<=w.d/2+1e-5));
+    assert.ok(ramps.some(q=>q.w===r.w&&(r.w<r.d?
+      q.x===r.x&&Math.abs(Math.abs(q.z-r.z)-9.6)<1e-5:
+      q.z===r.z&&Math.abs(Math.abs(q.x-r.x)-9.6)<1e-5)));
+  }
+  assert.equal(of('rootBed').length,53);
+  for(const bed of of('rootBed')){
+    assert.ok(of('tree').some(t=>t.x===bed.x&&t.z===bed.z));
+    for(const site of [...reserved,...of('house'),...of('auto'),...of('porch')])
+      assert.ok(!overlaps(bed,site),JSON.stringify([bed,site]));
+  }
+  const sky=groups.filter(g=>g.mode==='sky');
+  assert.equal(sky.length,1);
+  assert.equal(sky[0].count,3);
   const paths=of('campusSegment').map(({x,z,w,d})=>[{x,z},{x:w,z:d}]);
   const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)<1e-5;
   const plaza=p=>Math.hypot(p.x-94,p.z+84)<=7.05;

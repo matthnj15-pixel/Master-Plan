@@ -19,7 +19,7 @@ function surfaces(gl,footprints){
   const type=gl.TEXTURE_2D_ARRAY;
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(type,gl.createTexture());
-  gl.texStorage3D(type,9,gl.RGBA8,size,size,27);
+  gl.texStorage3D(type,9,gl.RGBA8,size,size,29);
   function rect(x,y,w,h,color){
     ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
   }
@@ -189,6 +189,50 @@ function surfaces(gl,footprints){
   }
   for(let i=0;i<6000;i++)rect(rand()*256,rand()*256,2,1,rand()<.5?'#ffffff22':'#392e2522');
   layer(26);
+  // Periodic value noise. The same offline tile drives different scales of
+  // weathering, from the grain in a slab to cloud banks over the valley.
+  const noise=ctx.createImageData(size,size);
+  const field=new Float32Array(size*size);
+  const ease=t=>t*t*(3-2*t);
+  for(let n=4;n<=128;n*=2){
+    const lattice=Float32Array.from({length:n*n},()=>rand()-.5);
+    const cell=(x,y)=>lattice[(y%n)*n+x%n];
+    const strength=.67*Math.pow(4/n,.68);
+    for(let i=0;i<field.length;i++){
+      const u=(i%size)*n/size,v=Math.floor(i/size)*n/size;
+      const x=Math.floor(u),y=Math.floor(v),a=ease(u-x),b=ease(v-y);
+      field[i]+=strength*((1-b)*((1-a)*cell(x,y)+a*cell(x+1,y))+
+        b*((1-a)*cell(x,y+1)+a*cell(x+1,y+1)));
+    }
+  }
+  for(let i=0;i<field.length;i++){
+    const k=i*4;
+    noise.data[k]=255*(.5+field[i]);
+    noise.data[k+1]=255*rand();
+    noise.data[k+2]=255*(.5+field[(i%size)*size+Math.floor(i/size)]);
+    noise.data[k+3]=255;
+  }
+  ctx.putImageData(noise,0,0);
+  layer(27);
+  // Thin blades with alternating highlights instead of square grass pixels.
+  rect(0,0,size,size,'#babcad');
+  for(let i=0;i<18000;i++){
+    const x=rand()*size,y=rand()*size;
+    const dx=rand()*3-1,dy=2+rand()*5;
+    ctx.strokeStyle=rand()<.47?'#49543573':'#fcffda9e';
+    ctx.lineWidth=.6+rand()*1.25;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y-dy);ctx.stroke();
+  }
+  layer(4);
+  // Bark chips and dry leaves for planted beds.
+  rect(0,0,size,size,'#896c53');
+  for(let i=0;i<5500;i++){
+    ctx.fillStyle=['#49392e','#bc9066','#684237','#543b29'][i%4];
+    ctx.beginPath();
+    ctx.ellipse(rand()*256,rand()*256,1+rand()*4,1,rand()*Math.PI,0,6.29);
+    ctx.fill();
+  }
+  layer(28);
   gl.generateMipmap(type);
   gl.texParameteri(type,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.activeTexture(gl.TEXTURE0);
@@ -297,6 +341,35 @@ function district(record){
       box(x-3.1,y,z+3.96,2.67,.23,1.66,stone);
       box(x-3.1,y+.23,z+3.96,2.58,.07,1.58,glass);
       for(let j=-1;j<=1;j++)box(x-3.1+j*.64,y+.3,z+3.96,.054,.052,1.58,pipe);
+    }
+  }
+  // Mulch and low planting stay inside the side garden. The garden's
+  // outline uses local coordinates so it rotates with the house and drive.
+  function sideGarden(x,z,id){
+    const tx=x-5.45,tz=z+2.3+.61*Math.sin(id*2.7);
+    const radius=1.12+.17*Math.cos(id);
+    const point=i=>{
+      const a=i*Math.PI/8,r=radius*(.91+.08*Math.sin(3*a+id));
+      return [tx+r*Math.cos(a),-.105,tz+r*1.34*Math.sin(a)];
+    };
+    for(let j=0;j<16;j++)tri([tx,-.084,tz],point(j+1),point(j),0xffffff,28);
+    record?.('rootBed',tx,tz,radius*2,radius*2.68);
+    tree(tx,tz,1.68+(id%5)*.245);
+    for(let j=0;j<7;j++){
+      const a=j*2.41+id,u=tx+Math.cos(a)*radius*.67,v=tz+Math.sin(a)*radius*.88;
+      spray(u,-.1,v,.17+.085*(j%3),a,id%4===2?17:16,0xb4cda3);
+    }
+    // Mixed shrub borders, with openings at each end of the property.
+    if(id%3!==0){
+      const u=x-7.21,start=z-4.4,end=z+(id%4===1?6.5:3.9);
+      const a=[u-.47,-.099,start],b=[u-.47,-.099,end],c=[u+.47,-.099,end],d=[u+.47,-.099,start];
+      tri(a,b,c,0xffffff,28);tri(c,d,a,0xffffff,28);
+      for(let j=0;j<15;j++){
+        const v=start+.32+(end-start-.64)*j/14;
+        const r=.33+.19*Math.cos(.7*j+id)+.18*(id%2);
+        spray(u,-.1,v,r,1.35,16,0x90ad91);
+        spray(u,-.1,v,r,.22,16,0xb6c997);
+      }
     }
   }
   const homeStyle=id=>['colonial','tudor','stoneCottage','tudor','colonial','stoneCottage','tudor','colonial'][id%8];
@@ -455,7 +528,7 @@ function district(record){
       for(const u of tudor?[-.3,.3]:[0]){
         box(chimneyX+u,h+chimneyH+.16,chimneyZ,.4,.32,.43,0x864b39);
       }
-      tree(x-5.15,z+2.2,1.31+(id%5)*.23);
+      sideGarden(x,z,id);
       // Side yards leave a continuous path from the front door to the walk.
       if(id%3!==1){
         box(x+5.87,-.12,z+3.32,3.1,.145,12.64,0xbfb5a4,0,true);
@@ -735,6 +808,10 @@ function district(record){
   }
   // The creek moves through its shader. Keep its vertices on the GPU and
   // draw them after the scenery copy, without rebuilding the banks each frame.
+  // A distant full-screen triangle fills only uncovered sky. The static
+  // cache includes it, so walking actors never trigger cloud generation.
+  tri([-1,-1,0],[3,-1,0],[-1,3,0],0xffffff,-1);
+  flush(0,0,'sky');
   const waterFirst=used/12;
   water();
   const waterCount=data.length/12;
@@ -899,9 +976,16 @@ function renderer(canvas,gl,scene){
     out vec3 lightPos,albedo;
     out float distanceToEye,diffuse;
     void main(){
+      if(surface.z<0.){
+        gl_Position=vec4(pos.xy,.999999,1.);
+        vec2 uv=pos.xy/scale;
+        ray=forward+uv.x*rightward+uv.y*cross(rightward,forward);
+        texCoord=surface;
+        return;
+      }
       vec3 sun=normalize(vec3(-.64,1.,.52));
       vec3 r=normalize(cross(sun,vec3(0,1,0)));
-      lightPos=vec3(dot(pos,r),dot(pos,cross(r,sun)),-dot(pos,sun))/85.;
+      lightPos=vec3(dot(pos,r),dot(pos,cross(r,sun)),-dot(pos,sun))/132.;
       vec3 p=pos-eye;
       float d=dot(p,forward);
       // Preserve centimetre-scale separation between paving and grass from
@@ -924,7 +1008,21 @@ function renderer(canvas,gl,scene){
     uniform highp sampler2DShadow shadows;
     uniform bool depthPass;
     out vec4 pixel;
+    vec3 skyColor(vec3 dir){
+      float up=max(.0,dir.y);
+      vec2 air=dir.xz/(up+.18);
+      vec3 base=mix(vec3(.93,.91,.84),vec3(.24,.52,.78),pow(up,.52));
+      float glow=max(.0,dot(dir,normalize(vec3(-.64,1.,.52))));
+      vec2 clouds=air*vec2(.28,.41)+vec2(.13,.32);
+      float vapor=texture(materials,vec3(clouds,27.)).r*.71
+                 +texture(materials,vec3(clouds*2.6,27.)).b*.22
+                 +texture(materials,vec3(clouds*7.4,27.)).r*.07;
+      float density=smoothstep(.505,.76,vapor)*smoothstep(.01,.21,up);
+      vec3 cloud=mix(vec3(.76,.81,.85),vec3(1.,.99,.93),smoothstep(.52,.65,vapor));
+      return mix(base,cloud,density*.88)+vec3(1.,.85,.62)*(.16*pow(glow,9.)+.46*pow(glow,350.));
+    }
     void main(){
+      if(texCoord.z<0.){pixel=vec4(skyColor(normalize(ray)),1.);return;}
       bool leaf=(texCoord.z>15.5&&texCoord.z<17.5)||abs(texCoord.z-22.)<.5;
       vec4 foliage=vec4(0.);
       if(leaf){
@@ -942,9 +1040,19 @@ function renderer(canvas,gl,scene){
           shade+=texture(shadows,vec3(uv.xy+offset,uv.z-bias))*(.96/9.);
         }
       }
-      vec3 lit=albedo*(vec3(.57,.63,.72)+vec3(.75,.58,.37)*diffuse*shade);
+      vec3 world=eye+ray;
+      // Fade at the light frustum boundary. Keep soft contact near walls
+      // and trunks even where the sun shadow map ends.
+      float edge=max(max(abs(lightPos.x),abs(lightPos.y)),abs(lightPos.z));
+      shade=mix(shade,1.,smoothstep(.84,1.,edge));
+      vec3 ambient=mix(vec3(.46,.45,.42),vec3(.54,.625,.74),wall.y*.5+.5);
+      vec3 sun=vec3(.81,.656,.425);
+      vec3 lit=albedo*(ambient+sun*diffuse*shade);
       if(leaf){
-        lit=albedo*foliage.rgb/max(.5,foliage.a)*(.64+.43*shade);
+        float tip=1.-texCoord.y;
+        float backlight=max(0.,dot(normalize(ray),normalize(vec3(-.64,1.,.52))));
+        lit=albedo*foliage.rgb/max(.64,foliage.a)*(.47+.24*tip+.38*shade);
+        lit+=vec3(.13,.105,.022)*backlight*shade;
       }else if(abs(texCoord.z-19.)<.5||abs(texCoord.z-7.)<.5){
         vec3 view=normalize(ray),reflection=reflect(view,wall);
         float fresnel=pow(1.-clamp(abs(dot(view,wall)),0.,1.),3.);
@@ -956,7 +1064,8 @@ function renderer(canvas,gl,scene){
         vec3 coord=texCoord;
         if(abs(coord.z-6.)<.5)coord.xy+=vec2(seconds*.025,.014*sin(coord.x*22.+seconds));
         vec3 detail=texture(materials,coord).rgb;
-        if(abs(coord.z-25.)<.5)lit=detail*(.82+.18*shade);
+        if(abs(coord.z-28.)<.5)lit=detail*(.59+.41*shade);
+        else if(abs(coord.z-25.)<.5)lit=detail*(.82+.18*shade);
         else if(coord.z>19.5)lit*=detail*1.12;
         else if(coord.z>17.5)lit=detail*albedo*(.83+.25*shade);
         else if(coord.z>6.5)lit=detail*(.86+.14*shade);
@@ -972,23 +1081,38 @@ function renderer(canvas,gl,scene){
           lit=mix(lit*detail*1.13,vec3(.68,.62,.53)*(.66+.34*shade),mortar*.74);
         }else lit*=detail*1.075;
       }
-      vec3 world=eye+ray;
       if(world.y<.38&&max(abs(world.x),abs(world.z))<248.){
-        float contact=textureLod(materials,vec3(world.xz/512.+.5,23.),1.).r;
+        float contact=textureLod(materials,vec3(world.xz/512.+.5,23.),.35).r;
         lit*=mix(contact,1.,smoothstep(.07,.38,world.y));
       }
       if(abs(texCoord.z-5.)<.5){
-        float wear=sin(world.x*.68+cos(world.z*.47))*cos(world.z*.86);
-        lit*=.95+.044*wear+.022*sin(world.x*.23+world.z*.11);
+        vec3 wear=texture(materials,vec3(world.xz/17.,27.)).rgb;
+        vec2 axes=abs(mod(world.xz+8.,16.)-8.);
+        float track=min(axes.x,axes.y);
+        float tire=(1.-smoothstep(.12,.47,abs(abs(track-2.)-.85)))*smoothstep(3.2,4.6,max(axes.x,axes.y));
+        lit*=.79+.24*wear.r+.08*wear.b-.062*tire;
       }
-      if(abs(texCoord.z-1.)<.5||abs(texCoord.z-2.)<.5){
-        lit*=.83+.17*smoothstep(.03,1.35,world.y);
+      if(abs(texCoord.z-3.)<.5){
+        vec2 tile=floor(texCoord.xy);
+        vec2 f=abs(fract(texCoord.xy)-.5);
+        float stain=texture(materials,vec3(world.xz*.196,27.)).r;
+        float slab=textureLod(materials,vec3((tile+.5)/256.,27.),0.).g;
+        float joint=smoothstep(.395,.5,max(f.x,f.y));
+        float fade=1.-smoothstep(9.,39.,distanceToEye);
+        lit*=vec3(.91,.938,.966)*(.88+.19*stain+fade*(.09*(slab-.5)-.053*joint));
+      }
+      if(abs(texCoord.z-1.)<.5||abs(texCoord.z-2.)<.5||abs(texCoord.z-26.)<.5){
+        lit*=.77+.23*smoothstep(.03,1.55,world.y);
+        lit*=.94+.1*texture(materials,vec3(vec2(world.x+world.z,world.y)/8.,27.)).r;
       }
       if(abs(texCoord.z-4.)<.5){
-        float meadow=sin(world.x*.24+sin(world.z*.18))*cos(world.z*.29);
-        lit*=vec3(.94,.98,.91)+.045*meadow+.019*sin(world.x*2.1);
+        vec3 field=texture(materials,vec3(world.xz/41.,27.)).rgb;
+        float clump=texture(materials,vec3(world.xz/6.7,27.)).b;
+        float dry=smoothstep(.29,.71,.57*field.r+.27*field.b+.16*clump);
+        vec3 lawn=mix(vec3(.79,.84,.86),vec3(1.025,.953,.88),dry);
+        lit*=lawn*(1.01+.134*clump);
       }
-      vec3 haze=mix(lit,vec3(.81,.87,.88),smoothstep(50.,660.,distanceToEye)*.74);
+      vec3 haze=mix(lit,vec3(.84,.875,.88),smoothstep(65.,710.,distanceToEye)*.62);
       pixel=vec4(mix(haze,vec3(.82,.89,.92),smoothstep(500.,880.,distanceToEye)),1.);
     }`);
   gl.linkProgram(program);
@@ -1033,7 +1157,7 @@ function renderer(canvas,gl,scene){
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow target unavailable');
   gl.bindTexture(gl.TEXTURE_2D,null);
   gl.uniform1i(pass,1);gl.viewport(0,0,2048,2048);gl.clear(gl.DEPTH_BUFFER_BIT);
-  draw(fixed,town.length,g=>g.mode!=='far'&&g.mode!=='water');
+  draw(fixed,town.length,g=>g.mode!=='far'&&g.mode!=='water'&&g.mode!=='sky');
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.uniform1i(pass,0);
@@ -1083,7 +1207,7 @@ function renderer(canvas,gl,scene){
       gl.clear(mask);
       draw(fixed,town.length,g=>{
         if(g.mode==='water')return false;
-        if(g.mode==='always')return true;
+        if(g.mode==='always'||g.mode==='sky')return true;
         const dx=g.x-x,dz=g.z-z;
         const depth=(dx*s-dz*c)*k-y*Math.sin(pitch);
         if(depth< -25)return false;

@@ -38,6 +38,34 @@
       if(random()<.32)box(x,-.04,z,.83,.14,.62,0x8e8b7a);
     }
   }
+  // Follow the actual bank profile, leaving the two bridge approaches clear.
+  // A separate seed keeps landscape refinements from reshuffling house colors.
+  function shoreline(){
+    const saved=seed;
+    seed=519;
+    for(let z=-179;z<195;z+=1.4+random()*3.2){
+      if(Math.abs(z)<10||Math.abs(z-144)<10)continue;
+      const side=random()<.5?-1:1;
+      const x=creek(z)+side*(5.13+random()*.48);
+      const height=.31+random()*.65;
+      for(let j=0;j<9;j++){
+        const a=j*2.4,r=.46*random(),u=x+Math.sin(a)*r,v=z+Math.cos(a)*r;
+        const y=height*(.58+random()*.56);
+        const tip=[u+.31*Math.sin(a),y,v+.3*Math.cos(a)];
+        tri([u-.05,-.12,v-.02],[u+.045,-.12,v+.032],tip,j%2?0x71843d:0x938f4f);
+        if(j%4===0)box(tip[0],y-.027,tip[2],.048,.145,.048,0x824c2d);
+      }
+      if(height<.61){
+        const u=x-side*.39;
+        for(let j=0;j<7;j++){
+          const pt=i=>[u+.47*Math.cos(i*Math.PI*2/7),-.083,z+.61*Math.sin(i*Math.PI*2/7)];
+          tri(pt(j+1),pt(j),[u+.07,.19,z-.14],0x998f7c);
+        }
+      }
+    }
+    seed=saved;
+  }
+  shoreline();
   function copse(x,z,r){
     spray(x,-.12,z,r,0,16,0xa8c493);
     spray(x,-.12,z,r,1.57,16,0xb2c890);
@@ -257,10 +285,68 @@
       for(let j=0;j<(x===139?11:13);j++)spray(x+2*j,-.04,161+i*1.45,.64,.13,16,0xc6bd60);
     }
   }
-  // Every arm joins its neighbour at the tile boundary. Separate the four
-  // corner slabs so neither concrete nor kerbs cut across the carriageway.
   const roadAt=(x,y)=>!!cell(x,y)?.road;
   const walk=(x,z,w,d)=>{record?.('walk',x,z,w,d);box(x,-.12,z,w,.26,d,stone,0,true);};
+  const crossingOffset=6.6;
+  const rampCenter=crossingOffset-4;
+  const rampDepth=1.6;
+  const rampHalfWidth=.7;
+  const curbHeight=.14;
+  const gutterHeight=.006;
+  function gutter(x,z,dx,dz,side,start,end,crossing=false){
+    const steps=Math.ceil((end-start)/2.25);
+    const center=Math.sign(start)*crossingOffset;
+    const limits=crossing?[start,center-1,center+1,end]:Array.from({length:steps+1},(_,i)=>start+i*(end-start)/steps);
+    for(let i=1;i<limits.length;i++){
+      const span=limits[i]-limits[i-1],offset=(limits[i]+limits[i-1])/2;
+      box(x+dx*offset+dz*side*3.74,gutterHeight,z+dz*offset+dx*side*3.74,
+        dx?span-.018:.52,0,dz?span-.018:.52,i%2?0xa7a398:0xb3aea0);
+    }
+  }
+  function streetWalk(x,z,a,b,width,depth,{edgeX,edgeZ,crossing=false}){
+    record?.('walk',x+a*width/2,z+b*depth/2,width,depth);
+    const rampX=crossing&&edgeX,rampZ=crossing&&edgeZ;
+    const curbWidth=.21;
+    const flareWidth=.28;
+    const cuts=(size,curb,ramp,along)=>[0,...Array.from(new Set([
+      ...(curb?[curbWidth]:[]),...(ramp?[rampDepth]:[]),
+      ...(along?[-rampHalfWidth-flareWidth,-rampHalfWidth,rampHalfWidth,rampHalfWidth+flareWidth].map(n=>rampCenter+n):[]),
+    ])).sort((i,j)=>i-j),size];
+    const us=cuts(width,edgeX,rampX,rampZ),vs=cuts(depth,edgeZ,rampZ,rampX);
+    const slope=(along,away)=>Math.max(0,1-away/rampDepth)*Math.max(0,Math.min(1,
+      1-(Math.abs(along-rampCenter)-rampHalfWidth)/flareWidth));
+    const point=(u,v,lift=0)=>[x+a*u,
+      curbHeight-(curbHeight-gutterHeight)*Math.max(rampX?slope(v,u):0,rampZ?slope(u,v):0)+lift,
+      z+b*v];
+    const surface=(p,q,r,s,color,material=0)=>{
+      if(a*b<0)[q,s]=[s,q];
+      tri(p,q,r,color,material);tri(r,s,p,color,material);
+    };
+    const face=(p,q)=>surface([p[0],-.12,p[2]],[q[0],-.12,q[2]],q,p,0xb5ada0);
+    for(let i=1;i<us.length;i++)for(let j=1;j<vs.length;j++){
+      const u=us[i],v=vs[j],u0=us[i-1],v0=vs[j-1];
+      const curb=(edgeX&&u<=curbWidth&&!(rampX&&slope((v+v0)/2,0)))||
+        (edgeZ&&v<=curbWidth&&!(rampZ&&slope((u+u0)/2,0)));
+      surface(point(u0,v0),point(u0,v),point(u,v),point(u,v0),curb?0xc7beb0:stone,3);
+      if(u0===0&&edgeX)face(point(u0,v0),point(u0,v));
+      if(v0===0&&edgeZ)face(point(u,v0),point(u0,v0));
+      if(u===width)face(point(u,v),point(u,v0));
+      if(v===depth)face(point(u0,v),point(u,v));
+    }
+    for(const alongX of [true,false]){
+      if(alongX?!rampZ:!rampX)continue;
+      const clear=rampHalfWidth*2;
+      record?.('curbRamp',x+a*(alongX?rampCenter:rampDepth/2),z+b*(alongX?rampDepth/2:rampCenter),
+        alongX?clear:rampDepth,alongX?rampDepth:clear);
+      const pad=(along,away,w,d,lift,color)=>{
+        const u=alongX?along:away,v=alongX?away:along;
+        const hu=(alongX?w:d)/2,hv=(alongX?d:w)/2;
+        surface(point(u-hu,v-hv,lift),point(u-hu,v+hv,lift),point(u+hu,v+hv,lift),point(u+hu,v-hv,lift),color);
+      };
+      pad(rampCenter,.32,1.24,.49,.003,0xc28f46);
+      for(let i=-3;i<=3;i++)for(let j=0;j<3;j++)pad(rampCenter+i*.16,.16+j*.16,.042,.042,.009,0xe2b471);
+    }
+  }
   // The eastern feeder follows the agricultural verge. Use the same
   // clearance from the asphalt as the sidewalk plus a planting strip.
   function feeder(){
@@ -330,15 +416,27 @@
       if(arms[i]){
         slab(x+a*6,z+b*6,a?4:8,b?4:8);
         if(junction){
-          for(let k=-3;k<=3;k++)box(x+a*6+k*b,.022,z+b*6+k*a,a?2:.52,0,b?2:.52,paint);
+          for(let k=-3;k<=3;k++)box(x+a*crossingOffset+k*b,.022,z+b*crossingOffset+k*a,a?1.4:.52,0,b?1.4:.52,paint);
         }else if(!b){
           for(const side of [-1,1])box(x+a*4,.018,z+side*.12,7.99,0,.082,0xf2bb4d);
         }else box(x,.015,z+b*4,.09,0,3.4,paint);
-      }else walk(x+a*5.18,z+b*5.18,a?2.36:8,b?2.36:8);
+      }else if(bridge){
+        walk(x+a*5.18,z+b*5.18,a?2.36:8,b?2.36:8);
+      }else{
+        streetWalk(x+(a?a*4:-4),z+(b?b*4:-4),a||1,b||1,a?2.36:8,b?2.36:8,{edgeX:!!a,edgeZ:!!b});
+        gutter(x,z,Math.abs(b),Math.abs(a),a||b,-4,4);
+      }
     });
     for(const a of [-1,1])for(const b of [-1,1]){
       const horizontal=arms[a>0?1:3],vertical=arms[b>0?0:2];
-      if(horizontal||vertical)walk(x+a*(horizontal?6:5.18),z+b*(vertical?6:5.18),horizontal?4:2.36,vertical?4:2.36);
+      if(!horizontal&&!vertical)continue;
+      const w=horizontal?4:2.36,d=vertical?4:2.36;
+      if(bridge)walk(x+a*(horizontal?6:5.18),z+b*(vertical?6:5.18),w,d);
+      else{
+        streetWalk(x+a*4,z+b*4,a,b,w,d,{edgeX:vertical,edgeZ:horizontal,crossing:junction});
+        if(horizontal)gutter(x,z,1,0,b,a>0?4:-8,a>0?8:-4,junction);
+        if(vertical)gutter(x,z,0,1,a,b>0?4:-8,b>0?8:-4,junction);
+      }
     }
     if(bridge){
       // Continuous pavement. Only the parapet changes at the abutments.
