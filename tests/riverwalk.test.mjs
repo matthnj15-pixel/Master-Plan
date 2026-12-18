@@ -81,7 +81,7 @@ test('MP-089 Stable keeps the Riverwalk launcher unavailable',async t=>{
   assert.equal(await page.locator('#visitRiver').isVisible(),false);
 });
 
-test('MP-090 MP-092 MP-093 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
+test('MP-090 MP-092 MP-093 MP-094 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
   const {readFileSync}=await import('node:fs');
   const {runInNewContext}=await import('node:vm');
   const read=name=>readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8');
@@ -106,6 +106,8 @@ test('MP-090 MP-092 MP-093 Millbrooke matches the starting map and keeps buildin
   assert.equal(town.length%36,0);
   for(let i=0;i<town.length;i+=12){
     const edge=Math.max(Math.abs(town[i]),Math.abs(town[i+2]));
+    if(town[i+11]===16&&town[i]>-88&&town[i]<-56&&town[i+2]>0&&town[i+2]<40)
+      assert.ok(town[i+1]<12,"Mill planting must stay below the stack");
     if(edge>250&&town[i+1]>(edge-199)*Math.tan(.68))assert.fail('Ridge can block perimeter camera at '+i);
     if(!(Math.abs(town[i])<=810&&Math.abs(town[i+2])<=810&&town[i+1]>=-3&&town[i+1]<160))
       assert.fail('Vertex outside the valley at '+i);
@@ -119,6 +121,25 @@ test('MP-090 MP-092 MP-093 Millbrooke matches the starting map and keeps buildin
     assert.ok(of(c.t==='bridge'?'bridge':'road').some(l=>l.x===(c.x-11)*16&&l.z===(c.y-11)*16));
   }
   assert.equal(of('porch').length,53);
+  const types=['tudor','colonial','stoneCottage'];
+  for(const kind of types)assert.ok(of(kind).length>=10);
+  for(const home of of('house'))
+    assert.equal(types.flatMap(of).filter(h=>h.x===home.x&&h.z===home.z).length,1);
+  assert.ok(town.some((v,i)=>i%12===11&&v===26)); // Fieldstone is part of the offline mesh.
+  assert.equal(of('schoolBell').length,1);
+  assert.equal(of('schoolLink').length,1);
+  assert.equal(of('schoolEntry').length,2);
+  for(const h of of('school'))assert.ok(of('schoolEntry').some(p=>p.x===h.x&&p.z===h.z+6.6));
+  assert.equal(of('schoolyard').length,1);
+  for(const lot of map.grid.filter(c=>c.site==='school_lot'))
+    assert.ok(!overlaps(of('schoolyard')[0],{x:(lot.x-11)*16,z:(lot.y-11)*16,w:16,d:16}));
+  assert.equal(of('millParcel').length,4);
+  assert.equal(of('stack').length,1);
+  assert.equal(of('millWall').length,10);
+  for(const part of ['stack','millWall','millPier','millBase'].flatMap(of)){
+    assert.ok(Math.abs(part.x+72)+part.w/2<=16&&Math.abs(part.z-24)+part.d/2<=16);
+    assert.ok(!overlaps(part,{x:-78,z:21,w:2.4,d:25}),'Keep the mill rail approach clear');
+  }
   assert.ok(of('auto').length>=20);
   assert.equal(of('tower').length,0);
   assert.ok(of('tree').length>100);
@@ -178,7 +199,7 @@ test('MP-090 MP-092 MP-093 Millbrooke matches the starting map and keeps buildin
     assert.ok(p.z-p.d/2>158&&p.z+p.d/2<179&&p.x-p.w/2>136&&p.x+p.w/2<199);
     assert.ok(Math.abs(p.x-166)>p.w/2+2);
   }
-  const solids=['house','porch','shop','tree','college','school','vacant','civic','barn','silo','stack','auto','pole','hydrant','bench','lamp','sign','fountain'].flatMap(of);
+  const solids=['house','porch','shop','tree','college','school','vacant','civic','barn','silo','stack','auto','pole','hydrant','bench','lamp','sign','fountain','millWall','millPier','millBase','schoolLink','flagpole','schoolyard'].flatMap(of);
   for(const [i,a] of solids.entries()){
     for(let z=a.z-a.d/2;z<=a.z+a.d/2;z+=.1)assert.ok(Math.abs(a.x-creek(z))>=5+a.w/2,JSON.stringify(a));
     for(const b of reserved)assert.ok(!overlaps(a,b),JSON.stringify([a,b]));

@@ -390,26 +390,180 @@
   }
   // An undeveloped industrial parcel with evidence of former use. The
   // concrete and bricked-in footings confer no park or commerce benefits.
+  // One vacant works across four planning lots. Retain the shell, crane
+  // beams and trolley rails without deciding the site's next use.
   function millLot(x,z){
-    box(x,.018,z,15.9,0,15.9,0x999687,0,true);
-    for(const k of [-1,1]){
-      box(x+k*6,.02,z,.42,.43,10.5,0x96533e,1);
-      for(let j=-2;j<=2;j++)box(x+k*6,.45,z+j*2.3,.55,.3,.55,stone);
-      for(let j=0;j<4;j++)spray(x+k*5.6,.02,z+j*1.6,.61,j,16);
+    record?.('millParcel',x,z,16,16);
+    if(x!==-80||z!==16)return;
+    const brick=0x99503e,rust=0x774938,iron=0x443c35;
+    box(-72,-.12,24,31.8,.112,31.7,0x999485,0,true);
+    box(-81,-.12,7.2,4.6,.255,1.68,0xb2a28a,0,true);
+    // The inset apron falls from sidewalk level to the yard.
+    quad([-83.3,.135,8.04],[-83.3,0,11],[-78.7,0,11],[-78.7,.135,8.04],0x978c78);
+    function bay(cx,cz,side,broken){
+      const p=(u,y,v)=>side?[cx+v,y,cz+u]:[cx+u,y,cz+v];
+      const block=(u,y,v,w,h,d,c,m)=>{
+        const [a,,b]=p(u,y,v);
+        box(a,y,b,side?d:w,h,side?w:d,c,m);
+      };
+      solid('millWall',cx,cz,side ? .94 : 4,side?4:.94);
+      block(0,-.05,0,4,1.01,.79,0xbab09e,26);
+      block(0,.96,0,4,.19,.89,0xb7a48d);
+      for(const s of [-1,1]){
+        block(s*1.7,1.15,0,.6,4.45,.64,brick,1);
+        block(s*1.84,1.15,0,.32,4.65,.91,0x8d4431,1);
+        block(s*1.84,5.8,0,.32,.19,.96,0xb59b7f);
+      }
+      // Actual openings, with individual radial bricks and a deep reveal.
+      const arc=(i,r,v)=>p(Math.cos(i*Math.PI/14)*r,4.1+Math.sin(i*Math.PI/14)*r,v);
+      for(let i=0;i<14;i++){
+        for(const s of [-1,1]){
+          const a=arc(i,1.4,.38*s),b=arc(i+1,1.4,.38*s);
+          const c=arc(i+1,1.69,.38*s),d=arc(i,1.69,.38*s);
+          quad(a,b,c,d,i%3?0xb76547:0x954832);
+          const e=arc(i,1.69,.32*s),f=arc(i+1,1.69,.32*s);
+          quad(e,f,c,d,rust);
+          quad(e,f,[f[0],5.82,f[2]],[e[0],5.82,e[2]],brick);
+        }
+        quad(arc(i,1.4,-.38),arc(i,1.4,.38),arc(i+1,1.4,.38),arc(i+1,1.4,-.38),rust);
+      }
+      block(0,5.82,0,4,.19,.78,0x8c412f,1);
+      if(!broken){
+        block(0,6.01,0,4,.53,.63,brick,1);
+        block(0,6.54,0,4,.17,.85,0xb8997b);
+      }else for(let i=0;i<7;i++)block(-1.76+i*.45,6.01,0,.445,.12*(1+i%3),.61,brick,1);
+      // Surviving iron sash, with some panes and bars lost.
+      for(let j=-2;j<=2;j++){
+        const u=j*.46;
+        if(broken&&j>=0)continue;
+        block(u,1.15,0,.05,2.95+Math.sqrt(1.96-u*u),.075,iron);
+      }
+      for(let j=0;j<6;j++){
+        const w=j===5?2.51:2.8;
+        block(broken?-.8:0,1.71+j*.58,0,broken?1:w,.052,.08,iron);
+      }
     }
+    for(let i=0;i<6;i++)bay(-82+i*4,35,false,i===1||i===4);
+    for(let i=0;i<4;i++)bay(-60.48,17.5+i*4,true,i===0);
+    for(const x of [-82,-62]){
+      solid('millPier',x,25,1.18,1.18);
+      box(x,-.06,25,1.18,1.15,1.18,0xb8a48d,26);
+      box(x,1.09,25,.89,5.03,.89,brick,1);
+      box(x,6.12,25,1.12,.24,1.12,stone);
+      for(const y of [6.36,6.81])box(x,y,29.76,.36,.065,10.48,rust);
+      box(x,6.425,29.76,.08,.385,10.48,iron);
+    }
+    // Riveted lattice truss over the former spinning floor.
+    for(const y of [6.89,8.19])box(-72,y,25,20.48,.14,.28,iron);
+    for(let i=0;i<16;i++){
+      const x=-82+i*1.25,y=i%2?8.2:7;
+      const v=i%2?7:8.2;
+      for(const z of [24.91,25.09])
+        quad([x,y,z],[x+.14,y,z],[x+1.39,v,z],[x+1.25,v,z],rust);
+      if(!(i%2))box(x,7,25,.11,1.19,.12,iron);
+    }
+    // A tapered round boiler stack with iron ties and a hollow rim.
+    const sx=-71,sz=18;
+    solid('stack',sx,sz,3.6,3.6);
+    box(sx,-.06,sz,3.6,1.5,3.6,0xb5a997,26);
+    box(sx,1.44,sz,3.75,.23,3.75,0xa79580);
+    function drum(y,h,r,R,c,m=0){
+      const p=(i,t,a)=>[sx+a*Math.cos(i*Math.PI/12),t,sz+a*Math.sin(i*Math.PI/12)];
+      for(let i=0;i<24;i++){
+        const a=p(i,y,r),b=p(i+1,y,r),d=p(i,y+h,R),e=p(i+1,y+h,R);
+        const uv=(j,t)=>[j/4,t/1.32];
+        tri(a,b,e,c,m,[uv(i,y),uv(i+1,y),uv(i+1,y+h)]);
+        tri(e,d,a,c,m,[uv(i+1,y+h),uv(i,y+h),uv(i,y)]);
+      }
+    }
+    drum(1.67,15,1.56,.93,brick,1);
+    for(let j=0;j<6;j++){
+      const r=1.56-.042*(.63+j*2.5)+.035;
+      drum(2.3+j*2.5,.106,r,r,iron);
+    }
+    drum(16.5,.47,.94,1.12,0x733f33,1);
+    drum(16.97,.37,1.12,1.12,0x653d32,1);
+    drum(17.34,0,1.12,.81,0x6c5345);
+    drum(17.34,-1,.81,.81,iron);
+    drum(16.34,0,.81,0,0x251f1b);
+    for(let j=0;j<24;j++){
+      const z=12+j*.88;
+      if(j!==5&&j!==17)box(-78,.001,z,2.21,.046,.19,0x665242);
+      if(j%7<3)copse(-76.25+.4*Math.cos(j*3.7),z,.14+j%5*.086);
+    }
+    for(const a of [-1,1])box(-78+a*.69,.047,22.3,.093,.074,21.36,rust);
+    for(const [x,z,w,d] of [[-67,12,13,.68],[-84,17,.66,9],[-66,28,.69,9],[-70,31,7,.7]]){
+      solid('millBase',x,z,w,d);
+      box(x,-.02,z,w,.61,d,0xac9f88,26);
+      box(x,.59,z,w,.22,d,brick,1);
+    }
+    for(let i=0;i<40;i++){
+      const x=-84+i*.62;
+      const z=33.7-Math.sin(i*3.6)*.44;
+      copse(x,z,.41+.31*Math.cos(i*2.6));
+      if(i%3)box(x,0,z-.77,.34,.1+i%4*.04,.23,i%2?brick:0x968a78);
+    }
+    const oldSeed=seed;
+    for(const [x,z,r] of [[-86,32,3.2],[-58,37,2.4],[-58,12,2.1]])tree(x,z,r);
+    seed=oldSeed;
   }
-  // Truncated chimney on the former works, with broken courses and iron bands.
-  solid('stack',-74,20,2.58,2.58);
-  for(let j=0;j<9;j++){
-    const w=2.5-j*.13;
-    box(-74,1.16*j,20,w,1.16,w,0x984b36,1);
-    if(j%3===1)box(-74,1.16*j+.4,20,w+.05,.095,w+.05,metal);
+  // The west walk follows the back property line to the public sidewalk.
+  function schoolGrounds(){
+    solid('schoolLink',8,48.35,3.4,2.58);
+    const start=-25.64,end=17.2;
+    box((start+end)/2,-.12,55.75,end-start,.2,1.54,stone,0,true);
+    for(const x of [0,16]){
+      box(x,-.12,54.6,2.4,.2,.76,stone,0,true);
+      record?.('schoolEntry',x,54.6,2.4,.76);
+    }
+    // West apron rises six centimetres at the street.
+    quad([start,.141,54.98],[start,.141,56.52],[-24,.081,56.52],[-24,.081,54.98],stone);
+    for(const x of [-5.6,-3.4,3.4,5.6,11.7,20.3]){
+      for(let i=0;i<7;i++)spray(x-.75+i*.25,-.09,53.53+.14*Math.sin(i*2),.48,i,17);
+    }
+    const oldSeed=seed;
+    for(const [x,z,r] of [[-9,42,3.4],[8,40,2.65],[22.7,53.7,2.3],[-4,28,2.8],[21,28,3.5]])tree(x,z,r);
+    seed=oldSeed;
+    box(8,-.12,53.3,1.1,.39,1.1,stone);
+    box(8,.27,53.3,.09,7,.09,0xb6b9b7);
+    box(8,7.27,53.3,.16,.16,.16,0xc89853);
+    for(let i=0;i<13;i++){
+      const pt=(u,j)=>[8+u,7.06-.085*j-.13*u+.06*Math.sin(5*u),53.3+.16*Math.sin(u*5)];
+      for(let k=0;k<12;k++){
+        const a=k*.17,b=a+.17;
+        quad(pt(a,i),pt(a,i+1),pt(b,i+1),pt(b,i),i<7&&k<5?0x253e60:i%2?paint:0xb44136);
+      }
+    }
+    solid('flagpole',8,53.3,1.1,1.1);
+    // A small recess yard behind the school, away from the reserved lot.
+    box(-7.48,-.12,44.49,1.44,.18,20.98,stone,0,true);
+    box(-4.38,-.12,34.72,4.76,.18,1.44,stone,0,true);
+    box(6,-.12,34,16,.15,10,0x706e69);
+    record?.('schoolyard',6,34,16,10);
+    for(let i=0;i<4;i++){
+      const x=4+i%2*4,z=32+Math.floor(i/2)*4;
+      box(x,.033,z,3.87,0,3.87,[0x86594a,0x497476,0x58776a,0x967246][i]);
+    }
+    for(const x of [2,6,10]){
+      box(x,.035,34,.08,0,8.1,paint);
+      box(6,.036,x+28,8.1,0,.08,paint);
+    }
+    for(let i=0;i<7;i++){
+      for(const a of i%2?[-.31,.31]:[0]){
+        const x=12+a,z=32+i*.62;
+        box(x,.04,z,.6,0,.6,paint);
+        box(x,.043,z,.53,0,.53,i%3?0x6c8885:0xc68b61);
+      }
+    }
+    // Low pickets between yard and service alley, with a gated opening.
+    for(let i=0;i<=80;i++){
+      const x=-5+i*.31;
+      if(x>6&&x<8)continue;
+      box(x,-.12,26.5,.115,1.17+(i%8?0:.18),.11,paint);
+    }
+    for(const y of [.18,.83])for(const [x,w] of [[.5,11],[13.9,11.8]])box(x,y,26.57,w,.095,.07,0xc4bea5);
   }
-  box(-74,10.44,20,1.63,.27,1.63,0x84533b,1);
-  box(-74,10.72,20,1.17,0,1.17,0x352e29);
-  // Service walk tying the school wings to the west sidewalk.
-  box(-4.85,-.06,55.75,41.58,.14,1.54,stone,0,true);
-  for(const x of [0,16])box(x,-.06,54.6,2.4,.14,.76,stone,0,true);
+  schoolGrounds();
   function lamp(x,z){
     box(x,.14,z,.14,3.44,.14,metal);
     box(x,.14,z,.33,.49,.33,metal);

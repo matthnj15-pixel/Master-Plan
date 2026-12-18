@@ -19,7 +19,7 @@ function surfaces(gl,footprints){
   const type=gl.TEXTURE_2D_ARRAY;
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(type,gl.createTexture());
-  gl.texStorage3D(type,9,gl.RGBA8,size,size,26);
+  gl.texStorage3D(type,9,gl.RGBA8,size,size,27);
   function rect(x,y,w,h,color){
     ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
   }
@@ -166,6 +166,29 @@ function surfaces(gl,footprints){
   ctx.font='bold 26px Georgia, serif';ctx.fillText('PENNS VALLEY',128,22,225);
   ctx.font='16px Georgia, serif';ctx.fillText('C O L L E G E',128,46);
   layer(25);
+  // Split fieldstone with staggered joints. Repeat boundary stones using
+  // the same profile and tint on both sides of the texture.
+  rect(0,0,256,256,'#88837a');
+  let top=0;
+  for(const height of [24,36,29,23,31,26,34,24,29]){
+    const count=4+Math.floor(rand()*3),width=256/count,shift=rand()*width;
+    let x=shift;
+    for(let i=0;i<count;i++){
+      const next=shift+(i+1)*width+(i===count-1?0:(rand()-.5)*width*.45);
+      const k=155+rand()*82,cut=2+rand()*5;
+      const outline=[[1,cut],[cut,1],[next-x-4,1],[next-x-1,5],[next-x-1,height-4],[next-x-cut,height-1],[4,height-1],[1,height-cut]];
+      for(const offset of [0,-256]){
+        ctx.beginPath();
+        for(const [u,v] of outline)ctx.lineTo(x+u+offset,top+v);
+        ctx.closePath();ctx.fillStyle='rgb('+k+','+(k-3)+','+(k-9)+')';ctx.fill();
+        ctx.strokeStyle='#aaa59b';ctx.lineWidth=1;ctx.stroke();
+      }
+      x=next;
+    }
+    top+=height;
+  }
+  for(let i=0;i<6000;i++)rect(rand()*256,rand()*256,2,1,rand()<.5?'#ffffff22':'#392e2522');
+  layer(26);
   gl.generateMipmap(type);
   gl.texParameteri(type,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.activeTexture(gl.TEXTURE0);
@@ -276,23 +299,49 @@ function district(record){
       for(let j=-1;j<=1;j++)box(x-3.1+j*.64,y+.3,z+3.96,.054,.052,1.58,pipe);
     }
   }
+  const homeStyle=id=>['colonial','tudor','stoneCottage','tudor','colonial','stoneCottage','tudor','colonial'][id%8];
+  function homeBay(style,id){
+    return style==='tudor'||(style==='stoneCottage'&&id%3===0)?(id%2?-.34:.34):0;
+  }
+  function frontGable(cx,base,face,width,rise,back,wall,material,roofColor,fascia){
+    const peak=base+rise,front=face+.18;
+    tri([cx-width,base,face],[cx+width,base,face],[cx,peak,face],wall,material);
+    for(const side of [-1,1]){
+      const edge=cx+side*(width+.14);
+      const a=[edge,base,front],b=[edge,base,back],c=[cx,peak,back],d=[cx,peak,front];
+      const lowerPeak=[cx,peak-.16,front],lowerEdge=[edge,base-.16,front];
+      if(side<0){
+        tri(c,b,a,roofColor,20);tri(a,d,c,roofColor,20);
+        quad(lowerEdge,lowerPeak,d,a,fascia);
+      }else{
+        tri(a,b,c,roofColor,20);tri(c,d,a,roofColor,20);
+        quad(a,d,lowerPeak,lowerEdge,fascia);
+      }
+    }
+  }
   let facadeStart;
   function building(x,z,side,house,id,corner){
     const w=house?7.6:15.48,d=house?8:10.56;
     record?.(house?'house':'shop',x,z,w,d);
+    const style=house?homeStyle(id):null;
+    if(house)record?.(style,x,z,w,d);
     footprints.push({x,z,halfWidth:w/2+.27,halfDepth:d/2+.31});
     if(house)footprints.push({x,z:z+4.85,halfWidth:2.53,halfDepth:1.12});
-    const cape=house&&id%5===1,hip=house&&id%5===3;
-    const wallMat=house&&id%7!==4?2:1;
-    const stories=house?(cape?1:2):pick([2,2,3,4]),h=stories*3.2;
+    const cottage=style==='stoneCottage',tudor=style==='tudor',colonial=style==='colonial';
+    const hip=colonial&&id%3===0,sideGable=house&&!hip;
+    const wallMat=cottage||tudor&&id%3!==0?26:1;
+    const stories=house?(cottage?1:2):pick([2,2,3,4]),h=stories*3.2;
     const bay=id%4;
     const eaves=[0x374755,0x49463d,0x633d32,0x394849][bay%4];
-    const brick=pick(wallMat===2?[0xe9d7ba,0xabc4be,0xc8b784,0xa9b8c9]:[0xa3553f,0xcc8661,0x994d3b,0xc59a73,0xdfc796,0x9c6348]);
-    const trim=pick([0x185752,0x9e4132,0x32455a,0x9c652c]);
+    const masonry=pick([0xa3553f,0xcc8661,0x994d3b,0xc59a73,0xdfc796,0x9c6348]);
+    const accent=pick([0x185752,0x9e4132,0x32455a,0x9c652c]);
+    const brick=wallMat===26?0xc2b6a4:colonial?[0xa05747,0xa8634d,0x91513e][id%3]:masonry;
+    const trim=colonial?[0x304a3e,0x293d4b,0x443e38][id%3]:tudor?0x524033:accent;
+    const bayX=x+w*homeBay(style,id);
     box(x,-.05,z,w,h+.05,d,brick,wallMat);
-    box(x,h,z,w+.34,.3,d+.34,stone);
+    box(x,h,z,w+.34,.3,d+.34,tudor?trim:stone);
     box(x,-.12,z,w+.09,.49,d+.09,house?0x95897c:0x74665d);
-    for(const a of [-1,1])for(const b of [-1,1]){
+    if(!house||colonial)for(const a of [-1,1])for(const b of [-1,1]){
       box(x+a*w/2,.37,z+b*d/2,.2,h-.37,.2,house?paint:0xac9076);
     }
     if(house){
@@ -317,75 +366,95 @@ function district(record){
       ramp(landing-1.86,-.095,landing,.14);
       if(corner)box(x,-.12,curb-.83,1.66,.26,1.66,stone,0,true);
       box(x,-.12,porchFront+.17,1.84,.19,.34,0xb0a28b);
-      box(x,-.12,z+4.85,4.7,.36,1.68,0xab8764);
-      box(x,2.78,z+4.85,4.9,.17,1.8,paint);
-      const porchY=z+5.78;
-      quad([x-2.51,2.95,porchY],[x+2.51,2.95,porchY],[x+2.51,3.46,z+4],[x-2.51,3.46,z+4],trim);
-      for(const post of [-1,1]){
-        const px=x+post*2.51;
-        tri([px,2.95,porchY],[px,2.95,z+4],[px,3.46,z+4],trim);
-      }
-      for(const s of [-1,1]){
-        box(x+s*2.12,.24,z+5.54,.21,2.54,.21,paint);
-        box(x+s*1.54,.98,z+5.54,1.14,.11,.13,paint);
-        box(x+s*1.54,.37,z+5.54,1.14,.08,.11,paint);
-        for(let j=0;j<6;j++)box(x+s*(1.02+j*.18),.4,z+5.54,.055,.55,.06,paint);
-        box(x+s*2.12,.22,z+5.54,.32,.35,.32,stone);
-        box(x+s*2.12,2.57,z+5.54,.35,.21,.35,paint);
-        box(x+s*3,-.05,z+5,1.5,.95,1,0x50723f);
-      }
-      // Front gable, hipped foursquare, and side-gabled Cape. The roof and
-      // foundation survive every detail transition, including the map view.
-      const eave=h+.3,rise=cape?3.27:hip?2.06:2.35+id%3*.24;
+      box(x,-.12,z+4.85,colonial?3.22:2.66,.36,1.68,tudor?brick:0xb0a28b);
+      const eave=h+.3,rise=hip?2.12:tudor?3.62:cottage?3.35:2.25+id%3*.18;
       const peak=eave+rise;
       const roof=(a,b,c)=>{
-        const uv=p=>[(cape?p[0]:p[2])/2.4,p[1]/2.6];
+        const uv=p=>[(sideGable?p[0]:p[2])/2.4,p[1]/2.6];
         tri(a,b,c,eaves,20,[uv(a),uv(b),uv(c)]);
       };
       for(const s of [-1,1]){
         const end=z+s*4.36;
-        const a=[x+s*4.27,eave,z-4.36*s],b=[x+s*4.27,eave,end];
-        const v=hip?1.3:4.36;
-        const c=[x,peak,z+s*v],d=[x,peak,z-s*v];
-        if(cape){
-          const l=[x-4.27*s,eave,end],r=[x+4.27*s,eave,end];
-          const m=[x+4.27*s,peak,z],n=[x-4.27*s,peak,z];
-          roof(l,r,m);roof(m,n,l);
-          tri([x+s*3.8,eave,z-4.36*s],[x+s*3.8,peak,z],[x+s*3.8,eave,z+4.36*s],brick,wallMat);
-          box(x,eave-.11,end,8.62,.16,.13,paint);
-          // Projecting dormers, cheeks, flashing, and double sash windows.
-          const u=x+s*1.96;
-          box(u,eave+.24,z+2.57,1.66,1.98,1.95,paint,2);
-          box(u,eave+.75,z+3.57,1.14,1.29,.08,glass);
-          box(u,eave+1.37,z+3.62,1.16,.08,.07,paint);
-          box(u,eave+.77,z+3.62,.065,1.21,.07,paint);
-          box(u,eave+2.22,z+2.55,1.92,.18,2.32,metal);
+        if(sideGable){
+          const left=[x-4.27,eave,end],right=[x+4.27,eave,end];
+          const a=[x-4.27,peak,z],b=[x+4.27,peak,z];
+          if(s>0){roof(left,right,b);roof(b,a,left);}
+          else {roof(right,left,a);roof(a,b,right);}
+          const cheek=x+s*3.8;
+          tri([cheek,eave,z-s*4],[cheek,peak,z],[cheek,eave,z+s*4],brick,wallMat);
+          box(x,eave-.11,end,8.64,.17,.14,tudor?trim:paint);
         }else{
+          const a=[x+s*4.27,eave,z-s*4.36],b=[x+s*4.27,eave,end];
+          const c=[x,peak,z+s*1.3],d=[x,peak,z-s*1.3];
           roof(a,d,c);roof(c,b,a);
-          if(hip){
-            const left=[x-4.27*s,eave,end];
-            tri(left,b,c,eaves,20,[[0,0],[3.5,0],[1.75,1.3]]);
-            box(x,eave-.11,end,8.62,.16,.13,paint);
-          }else{
-            const face=z+s*4;
-            tri([x-s*4.27,eave,face],[x+s*4.27,eave,face],[x,peak,face],brick,wallMat);
-            box(x,eave+.71,face+s*.04,.85,.76,.09,paint);
-            for(let j=0;j<5;j++)box(x,eave+.81+j*.13,face+s*.1,.65,.065,.06,trim);
-            for(const sign of [-1,1]){
-              const p=[x+sign*4.27,eave,end];
-              quad([p[0],eave-.16,end],p,c,[x,peak-.16,end],stone);
-            }
-          }
+          roof([x-s*4.27,eave,end],b,c);
+          box(x,eave-.11,end,8.62,.16,.13,paint);
           box(x+s*4.24,eave-.16,z,.13,.16,8.73,stone);
-          box(x+s*4.31,eave-.11,z,.11,.12,8.76,metal);
         }
-        box(x+s*3.73,0,z+4.13,.09,h+.17,.1,metal);
+        box(x+s*3.73,0,z+4.17,.09,h+.17,.1,metal);
       }
-      if(!cape)box(x,peak-.04,z,.19,.1,hip?2.65:8.8,eaves);
-      const chimneyZ=z-(cape?1.91:0),chimneyH=cape?3.3:2.8;
-      box(x+2,h,chimneyZ,1,chimneyH,1,0x9d543e,1);
-      box(x+2,h+chimneyH,chimneyZ,1.18,.17,1.18,stone);
-      box(x+2,h+chimneyH+.17,chimneyZ,.6,.26,.56,0x864530);
+      if(sideGable)box(x,peak-.04,z,8.61,.1,.16,eaves);
+      else box(x,peak-.04,z,.19,.1,2.65,eaves);
+
+      if(colonial){
+        // A centered classical portico and sash windows anchor the brick elevation.
+        const lip=z+5.78;
+        box(x,2.85,z+4.9,3.24,.23,1.88,paint);
+        frontGable(x,3.08,lip,1.6,.69,z+3.9,paint,0,eaves,paint);
+        for(const s of [-1,1]){
+          const px=x+s*1.27;
+          box(px,.24,z+5.56,.39,.18,.38,stone);
+          box(px,.42,z+5.56,.26,2.28,.28,paint);
+          box(px,2.69,z+5.56,.38,.17,.4,paint);
+          box(x+s*.59,2.98,lip,.15,.10,.09,stone);
+        }
+        box(x,3.15,lip+.03,.35,.31,.09,stone);
+      }else if(tudor){
+        // The projecting cross gable meets the main ridge, with exposed timber framing.
+        const front=z+4.69,timber=0x513d32;
+        const gableX=x+(bayX-x)*.78,half=1.78;
+        const plaster=id%3?0xe3cfae:0xd4c5a9;
+        box(gableX,3.06,z+4.21,2*half,h-3.06,.92,plaster);
+        box(gableX,h,z+4.21,2*half,.3,.92,timber);
+        frontGable(gableX,eave,front,half,rise*.72,z+.3,plaster,0,eaves,timber);
+        box(gableX,eave,front+.026,.17,rise*.7,.09,timber);
+        for(const s of [-1,1]){
+          const u=gableX+s*.75;
+          box(u,eave,front+.026,.14,rise*.39,.09,timber);
+          quad([gableX,eave+.12,front+.083],[gableX,eave+.28,front+.083],
+            [u,eave+rise*.39,front+.083],[u,eave+rise*.39-.16,front+.083],timber);
+        }
+        frontGable(x,2.74,z+5.66,1.39,.82,z+3.95,plaster,0,eaves,timber);
+        for(const s of [-1,1])box(x+s*1.18,.24,z+5.46,.28,2.5,.29,timber);
+      }else{
+        // Smaller gabled stone cottages carry paired or centered dormers.
+        const dormers=id%3===0?[0]:[-1.94,1.94];
+        for(const u of dormers){
+          const front=z+2.65;
+          box(x+u,eave+.62,z+1.87,1.55,1.48,1.55,paint,2);
+          box(x+u,eave+.92,front+.02,.98,.98,.08,glass);
+          box(x+u,eave+1.37,front+.08,1.02,.07,.05,paint);
+          box(x+u,eave+.91,front+.08,.062,.99,.05,paint);
+          frontGable(x+u,eave+2.1,front,.82,.63,z+.29,paint,2,eaves,paint);
+        }
+        frontGable(x,2.69,z+5.43,1.38,1.02,z+3.78,brick,wallMat,eaves,trim);
+        for(const s of [-1,1])box(x+s*1.2,.24,z+5.2,.23,2.45,.26,stone);
+      }
+      if(bayX!==x){
+        box(bayX,.29,z+4.29,1.78,2.52,.61,brick,wallMat);
+        box(bayX,.38,z+4.56,1.9,.14,.21,stone);
+        const lip=z+4.74;
+        quad([bayX-.98,2.81,lip],[bayX+.98,2.81,lip],
+          [bayX+.89,3.21,z+3.96],[bayX-.89,3.21,z+3.96],eaves);
+      }
+      const chimneyX=x+(id%2?2.52:-2.52),chimneyZ=z+(tudor?-.86:.28);
+      const chimneyH=cottage?3.72:tudor?4.08:2.81;
+      const chimneyWidth=tudor?1.28:.91;
+      box(chimneyX,h,chimneyZ,chimneyWidth,chimneyH,.98,brick,wallMat);
+      box(chimneyX,h+chimneyH,chimneyZ,chimneyWidth+.22,.16,1.16,stone);
+      for(const u of tudor?[-.3,.3]:[0]){
+        box(chimneyX+u,h+chimneyH+.16,chimneyZ,.4,.32,.43,0x864b39);
+      }
       tree(x-5.15,z+2.2,1.31+(id%5)*.23);
       // Side yards leave a continuous path from the front door to the walk.
       if(id%3!==1){
@@ -415,7 +484,12 @@ function district(record){
       for(const side of [-1,1]){
         const bed=x+side*2.5;
         box(bed,-.05,z+5.96,2.68,.14,.7,0x654736);
-        for(let j=-3;j<=3;j++)spray(bed+j*.36,.03,z+5.96,.37,j*.43,(bay+j)%3?16:17);
+        if(colonial){
+          box(bed,.04,z+5.93,2.32,.43,.48,0x3c5837);
+          for(let j=-2;j<=2;j++)spray(bed+j*.43,.15,z+5.93,.34,j*.39,16,0xb7c792);
+        }else{
+          for(let j=-3;j<=3;j++)spray(bed+j*.36,.03,z+5.96,.33+(j%2)*.05,j*.43,(bay+j)%3?16:17);
+        }
         box(bed,.03,z+6.33,2.72,.09,.09,0x93816b);
       }
       const postX=x-1.47;
@@ -434,6 +508,7 @@ function district(record){
       for(let k=-3;k<=3;k++)box(x+2*k,h+.386,z,.046,.012,9.84,0x47535c);
       box(x,3.12,z,w+.18,.22,d+.18,stone);
     }
+    const facadeSeed=seed;
     if(house)facadeStart=data.length;
     for(const s of [-1,1]){
       const face=z+s*d/2;
@@ -457,15 +532,21 @@ function district(record){
         const bays=house?(j===0?[-.34,.34]:[-.34,0,.34]):[-.36,-.12,.12,.36];
         for(const u of bays){
           const wx=x+w*u,wy=j*3.2+.82;
-          box(wx,wy,face,1.28,1.83,.18,stone);
-          box(wx,wy+.12,face+s*.1,1.04,1.55,.08,random()<.16?0xf3c583:glass);
-          box(wx,wy+.94,face+s*.16,1.1,.07,.05,stone);
-          box(wx,wy,face+s*.16,.055,1.68,.05,stone);
+          const projected=s===side&&wx!==x&&wx===bayX;
+          const front=face+(projected?(j===0?.62:.73):0),frame=tudor?trim:stone;
+          box(wx,wy,front,1.28,1.83,.18,frame);
+          box(wx,wy+.12,front+s*.1,1.04,1.55,.08,random()<.16?0xf3c583:glass);
+          box(wx,wy+.94,front+s*.16,1.1,.07,.05,frame);
+          box(wx,wy,front+s*.16,.055,1.68,.05,frame);
           if(house&&s===side){
-            for(const sign of [-1,1])box(wx+sign*.77,wy,face+s*.12,.24,1.8,.12,trim);
-            if(j===0)planterAtRail(wx,wy-.86,face+s*.32);
+            if(colonial){
+              for(const sign of [-1,1]){
+                box(wx+sign*.77,wy,front+.12,.24,1.8,.12,trim);
+                box(wx,wy+.94+sign*.39,front+.16,1.04,.04,.05,frame);
+              }
+            }else if(j===0&&!projected)planterAtRail(wx,wy-.86,front+.32);
           }
-          box(wx,wy-.1,face,1.49,.16,.48,paint);
+          box(wx,wy-.1,front,1.49,.16,.48,projected?stone:paint);
         }
       }
       if(!house){
@@ -526,20 +607,28 @@ function district(record){
         box(edge+s*.07,y+.94,z+v,.08,.09,1.22,stone);
       }
     }
+    if(house){
+      // Keep other parcels' scenery independent of the new facade window counts.
+      seed=facadeSeed;
+      for(let n=id%5===1?4:10;n>0;n--)random();
+    }
   }
   // Static geometry is packed by parcel. Distant windows use flat panes.
   function simpleWindows(x,z,cs,sn,id){
     const at=(a,h,b)=>[x+cs*a+sn*b,h,z-sn*a+cs*b];
+    const style=homeStyle(id),bay=7.6*homeBay(style,id);
+    const stories=style==='stoneCottage'?1:2;
     for(const sign of [-1,1]){
       const pane=(u,y,v,w,h,col,side=false)=>{
         const p=(a,b)=>side?at(v,b,a):at(a,b,v);
         quad(p(u-w/2,y),p(u+w/2,y),p(u+w/2,y+h),p(u-w/2,y+h),col);
       };
-      for(let j=0;j<(id%5===1?1:2);j++){
-        for(const u of [-2.58,0,2.58]){
+      for(let j=0;j<stories;j++){
+        for(const u of [-.34*7.6,0,.34*7.6]){
           if(u||j){
-            pane(u,.82+3.2*j,sign*4.04,1.36,1.85,paint);
-            pane(u,.97+3.2*j,sign*4.11,1.04,1.55,glass);
+            const projection=sign>0&&u!==0&&u===bay?(j===0?.62:.73):0;
+            pane(u,.82+3.2*j,sign*4.04+projection,1.36,1.85,paint);
+            pane(u,.97+3.2*j,sign*4.11+projection,1.04,1.55,glass);
           }
           pane(u,.84+3.2*j,sign*3.86,1.22,1.7,glass,true);
         }
@@ -606,6 +695,7 @@ function district(record){
   for(const c of map.grid){
     const x=world(c.x),z=world(c.y),kind=c.b?.type;
     if(kind==='college'||kind==='quad')continue;
+    if(c.y===13&&(c.x===11||c.x===12))continue; // Landscaped recess yard.
     if(c.road){
       street(c,x,z);
       if(c.y===11&&c.x>=5&&c.x<=15&&!roadAt(c.x,c.y-1)&&!roadAt(c.x,c.y+1)){
@@ -862,7 +952,7 @@ function renderer(canvas,gl,scene){
         vec3 coord=texCoord;
         if(abs(coord.z-6.)<.5)coord.xy+=vec2(seconds*.025,.014*sin(coord.x*22.+seconds));
         vec3 detail=texture(materials,coord).rgb;
-        if(coord.z>24.5)lit=detail*(.82+.18*shade);
+        if(abs(coord.z-25.)<.5)lit=detail*(.82+.18*shade);
         else if(coord.z>19.5)lit*=detail*1.12;
         else if(coord.z>17.5)lit=detail*albedo*(.83+.25*shade);
         else if(coord.z>6.5)lit=detail*(.86+.14*shade);
@@ -1057,9 +1147,9 @@ launch.onclick=()=>{
   try{scene=district();render=renderer(canvas,gl,scene);}catch(error){console.warn(error);return fallback();}
   const views={
     aerial:[36,222,166,-.22,-.965,1.28],street:[-33,1.85,5.7,1.23,.16,1.11],
-    park:[-83,3.6,5.1,2.59,-.14,1.11],homes:[6,1.8,75,.64,.12,1.24],
+    park:[-84,2.25,6.15,2.54,.303,1.26],homes:[-6,2,78,.84,.145,1.24],
     bridge:[-160,4.4,5.5,1.60,-.21,.96],campus:[89,2.05,-86,.145,.07,1.22],
-    school:[-6.4,2.2,58.2,.69,.19,.82],farms:[151,2.6,153,2.72,.03,1.33]
+    school:[-11.8,2.12,55.85,1,.34,1.27],farms:[151,2.6,153,2.72,.03,1.33]
   };
   let camera,dirty=true,move=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
