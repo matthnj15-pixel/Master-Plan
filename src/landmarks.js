@@ -134,49 +134,126 @@
       return;
     }
     if(kind==='school'){
-      // The classroom wing and gym share brick piers and limestone coping.
-      const gym=variant===1,h=gym?8.14:7.57;
-      solid(kind,x,z,12.6,9.4);
-      put(0,0,0,12.6,h,9.4,0xae5941,1);
-      put(0,0,0,12.84,.77,9.64,stone);
-      put(0,h-.58,0,12.87,.23,9.67,stone);
-      put(0,h,0,13,.24,9.8,paint);
-      put(0,h+.24,0,12.5,.05,9.3,slate);
-      rooftop(x,h+.3,z-1.05,variant);
-      for(const s of [-1,1]){
-        put(s*6.32,h+.24,0,.21,.31,9.52,stone);
-        put(0,h+.24,s*4.67,12.46,.31,.21,stone);
-      }
-      for(let side=0;side<4;side++){
-        const {sash,panel}=facade(side,side%2?6.3:4.7);
-        const n=side%2?1:2;
-        for(let i=-n;i<=n;i++){
-          if(!side&&!i)continue;
-          const u=i*(n===1?2.79:2.42);
-          if(gym){
-            sash(u,4.51,1.72,2.39,true);
-            panel(u,1.07,.03,1.87,2.82,0x944934);
-          }else for(const y of [1.08,4.47])sash(u,y,1.8,2.03,true);
+      const wing=variant===1,width=12.6,depth=9.4,eave=wing?3.83:6.04;
+      const brick=wing?0x9e5545:0xa04937,lintel=0xc2a58c;
+      const sandstone=0xb8aa97,trim=0xebe3cf,shutter=0x3c574d;
+      const p=(u,y,v)=>[x+u,y,z+v];
+      function roof(u,v,w,d,y,rise,color,turned=false,cap=true){
+        const at=(s,h,t)=>turned?p(u-t,h,v+s):p(u+s,h,v+t);
+        const l=-w/2,r=w/2,f=d/2;
+        for(const side of [-1,1]){
+          const verge=side===1?r:l;
+          const a=at(verge,y,side*f),b=at(verge,y,-side*f);
+          const c=at(0,y+rise,-side*f),d=at(0,y+rise,side*f);
+          const uv=q=>[(turned?q[0]:q[2])/2.4,q[1]/2.6];
+          tri(a,b,c,color,20,[uv(a),uv(b),uv(c)]);
+          tri(c,d,a,color,20,[uv(c),uv(d),uv(a)]);
+        }
+        for(const front of [-1,1]){
+          const t=front*f;
+          if(cap)tri(at(-front*r,y,t),at(front*r,y,t),at(0,y+rise,t),trim);
+          for(const side of [-1,1]){
+            const a=at(side*r,y,t+front*.024),b=at(0,y+rise,t+front*.024);
+            const c=at(0,y+rise-.12,t+front*.024),d=at(side*r,y-.12,t+front*.024);
+            if(front*side>0)quad(a,b,c,d,slate);
+            else quad(a,d,c,b,slate);
+          }
         }
       }
-      const {block,panel}=facade(0,4.7);
-      block(0,0,.15,2.92,h+.68,.42,stone);
-      block(0,h+.68,.15,3.16,.18,.56,paint);
-      for(const s of [-1,1]){
-        block(s*1.07,0,1.46,.16,2.85,.16,metal);
-        solid('column',x+s*1.07,z+6.16,.16,.16);
-        panel(s*.53,.09,.38,1.05,2.44,0x21536a);
-        panel(s*.53,.93,.4,.79,1.44,glass);
-        panel(s*.53,.98,.42,.86,.07,paint);
+      function arch(f,u,y,w,rise,color,t){
+        const at=i=>f.point(u+w/2*Math.cos(i*Math.PI/10),y+rise*Math.sin(i*Math.PI/10),t);
+        for(let i=0;i<10;i++)tri(f.point(u,y,t),at(i),at(i+1),color,color===glass?19:0);
       }
-      block(0,2.85,.86,4.33,.31,1.79,0x245774);
-      block(0,3.16,.86,4.39,.08,1.83,gold);
-      block(0,.012,1.45,4.55,.067,2.9,stone);
-      for(const i of [-1,0,1])panel(i*.68,3.83,.4,.5,2.52,glass);
-      for(const s of [-1,1]){
-        planter(x+s*3.68,z+5.43);
-        solid('planter',x+s*3.68,z+5.43,1.94,.63);
+      function tallWindow(f,u,y,w,h){
+        f.panel(u,y-.075,.023,w+.2,h+.075,trim);
+        arch(f,u,y+h,w+.22,.29,lintel,.027);
+        f.panel(u,y,.044,w,h,glass);
+        arch(f,u,y+h,w,.18,glass,.045);
+        for(const fraction of [.29,.7])f.panel(u,y+h*fraction,.055,w,.05,trim);
+        for(const s of [-1,1])f.panel(u+s*w/6,y,.059,.046,h,trim);
+        f.block(u,y-.14,.077,w+.36,.14,.18,sandstone);
       }
+      solid(kind,x,z,width,depth);
+      put(0,-.12,0,width,eave+.12,depth,brick,1);
+      put(0,-.12,0,width+.11,.64,depth+.11,sandstone);
+      put(0,eave-.16,0,width+.14,.16,depth+.14,lintel);
+      const rise=wing?1.81:4.49,roofWidth=width+.51;
+      const gableBase=eave+rise*(1-width/roofWidth);
+      for(const side of [0,2]){
+        const f=facade(side,depth/2),top=f.point(0,eave+rise,.014);
+        tri(f.point(-width/2,gableBase,.014),f.point(width/2,gableBase,.014),top,brick,1);
+        f.panel(0,eave,.014,width,gableBase-eave,brick);
+      }
+      for(const s of [-1,1])put(s*width/2,eave,0,.02,gableBase-eave,depth,brick,1);
+      roof(0,0,roofWidth,depth+.52,eave,rise,slate,false,false);
+      for(let side=0;side<4;side++){
+        const f=facade(side,side%2?width/2:depth/2);
+        const bays=side%2?[-2.72,0,2.72]:[-4.1,-2.03,2.03,4.1];
+        for(const u of bays)tallWindow(f,u,.99,side%2?1.52:1.28,wing?1.83:3.25);
+        if(!wing&&side%2===0)tallWindow(f,0,eave+.43,1.24,1.47);
+      }
+
+      // Three broad stone treads meet the existing sidewalk spur at grade.
+      const entry=facade(0,depth/2),span=wing?2.66:3.25;
+      entry.block(0,.08,.76,span,.13,1.52,sandstone);
+      entry.block(0,.21,.58,span,.13,1.16,sandstone);
+      entry.block(0,.34,.42,span,.13,.84,sandstone);
+      entry.panel(0,.47,.032,2.11,2.69,trim);
+      entry.panel(0,.47,.058,1.9,2.47,shutter);
+      for(const s of [-1,1]){
+        entry.panel(s*.47,.73,.08,.71,.72,0x30463c);
+        entry.panel(s*.47,1.58,.083,.69,1.19,glass);
+        entry.panel(s*.47,2.16,.091,.69,.051,trim);
+        entry.block(s*.135,1.48,.11,.048,.22,.085,gold);
+        entry.block(s*(span/2-.18),.47,.72,.31,.25,.32,sandstone);
+        solid('schoolColumn',x+s*(span/2-.18),z+depth/2+.72,.31,.32);
+        entry.block(s*(span/2-.18),.72,.72,.18,2.41,.18,trim);
+        entry.block(s*(span/2-.18),3.03,.72,.28,.17,.28,trim);
+      }
+      entry.panel(0,2.99,.062,1.85,.14,glass);
+      entry.block(0,3.2,.49,span+.22,.18,1.17,trim);
+      roof(0,5.18,span+.33,1.28,3.38,wing?.57:.83,slate);
+      if(wing)return;
+
+      // The later classroom wing shares a low, roofed passage with the schoolhouse.
+      put(8,-.12,.35,3.56,2.76,2.53,brick,1);
+      put(8,-.12,.35,3.62,.62,2.58,sandstone);
+      put(8,2.54,.35,3.67,.14,2.63,lintel);
+      roof(8,.35,2.93,3.76,2.68,.72,slate,true);
+      for(const s of [-1,1]){
+        for(const u of [7.45,8.55]){
+          put(u,1.07,.35+s*1.284,.78,1.03,.05,trim);
+          put(u,1.15,.35+s*1.312,.62,.87,.03,glass,19);
+        }
+      }
+      put(-4.18,7.34,-2.64,.72,2.8,.8,brick,1);
+      put(-4.18,10.14,-2.64,.91,.2,.98,sandstone);
+      put(-4.18,10.34,-2.64,.58,.08,.61,metal);
+
+      // Open timber belfry with a flared bronze casting and visible clapper.
+      const tower=10.39,v=2.52,bronze=0xb17a40;
+      record?.('schoolBell',x,z,1,1);
+      put(0,tower-.8,v,2.32,.86,2.37,trim);
+      put(0,tower,v,2.62,.19,2.67,slate);
+      for(const a of [-1,1])for(const b of [-1,1]){
+        put(a*.94,tower+.19,v+b*.94,.23,1.99,.23,trim);
+        put(a*.94,tower+1.87,v+b*.94,.37,.29,.37,trim);
+      }
+      put(0,tower+1.81,v,1.98,.2,.28,oak);
+      const profile=[[.15,1.8],[.34,1.67],[.42,1.42],[.52,1.12],[.68,.94],[.68,.85]];
+      const ring=(i,j)=>{
+        const [r,h]=profile[j],angle=i*Math.PI/8;
+        return p(r*Math.cos(angle),tower+h,v+r*Math.sin(angle));
+      };
+      for(let i=0;i<16;i++){
+        for(let j=0;j<profile.length-1;j++)quad(ring(i,j),ring(i+1,j),ring(i+1,j+1),ring(i,j+1),j===4?0x81502c:bronze);
+        tri(p(0,tower+.9,v),ring(i,5),ring(i+1,5),0x654023);
+      }
+      put(0,tower+.66,v,.115,.3,.115,0x583c29);
+      put(0,tower+2.15,v,2.48,.18,2.48,trim);
+      hip(1.46,1.46,tower+2.33,1.83,0,slate,v);
+      put(0,tower+4.08,v,.084,.54,.084,metal);
+      put(0,tower+4.55,v,.2,.12,.2,gold);
       return;
     }
     // Vacant Main Street storefront, papered display bays and faded fascia.

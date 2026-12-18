@@ -35,3 +35,11 @@ For a middle-distance check, zoom in on the school and orbit toward the clock. W
 ## Penns Valley College (MP-093)
 
 [Juniata’s Founders Hall](https://more.juniata.edu/history/buildings-and-grounds/founders_hall.php) suggests an older anchor hall at the head of a green. [Susquehanna’s buildings and spaces](https://www.susqu.edu/campus-life/buildings-spaces/) informed the mix of historic and contemporary architecture and a fountain court. Millbrooke uses an original site plan. Three town approaches lead to seven entrances, with a clear central lawn and seating at its edges. The 20 college and 10 quad cells still govern planning.
+
+## Works, school, and homes (MP-094)
+
+The four vacant Old Mill lots share a roofless shell inspired by Pennsylvania industrial sites including [Phoenixville](https://www.phoenixvillefoundry.org/the-foundry/) and [Cambria Iron](https://www.johnstowncafe.com/johnstownarchiveloccambriaironrollingmilloffice.pdf). A trolley track leads beneath the truss. The starting plan still leaves reuse open.
+
+The old schoolhouse takes its scale from rural schools such as [Foltz School](https://events.dcnr.pa.gov/event/foltz-school-holiday-open-day-2026). A connected classroom wing suggests later expansion. The recess yard occupies two unassigned grass cells and leaves the school development site clear.
+
+[PHMC's suburban landscapes](https://www.phmc.state.pa.us/portal/communities/architecture/landscapes/suburban.html) informed the Main Line mix of Colonial and Tudor Revival homes, stone cottages, and planted front gardens. The compact lots retain the existing street grid.
