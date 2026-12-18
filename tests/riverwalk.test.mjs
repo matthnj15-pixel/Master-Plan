@@ -108,7 +108,7 @@ test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 Millbrooke matches the starting 
   assert.equal(town.length%36,0);
   for(let i=0;i<town.length;i+=12){
     const edge=Math.max(Math.abs(town[i]),Math.abs(town[i+2]));
-    if(town[i+11]===16&&town[i]>-88&&town[i]<-56&&town[i+2]>0&&town[i+2]<40)
+    if((town[i+11]===16||town[i+11]===30)&&town[i]>-88&&town[i]<-56&&town[i+2]>0&&town[i+2]<40)
       assert.ok(town[i+1]<12,"Mill planting must stay below the stack");
     if(edge>250&&town[i+1]>(edge-199)*Math.tan(.68))assert.fail('Ridge can block perimeter camera at '+i);
     if(!(Math.abs(town[i])<=810&&Math.abs(town[i+2])<=810&&town[i+1]>=-3&&town[i+1]<160))
