@@ -36,6 +36,11 @@
       "dev": true,
       "stable": false
     },
+    "riverwalk": {
+      "description": "Explore the offline Riverwalk 3D neighborhood study.",
+      "dev": true,
+      "stable": false
+    },
     "siteModels": {
       "description": "Rotatable site models and raised buildings on the town map.",
       "dev": true,
