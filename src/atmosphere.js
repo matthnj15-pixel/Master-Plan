@@ -406,12 +406,13 @@ function renderer(canvas,gl,scene){
   const seconds=uniform('seconds'),sunDir=uniform('sunDir'),daylight=uniform('daylight');
   const postEnabled=uniform('postEnabled');
   const gold=uniform('gold'),wet=uniform('wet');
-  surfaces(gl,scene.footprints);
+  const materialSize=surfaces(gl,scene.footprints);
   gl.uniform1i(uniform('materials'),1);
   gl.enable(gl.DEPTH_TEST);
   const {town,actors}=scene,fixed=gl.createBuffer(),mobile=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,fixed);
   gl.bufferData(gl.ARRAY_BUFFER,town,gl.STATIC_DRAW);
+  if(!fixed||!mobile||gl.getError()!==gl.NO_ERROR)throw Error('Town mesh unavailable');
   let calls=0,triangles=0;
   function issue(mode,first,count){
     calls++;
@@ -437,6 +438,7 @@ function renderer(canvas,gl,scene){
     if(end>first)issue(gl.TRIANGLES,first,end-first);
   }
   const fb=gl.createFramebuffer(),maxShadow=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  if(!fb)throw Error('Shadow framebuffer unavailable');
   let texture=null,shadowSize=0,lastTier=-1;
   // Reuse the last complete target if the device refuses a larger shadow map.
   function setShadow(tier){
@@ -602,7 +604,7 @@ function renderer(canvas,gl,scene){
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     }
     // Estimate only viewer-owned GPU buffers, mipmapped materials and targets.
-    const bytes=town.byteLength+people.byteLength+31*512*512*4*4/3+
+    const bytes=town.byteLength+people.byteLength+31*materialSize*materialSize*4*4/3+
       shadowSize*shadowSize*4+(cached?width*height*16:0);
     return {triangles,calls,mib:Math.ceil(bytes/1048576)};
   };

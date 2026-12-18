@@ -101,6 +101,27 @@ test('MP-087 MP-089 MP-091 MP-098 MP-100 MP-103 touch players can explore Riverw
     await dialog.waitFor({state:'hidden'});
     await launch.waitFor();
     assert.equal(await saved(page),before);
+    if(width===400){
+      // Emulate a failed mesh allocation. A retry of the optional shadow
+      // target must never mask this failure and leave a half-rendered town.
+      await page.evaluate(()=>{
+        const proto=WebGL2RenderingContext.prototype,original=proto.bufferData,read=proto.getError;
+        let failed=false;
+        proto.bufferData=function(target,data,usage){
+          if(usage===this.STATIC_DRAW){failed=true;return;}
+          return original.call(this,target,data,usage);
+        };
+        proto.getError=function(){
+          if(failed){failed=false;return this.OUT_OF_MEMORY;}
+          return read.call(this);
+        };
+      });
+      await launch.tap();
+      await dialog.getByText('3D is unavailable',{exact:false}).waitFor();
+      await dialog.locator('[data-close]').tap();
+      await dialog.waitFor({state:'hidden'});
+      assert.equal(await saved(page),before);
+    }
     assert.deepEqual(errors,[]);
     await page.close();
   }

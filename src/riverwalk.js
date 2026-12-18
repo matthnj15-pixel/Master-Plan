@@ -10,19 +10,26 @@ document.querySelector('.mapcard').append(launch);
 
 // Generated once per visit. Layers share a mip chain and need no external images.
 const shops=['SUNRISE BREAD','OLD MILL BOOKS','RIVER ROAST','JUNIPER','THE LANTERN','FIELD & FLOWER','CEDAR GOODS','CORNER DELI'];
-function surfaces(gl,footprints){
-  const size=512,canvas=document.createElement('canvas');
+function surfaces(gl,footprints,size=512){
+  const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d');
   let seed=19;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   const type=gl.TEXTURE_2D_ARRAY;
   gl.activeTexture(gl.TEXTURE1);
-  gl.bindTexture(type,gl.createTexture());
-  gl.texStorage3D(type,10,gl.RGBA8,size,size,31);
+  const array=gl.createTexture();
+  gl.bindTexture(type,array);
+  gl.texStorage3D(type,Math.log2(size)+1,gl.RGBA8,size,size,31);
+  function recover(){
+    gl.deleteTexture(array);
+    if(size>256)return surfaces(gl,footprints,256);
+    throw Error('Material array unavailable');
+  }
+  if(gl.getError()!==gl.NO_ERROR)return recover();
   // Rasterize the original 256-unit artwork at double density. Noise writes
   // directly to the backing pixels, independent of the drawing transform.
-  ctx.scale(2,2);
+  ctx.scale(size/256,size/256);
   function rect(x,y,w,h,color){
     ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
   }
@@ -274,6 +281,8 @@ function surfaces(gl,footprints){
   if(filter)gl.texParameterf(type,filter.TEXTURE_MAX_ANISOTROPY_EXT,
     Math.min(4,gl.getParameter(filter.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   gl.activeTexture(gl.TEXTURE0);
+  if(gl.getError()!==gl.NO_ERROR)return recover();
+  return size;
 }
 
 function district(record){
