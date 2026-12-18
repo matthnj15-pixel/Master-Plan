@@ -56,7 +56,7 @@ test('MP-087 MP-089 MP-091 MP-098 MP-100 MP-103 touch players can explore Riverw
     assert.equal(await orbit.getAttribute('aria-pressed'),'true');
     await dialog.locator('[data-view=aerial]').tap();
     assert.equal(await orbit.getAttribute('aria-pressed'),'false');
-    for(const view of ['park','homes','bridge','campus','school','farms','aerial','street']){
+    for(const view of ['park','homes','bridge','campus','school','farms','north','aerial','street']){
       await dialog.locator('[data-view="'+view+'"]').tap();
       assert.deepEqual(await dialog.locator('[data-view][aria-pressed=true]').evaluateAll(nodes=>nodes.map(el=>el.dataset.view)),[view]);
     }
@@ -136,7 +136,26 @@ test('MP-089 Stable keeps the Riverwalk launcher unavailable',async t=>{
   assert.equal(await page.locator('#visitRiver').isVisible(),false);
 });
 
-test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 MP-097 MP-099 MP-101 MP-102 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
+test('MP-104 Millbrooke keeps both school approaches clear through growth and preserves older saves',()=>{
+  const engine=createRequire(import.meta.url)('../src/engine.js');
+  const state=engine.newGame(1);
+  const lawn=s=>s.grid.filter(c=>c.y===15&&(c.x===11||c.x===12));
+  assert.equal(state.grid.filter(c=>c.b?.type==='house').length,53);
+  assert.deepEqual(lawn(state).map(c=>c.b),[null,null]);
+  const legacy=structuredClone(state);
+  for(const c of legacy.grid)if(c.x===6&&(c.y===5||c.y===17))c.b=null;
+  delete legacy.scenario.map.growth.excluded;
+  for(const cell of lawn(legacy))cell.b={type:'house'};
+  assert.ok(engine.isSupportedSave(legacy));
+  assert.ok(lawn(engine.migrate(legacy)).every(c=>c.b?.type==='house'));
+  state.pop=6000;
+  state.meters.conf=45;
+  engine.resolveYear(state);
+  assert.ok(state.grid.some(c=>c.b?.new===1&&c.b.type==='house'));
+  assert.deepEqual(lawn(state).map(c=>c.b),[null,null]);
+});
+
+test('MP-104 MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 MP-097 MP-099 MP-101 MP-102 MP-105 MP-106 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
   const {runInNewContext}=await import('node:vm');
   const source=riverwalkSource();
   const ENGINE=createRequire(import.meta.url)('../src/engine.js');
@@ -156,8 +175,24 @@ test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 MP-097 MP-099 MP-101 MP-102 Mill
   assert.ok(elevation(-184,0)>1 && elevation(200,0)>1);
   for(let x=-320;x<320;x++)assert.ok(Math.abs(elevation(x+1,0)-elevation(x,0))<.07);
   assert.ok(waterCount>0);
-  for(let i=waterFirst;i<waterFirst+waterCount;i++)
-    assert.ok(Math.abs(town[12*i+1]+.36)<.001);
+  // MP-105. Both banks share a downstream distance, including at bends.
+  let distance=0,bends=0;
+  for(let i=waterFirst;i<waterFirst+waterCount;i+=6){
+    const z=town[12*i+2],end=town[12*(i+1)+2];
+    const dx=creek(end)-creek(z);
+    if(dx!==0)bends++;
+    assert.ok(end>z);
+    const next=distance+Math.hypot(dx,end-z);
+    for(let j=i;j<i+6;j++){
+      const k=12*j,x=town[k],row=town[k+2];
+      assert.ok(Math.abs(town[k+1]+.36)<.001);
+      assert.equal(town[k+11],6);
+      assert.ok(Math.abs(town[k+9]-(x-creek(row)+5)/10)<.0001);
+      assert.ok(Math.abs(town[k+10]-(row===z?distance:next))<.0001);
+    }
+    distance=next;
+  }
+  assert.ok(bends>0);
   for(const [kind,count] of Object.entries({dining:4,patron:8,streetBench:3,studentGroup:2,communityGroup:1}))
     assert.ok(of(kind).length>=count,kind);
   const first=actors(0,-158,2,0).slice();
@@ -197,6 +232,19 @@ test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 MP-097 MP-099 MP-101 MP-102 Mill
   for(const f of of('schoolFence'))assert.ok(Math.abs(f.x-7)>f.w/2+.7,'Keep the school gate open');
   assert.equal(of('schoolEntry').length,2);
   for(const h of of('school'))assert.ok(of('schoolEntry').some(p=>p.x===h.x&&p.z===h.z+6.6));
+  const apron=of('schoolApron')[0];
+  assert.equal(of('schoolWalk').length,2);
+  for(const entry of of('schoolEntry')){
+    const path=of('schoolWalk').find(w=>w.x===entry.x);
+    assert.ok(path.w>=3&&Math.abs(path.x-apron.x)+path.w/2<=apron.w/2);
+    assert.ok(Math.abs(entry.z+entry.d/2-(apron.z-apron.d/2))<1e-6);
+    assert.ok(Math.abs(apron.z+apron.d/2-(path.z-path.d/2))<1e-6);
+    assert.ok(of('walk').some(w=>Math.abs(path.z+path.d/2-(w.z-w.d/2))<1e-6&&Math.abs(w.x-path.x)+path.w/2<=w.w/2));
+  }
+  const lawn={x:8,z:64,w:32,d:16};
+  for(const object of ['house','porch','auto','tree','pole','lamp','sign','bench'].flatMap(of))
+    assert.ok(!overlaps(object,lawn),JSON.stringify(object));
+  for(const crown of of('crown'))assert.ok(!overlaps(crown,{...lawn,w:28}),JSON.stringify(crown));
   assert.equal(of('schoolyard').length,1);
   for(const lot of map.grid.filter(c=>c.site==='school_lot'))
     assert.ok(!overlaps(of('schoolyard')[0],{x:(lot.x-11)*16,z:(lot.y-11)*16,w:16,d:16}));
@@ -241,7 +289,7 @@ test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 MP-097 MP-099 MP-101 MP-102 Mill
     assert.ok(!overlaps(h,green));
   }
   const ramps=of('curbRamp');
-  assert.equal(ramps.length,60);
+  assert.equal(ramps.length,66);
   // Collect top-surface vertices once to check paint and detectable warning pads.
   const pads=[],stripes=[];
   for(let i=0;i<town.length;i+=12){
@@ -312,6 +360,14 @@ test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 MP-097 MP-099 MP-101 MP-102 Mill
   for(const p of of('pasture')){
     assert.ok(p.z-p.d/2>158&&p.z+p.d/2<179&&p.x-p.w/2>136&&p.x+p.w/2<199);
     assert.ok(Math.abs(p.x-166)>p.w/2+2);
+  }
+  const homes=of('preview-house');
+  assert.equal(homes.length,5);
+  assert.equal(of('preview-porch').length,5);
+  assert.equal(of('turnaround').length,1);
+  for(const [i,h] of homes.entries()){
+    for(const obstacle of [...reserved,...of('turnaround'),...homes.slice(i+1),...of('house'),...of('tree')])
+      assert.ok(!overlaps(h,obstacle),JSON.stringify([h,obstacle]));
   }
   const solids=['house','porch','shop','tree','college','school','vacant','civic','barn','silo','stack','auto','pole','hydrant','bench','lamp','sign','fountain','millWall','millPier','millBase','schoolLink','flagpole','schoolyard','schoolColumn','schoolFence'].flatMap(of);
   for(const [i,a] of solids.entries()){
@@ -394,4 +450,11 @@ test('MP-091 MP-092 aerial controls move the ground target, invert orbit, zoom l
   const street=api.read();drag(32,20);
   assert.ok(api.read().yaw<street.yaw&&api.read().pitch>street.pitch);
   assert.equal(moves[1].textContent,'Forward');
+  api.view('school');
+  const school=api.read();
+  assert.ok(school.z>=73.64&&school.z<=86.36&&Math.cos(school.yaw)>0);
+  for(const x of [0,16]){
+    const offset=Math.atan2(x-school.x,school.z-54.6)-school.yaw;
+    assert.ok(Math.abs(offset)<Math.atan(400/(951*school.fov)),'Both doors fit the narrow street view');
+  }
 });

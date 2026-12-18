@@ -180,3 +180,6 @@ external gates are recorded in the autonomous evidence ledger.
 | MP-101 | Lanterns and planting | Model period lanterns and layered foliage, with light sources aligned to the fixtures. Keep campus paths clear. | Test | Accepted |
 | MP-102 | Street architecture | Add dimensional joinery and facade details on Main Street and homes without moving lot boundaries. | Test | Accepted |
 | MP-103 | Graphics and performance | Offer four quality presets with distance detail, adaptive resolution, and optional frame and drawing metrics. Leave planning saves unchanged. | Test | Accepted |
+| MP-104 | School frontage | Keep both approaches to the elementary school open from the public sidewalk through subsequent growth, retain 53 homes, and preserve historical saves. | Test | Accepted |
+| MP-105 | Creek current | Carry ripples downstream along the creek, including at bends. | Test | Accepted |
+| MP-106 | North End | Generate a connected residential street using CityGen, with an offline 3D preview using local home assets, without adding homes to campaign totals. | Test | Accepted |

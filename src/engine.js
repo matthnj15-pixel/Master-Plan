@@ -146,6 +146,7 @@ function growthTiles(g,map=MILLBROOKE.map){
   const b=map.growth.bounds,[cx,cy]=map.growth.center;
   if(map.growth.enabled===false)return[];
   return g.filter(c=>c.t==='grass'&&!c.road&&!c.b&&!c.site&&c.x>=b.minX&&c.x<=b.maxX&&c.y>=b.minY&&c.y<=b.maxY&&nearRoad(g,c,1,map.width,map.height))
+    .filter(c=>!map.growth.excluded?.some(([x,y])=>c.x===x&&c.y===y))
     .sort((a,b)=>(Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy))||(a.var-b.var));
 }
 
@@ -727,7 +728,7 @@ const MILLBROOKE={
   id:'millbrooke',metadata:{displayName:'Scenario 01 · Millbrooke',town:'Millbrooke',region:'Pennsylvania'},
   calendar:{startYear:2027,yearsPerTurn:1,electionEvery:4,maxTurns:32},
   map:{width:N,height:N,sites:SITES,parcels:PARCELS,places:PLACES,
-    growth:{enabled:true,center:[10,11],bounds:{minX:4,maxX:19,minY:1,maxY:19},main:{minX:7,maxX:16,minY:9,maxY:13},traitsMain:{minX:5,maxX:14,minY:10,maxY:12}}},
+    growth:{enabled:true,excluded:[[11,15],[12,15]],center:[10,11],bounds:{minX:4,maxX:19,minY:1,maxY:19},main:{minX:7,maxX:16,minY:9,maxY:13},traitsMain:{minX:5,maxX:14,minY:10,maxY:12}}},
   people:{presenters:PRESENTERS,council:COUNCIL},initial:{pop:3200,cash:900,flags:{bridgeRisk:0.45}},
   proposals:{definitions:P_DEFS,schedule:SCHEDULE},
   decisionRoute:{id:'borough-council',name:'Millbrooke Borough Council',executiveId:'mayor',executiveName:'Mayor of Millbrooke',executiveLimit:MAYOR_AUTHORITY,votesRequired:3,requireAuthority:false},
@@ -848,6 +849,7 @@ function validateScenario(d){
   const point=p=>Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&Number.isInteger(p[1])&&p[0]>=0&&p[0]<map.width&&p[1]>=0&&p[1]<map.height;
   const points=v=>Array.isArray(v)&&v.every(point),bounds=b=>record(b)&&['minX','maxX','minY','maxY'].every(k=>savedNumber(b[k]));
   const growth=map.growth;if(!Array.isArray(growth.center)||growth.center.length!==2||!growth.center.every(savedNumber)||!bounds(growth.bounds)||!bounds(growth.main)||growth.traitsMain!==undefined&&!bounds(growth.traitsMain)||growth.enabled!==undefined&&typeof growth.enabled!=='boolean')return fail('growth');
+  if(growth.excluded!==undefined&&!points(growth.excluded))return fail('growth');
   if(!Object.values(map.sites).every(points)||Object.values(map.parcels).some(p=>!record(p)||!savedTexts(p,['name','blurb'])||!savedStrings(p.traits)||p.tiles!==undefined&&!points(p.tiles)))return fail('sites_or_parcels');
   for(const p of Object.values(map.places)){
     if(!record(p)||typeof p.name!=='string'||!savedStrings(p.kw))return fail('places');

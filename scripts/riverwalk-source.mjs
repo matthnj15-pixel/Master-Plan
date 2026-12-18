@@ -4,6 +4,8 @@ const read = name => readFileSync(new URL('../src/' + name + '.js', import.meta.
 
 export function riverwalkSource() {
   return read('riverwalk')
+    .replace('/*NEIGHBORHOOD*/', () => read('neighborhood').replace('/*PLAN*/', () =>
+      JSON.stringify(JSON.parse(readFileSync(new URL('../neighborhoods/north-end.plan.json',import.meta.url),'utf8')))))
     .replace('/*VALLEY*/', () => read('valley').replace('/*LANDMARKS*/', () => read('landmarks')))
     .replace('/*CAMPUS*/', () => read('campus'))
     .replace('/*STREETLIFE*/', () => read('streetlife'))

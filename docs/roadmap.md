@@ -20,3 +20,7 @@ Priorities are Nate's call. This list proposes an order.
 - **Generated proposals.** A pool of proposal templates that appear based on the town's state, so later years don't need hand-written schedules.
 - **Milestones.** A goal track (a "comprehensive plan" book) that unlocks new options as the town grows.
 - **More towns.** Other Pennsylvania starting towns with different geography and pressures.
+
+## Deferred planting detail
+
+After the next gameplay pass, revisit grass sprites, flowers, and greater variety in tree and shrub species, shape, and size. Compare the GPU cost with the existing High and Ultra settings before increasing density.
