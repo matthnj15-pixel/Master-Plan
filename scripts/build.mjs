@@ -39,7 +39,7 @@ if (flags.eclipseUI) {
   template = template.replace('</style>', () => '</style><style id="eclipseStyle" media="not all">/*\n'+license+'\n*/'+css+'</style>')
     .replace('/*UI*/', () => read('src/eclipse/controls.js')+'\n/*UI*/');
 }
-if (flags.riverwalk) template=template.replace('/*UI*/',()=>read('src/riverwalk.js').replace('/*VALLEY*/',()=>read('src/valley.js').replace('/*LANDMARKS*/',()=>read('src/landmarks.js')))+'\n/*UI*/');
+if (flags.riverwalk) template=template.replace('/*UI*/',()=>read('src/riverwalk.js').replace('/*CAMPUS*/',()=>read('src/campus.js')).replace('/*VALLEY*/',()=>read('src/valley.js').replace('/*LANDMARKS*/',()=>read('src/landmarks.js')))+'\n/*UI*/');
 for (const marker of ['/*ENGINE*/', '/*UI*/', '/*HOST_GROTESK*/', '/*HOST_GROTESK_LICENSE*/']) {
   if (!template.includes(marker)) throw new Error(`src/index.html is missing the ${marker} marker`);
 }
