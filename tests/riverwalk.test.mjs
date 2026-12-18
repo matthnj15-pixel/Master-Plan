@@ -83,7 +83,7 @@ test('MP-089 Stable keeps the Riverwalk launcher unavailable',async t=>{
   assert.equal(await page.locator('#visitRiver').isVisible(),false);
 });
 
-test('MP-090 MP-092 MP-093 MP-094 MP-095 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
+test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
   const {readFileSync}=await import('node:fs');
   const {runInNewContext}=await import('node:vm');
   const read=name=>readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8');
@@ -149,6 +149,21 @@ test('MP-090 MP-092 MP-093 MP-094 MP-095 Millbrooke matches the starting map and
   assert.ok(of('auto').length>=20);
   assert.equal(of('tower').length,0);
   assert.ok(of('tree').length>100);
+  const crowns=of('crown');
+  assert.equal(crowns.length,of('tree').length);
+  for(const t of of('tree'))assert.ok(crowns.some(c=>c.x===t.x&&c.z===t.z));
+  let bark=0,leaves=0,warmGlass=0;
+  for(let i=0;i<town.length;i+=12){
+    const material=town[i+11];
+    if(material===19&&town[i+6]>.8)warmGlass++;
+    if(material===29)bark++;
+    if(material===30){
+      leaves++;
+      assert.ok(town[i+9]>=0&&town[i+9]<=1&&town[i+10]>=0&&town[i+10]<=1);
+      assert.ok(town[i+1]>0&&town[i+1]<13);
+    }
+  }
+  assert.ok(bark>0&&leaves>0&&warmGlass>0);
   const reserved=['bridge','road','walk'].flatMap(of);
   for(const [i,a] of reserved.entries()){
     for(const b of reserved.slice(i+1))assert.ok(!overlaps(a,b),JSON.stringify([a,b]));
