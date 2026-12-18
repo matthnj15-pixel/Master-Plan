@@ -41,7 +41,7 @@ test('MP-089 touch players can explore Riverwalk, pause, and return without chan
       assert.ok(box.width>=44&&box.height>=44&&box.x>=0&&box.x+box.width<=width&&box.y>=0&&box.y+box.height<=951,
         'Riverwalk controls fit the viewport and meet the touch minimum: '+await button.evaluate(el=>el.outerHTML));
     }
-    for(const view of ['park','aerial','street']){
+    for(const view of ['park','homes','aerial','street']){
       await dialog.locator('[data-view="'+view+'"]').tap();
       assert.deepEqual(await dialog.locator('[data-view][aria-pressed=true]').evaluateAll(nodes=>nodes.map(el=>el.dataset.view)),[view]);
     }
