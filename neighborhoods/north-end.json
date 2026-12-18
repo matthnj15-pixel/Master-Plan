@@ -1,0 +1,11 @@
+{
+  "seed": 2031,
+  "character": "hill",
+  "entrance": [40, -144],
+  "bounds": [-72, -184, 40, -120],
+  "assets": [
+    {"id":"colonial","size":[16,14],"height":9},
+    {"id":"stoneCottage","size":[16,14],"height":6},
+    {"id":"tudor","size":[16,14],"height":9}
+  ]
+}

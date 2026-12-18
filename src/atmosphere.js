@@ -173,7 +173,12 @@ function renderer(canvas,gl,scene){
         lit+=vec3(.026,.031,.035)*shade;
       }else if(texCoord.z>.5){
         vec3 coord=texCoord;
-        if(abs(coord.z-6.)<.5)coord.xy+=vec2(seconds*.025,.014*sin(coord.x*22.+seconds));
+        if(abs(coord.z-6.)<.5){
+          // Only the downstream coordinate advances. Bow the wave fronts
+          // slightly so the centre leads the shallows on either side.
+          float lag=coord.x-.5;
+          coord.y=(coord.y+lag*lag*1.6-seconds*.43)/8.;
+        }
         vec3 detail=texture(materials,coord).rgb;
         if(abs(coord.z-28.)<.5)lit=detail*(.59+.41*shade);
         else if(abs(coord.z-25.)<.5)lit=detail*(.82+.18*shade);
@@ -182,7 +187,10 @@ function renderer(canvas,gl,scene){
         else if(coord.z>6.5)lit=detail*(.86+.14*shade);
         else if(abs(coord.z-6.)<.5){
           vec3 direction=normalize(ray);
-          float ripple=detail.r-.84;
+          vec2 slow=vec2(texCoord.x*1.73,(texCoord.y-seconds*.27)/13.);
+          float undertone=texture(materials,vec3(slow,6.)).r;
+          float channel=smoothstep(0.,.19,min(texCoord.x,1.-texCoord.x));
+          float ripple=(mix(undertone,detail.r,.72)-.84)*mix(.42,1.,channel);
           vec3 reflection=mix(vec3(.25,.33,.36),vec3(.72,.82,.87),smoothstep(.14,.38,-direction.y+ripple));
           lit=mix(vec3(.055,.315,.35),reflection,pow(1.-abs(direction.y),3.))+.16*ripple;
           lit+=daylight*(1.-wet)*vec3(1.,.88,.64)*smoothstep(.91,1.,dot(reflect(direction,vec3(0.,1.,0.)),sunDir)+ripple*.26);

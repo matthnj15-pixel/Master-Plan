@@ -418,6 +418,7 @@ function district(record){
     record?.('crown',x,z,r*3.5,r*3.5);
   }
   const stone=0xddd2bd,metal=0x30434b,road=0x555960,paint=0xf4edd6;
+  /*NEIGHBORHOOD*/
   /*VALLEY*/
   /*CAMPUS*/
   function planterAtRail(x,y,z){
@@ -524,7 +525,7 @@ function district(record){
     }
   }
   let facadeStart;
-  function building(x,z,side,house,id,corner){
+  function building(x,z,side,house,id,corner,lot){
     const w=house?7.6:15.48,d=house?8:10.56;
     record?.(house?'house':'shop',x,z,w,d);
     const style=house?homeStyle(id):null;
@@ -552,7 +553,7 @@ function district(record){
       // Covered entry with a walk to the curb, porch rail and front hedge.
       record?.('porch',x,z+4.85,4.9,1.8);
       // Let the walk sit just above turf and meet the curb on a graded apron.
-      const porchFront=z+5.69,curb=z+9.64;
+      const porchFront=z+5.69,curb=z+(lot?.front??9.64);
       const walkPoint=(s,v,h)=>[x+s*.83,h,v];
       const ramp=(v,h,t,k)=>{
         const a=walkPoint(-1,v,h),b=walkPoint(-1,t,k),c=walkPoint(1,t,k),d=walkPoint(1,v,h);
@@ -687,7 +688,8 @@ function district(record){
       sideGarden(x,z,id);
       // Side yards leave a continuous path from the front door to the walk.
       if(id%3!==1){
-        box(x+5.87,-.12,z+3.32,3.1,.145,12.64,0xbfb5a4,0,true);
+        const length=(lot?.drive??9.64)+3;
+        box(x+5.87,-.12,z-3+length/2,3.1,.145,length,0xbfb5a4,0,true);
         if(id%4!==3){
           vehicle(x+5.87,z+1.4,id,1,true,true);
           footprints.push({x:x+5.87,z:z+1.4,halfWidth:1.18,halfDepth:2.57});
@@ -898,10 +900,10 @@ function district(record){
     packed.set(data,used);used+=data.length;data=[];
   }
   const counts={};
-  function residence(c,x,z,house,id){
+  function residence(c,x,z,house,id,lot=null){
     // Author a facade facing local south. Rotate its geometry, normals, and
     // collision bounds together, independently of the map camera.
-    let facing=!house?(c.y<11?0:2):directions.findIndex(([a,b])=>roadAt(c.x+a,c.y+b));
+    let facing=lot?0:!house?(c.y<11?0:2):directions.findIndex(([a,b])=>roadAt(c.x+a,c.y+b));
     // The corner parcel southwest of the cul-de-sac reaches its end walk.
     const corner=facing<0;
     if(corner){
@@ -909,18 +911,19 @@ function district(record){
       box(x+5.235,-.12,z-8.81,8.81,.26,1.66,stone,0,true);
       flush(x,z,'lot');
     }
-    const [sn,cs]=directions[facing];
+    const [sn,cs]=lot?[Math.sin(lot.yaw),Math.cos(lot.yaw)]:directions[facing];
     const origin=house?-39:-11,shift=house?0:2.4;
     const worldPoint=(u,v)=>[x+cs*u+sn*(v-origin+shift),z-sn*u+cs*(v-origin+shift)];
     const start=footprints.length,report=record;
-    if(report)record=(kind,u,v,w,d)=>report(kind,...worldPoint(u,v),sn?d:w,sn?w:d);
-    building(0,origin,1,house,id,corner);
+    const extent=(w,d)=>[Math.abs(cs)*w+Math.abs(sn)*d,Math.abs(sn)*w+Math.abs(cs)*d];
+    if(report)record=(kind,u,v,w,d)=>report(lot?'preview-'+kind:kind,...worldPoint(u,v),...extent(w,d));
+    building(0,origin,1,house,id,corner,lot);
     if(!house)box(0,-.05,origin+6.26,15.96,.19,1.96,stone,0,true);
     record=report;
     for(let j=start;j<footprints.length;j++){
       const f=footprints[j];
       [f.x,f.z]=worldPoint(f.x,f.z);
-      if(sn)[f.halfWidth,f.halfDepth]=[f.halfDepth,f.halfWidth];
+      [f.halfWidth,f.halfDepth]=extent(f.halfWidth,f.halfDepth);
     }
     for(let i=0;i<data.length;i+=12){
       const a=data[i+3],b=data[i+5];
@@ -946,7 +949,8 @@ function district(record){
   for(const c of map.grid){
     const x=world(c.x),z=world(c.y),kind=c.b?.type;
     if(kind==='college'||kind==='quad')continue;
-    if(c.y===13&&(c.x===11||c.x===12))continue; // Landscaped recess yard.
+    if(!kind&&!c.road&&x>=-80&&x<=32&&z<=-128)continue; // North End design study.
+    if((c.y===13||c.y===15)&&(c.x===11||c.x===12))continue; // Recess yard and front lawn.
     if(c.road){
       street(c,x,z);
       if(c.y===11&&c.x>=5&&c.x<=15&&!roadAt(c.x,c.y-1)&&!roadAt(c.x,c.y+1)){
@@ -986,6 +990,7 @@ function district(record){
   }
   // The creek moves through its shader. Keep its vertices on the GPU and
   // draw them after the scenery copy, without rebuilding the banks each frame.
+  northStreet();
   streetLife();
   flush(0,0);
   // A distant full-screen triangle fills only uncovered sky. The static
@@ -1020,7 +1025,10 @@ launch.onclick=()=>{
     #riverwalk section{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px}
     #riverwalk button,#riverwalk canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     #riverwalk button{background:#30463f;color:#fff;min-height:44px;min-width:44px;border:1px solid #839c93;border-radius:22px;padding:5px 11px;font:600 14px system-ui;flex:1}
-    #riverwalk .places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+    #riverwalk .places{display:grid;grid-template-columns:repeat(20,minmax(0,1fr))}
+    #riverwalk .places button{grid-column:span 4}
+    #riverwalk .places button:nth-child(n+6){grid-column:span 5}
+    @media(max-width:400px){#riverwalk .places button{font-size:13px}}
     #riverwalk .sky{padding-block:0 6px;flex-wrap:nowrap;gap:8px}
     #riverwalk .tools{padding:4px 10px 10px}
     #riverwalk .tools label{flex:auto;display:flex;align-items:center;gap:8px}
@@ -1056,7 +1064,7 @@ launch.onclick=()=>{
   <div data-metrics hidden></div>
   <canvas tabindex="0" aria-label="Millbrooke. Drag to look around, pinch to zoom. Use arrow keys to turn or look up and down."></canvas>
   <small role="status" style="margin:8px 12px 0">Drag to look · Pinch to zoom · Hold to move</small>
-  <section class="places"><button data-view="aerial">Aerial</button><button data-view="street">Main St</button><button data-view="park">Old Mill</button><button data-view="homes">Homes</button><button data-view="bridge">Bridge</button><button data-view="campus">College</button><button data-view="school">School</button><button data-view="farms">Farms</button></section>
+  <section class="places"><button data-view="aerial">Aerial</button><button data-view="street">Main St</button><button data-view="park">Old Mill</button><button data-view="homes">Homes</button><button data-view="bridge">Bridge</button><button data-view="campus">College</button><button data-view="school">School</button><button data-view="farms">Farms</button><button data-view="north">North End</button></section>
   <section style="padding-top:0;padding-bottom:max(8px,env(safe-area-inset-bottom))"><button data-move="-1">Reverse</button><button data-move="1">Forward</button><button data-orbit aria-pressed="false">Orbit</button><button data-pause>Pause</button></section>`;
   dialog.setAttribute('aria-labelledby','riverTitle');
   document.body.append(dialog);dialog.showModal();
@@ -1083,10 +1091,11 @@ launch.onclick=()=>{
   let render,scene;
   try{scene=district();render=renderer(canvas,gl,scene);}catch(error){console.warn(error);return fallback();}
   const views={
+    north:[34,2.15,-142.5,-1.35,.085,1.12],
     aerial:[36,222,166,-.22,-.965,1.28],street:[-33,1.85,5.7,1.23,.16,1.11],
     park:[-84,2.25,6.15,2.54,.303,1.26],homes:[-6,2,78,.84,.145,1.24],
     bridge:[-160,4.4,5.5,1.60,-.21,.96],campus:[89,2.05,-86,.145,.07,1.22],
-    school:[-11.8,2.12,55.85,1,.34,1.27],farms:[151,2.6,153,2.72,.03,1.33]
+    school:[4,2.3,85.2,.11,.13,1.04],farms:[151,2.6,153,2.72,.03,1.33]
   };
   let camera,dirty=true,move=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -1133,6 +1142,10 @@ launch.onclick=()=>{
     pointers.clear();move=0;
     if(flight)place();
     sync();
+    if(name==='north'){
+      hint.textContent='North End · CityGen preview · Hold to move';
+      canvas.setAttribute('aria-label','North End development preview. Drag to look, pinch to zoom or hold Forward to walk.');
+    }
     for(const button of dialog.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===name));
   }
   // Keep a movable ground target independent of camera pitch and altitude.

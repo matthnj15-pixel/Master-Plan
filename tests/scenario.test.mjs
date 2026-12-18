@@ -9,17 +9,43 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const parity=JSON.parse(readFileSync(new URL('./fixtures/millbrooke-parity.json',import.meta.url),'utf8'));
 // Captured with the unchanged engine at parity.base. Ignore schema metadata and only the approved town spelling.
 function comparable(s){s=clone(s);for(const k of ['v','town','scenarioId','scenario','calendar'])delete s[k];if(s.facts&&Object.keys(s.facts).length===0)delete s.facts;return JSON.stringify(s).replace(/Millbrooke?/g,'Millbrooke');}
-function replay(actions){const s=E.newGame(parity.seed);for(let i=1;i<=4;i++){if(actions){if(i===1)E.approve(s,s.proposals.find(p=>p.id==='bridge'),'cash');if(i===2){E.applyGrant(s,s.proposals.find(p=>p.id==='park'));E.reject(s,s.proposals.find(p=>p.id==='commerce'));}if(i===3)E.approve(s,s.proposals.find(p=>p.id==='studenthousing'),'bond');if(i===4)E.approve(s,s.proposals.find(p=>p.id==='subdivision'),'bond');}E.resolveYear(s);}return s;}
+// Restore only the pre-MP-104 lots to exercise the original save against the unchanged hashes.
+function historicalMillbrooke(){
+  const town=clone(E.MILLBROOKE);
+  const {grid,width,growth}=town.map;
+  delete growth.excluded;
+  for(const [x,y] of [[6,5],[6,17]])grid[y*width+x].b=null;
+  for(const x of [11,12])grid[15*width+x].b={type:'house'};
+  return town;
+}
+function replay(actions,town){const s=E.newGame(parity.seed,town);for(let i=1;i<=4;i++){if(actions){if(i===1)E.approve(s,s.proposals.find(p=>p.id==='bridge'),'cash');if(i===2){E.applyGrant(s,s.proposals.find(p=>p.id==='park'));E.reject(s,s.proposals.find(p=>p.id==='commerce'));}if(i===3)E.approve(s,s.proposals.find(p=>p.id==='studenthousing'),'bond');if(i===4)E.approve(s,s.proposals.find(p=>p.id==='subdivision'),'bond');}E.resolveYear(s);}return s;}
 
 test('MP-006 MP-010 MP-011 MP-074 Millbrooke preserves baseline first-term states with and without decisions',()=>{
   for(const [actions,key] of [[false,'noActions'],[true,'actions']]){
-    const s=replay(actions);
+    const s=replay(actions,historicalMillbrooke());
     assert.equal(createHash('sha256').update(comparable(s)).digest('hex'),parity[key],`${key} matches base ${parity.base}`);
   }
   const s=E.newGame(2027);
   assert.equal(s.scenarioId,'millbrooke');assert.equal(E.scenarioMeta(s).displayName,'Scenario 01 · Millbrooke');assert.equal(s.town,'Millbrooke');
   assert.equal(E.calendarYear(s),2027);assert.equal(s.year,1);assert.equal(s.maxYears,32);
   E.resolveYear(s);assert.equal(E.calendarYear(s),2028);assert.equal(s.year,2);
+});
+
+test('MP-104 school access relocates homes deterministically without changing first-term outcomes',()=>{
+  for(const actions of [false,true]){
+    const current=replay(actions),legacy=replay(actions,historicalMillbrooke());
+    assert.equal(comparable(current),comparable(replay(actions)));
+    // Compare every non-house cell and count homes by construction year.
+    function withoutHomeLocations(state){
+      const s=clone(state),homes=[];
+      for(const c of s.grid)if(c.b?.type==='house'){
+        homes.push(c.b.new??0);
+        c.b=null;
+      }
+      return {homes:homes.sort((a,b)=>a-b),state:comparable(s)};
+    }
+    assert.deepEqual(withoutHomeLocations(current),withoutHomeLocations(legacy));
+  }
 });
 
 test('MP-074 another map, date and authority resolve utility repair before housing through the same engine',()=>{

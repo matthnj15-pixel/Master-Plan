@@ -58,13 +58,17 @@
     const t=row-i;
     return centres[i]+t*t*(3-2*t)*((centres[i+1]??centres[i])-centres[i]);
   }
-  function bankStrip(z,a,b,h,col,layer=0){
-    const u=creek(z),v=creek(z+2);
-    const p=[u+a,h,z],q=[v+a,h,z+2],r=[v+b,h,z+2],s=[u+b,h,z];
-    tri(p,q,r,col,layer);tri(r,s,p,col,layer);
-  }
   function water(){
-    for(let z=-600;z<608;z+=2)bankStrip(z,-5,5,-.36,0x45969c,6);
+    // U stays fixed across successive sections. V follows the centreline
+    // in metres so a ripple keeps its speed as the channel turns.
+    let distance=0;
+    for(let z=-600;z<608;z+=2){
+      const x=creek(z),end=creek(z+2),next=distance+Math.hypot(end-x,2);
+      const p=[x-5,-.36,z],q=[end-5,-.36,z+2],r=[end+5,-.36,z+2],s=[x+5,-.36,z];
+      tri(p,q,r,0x45969c,6,[[0,distance],[0,next],[1,next]]);
+      tri(r,s,p,0x45969c,6,[[1,next],[1,distance],[0,distance]]);
+      distance=next;
+    }
   }
   // Stitch the grass to both banks instead of covering the water with a
   // continuous ground plane. Keep the gravel toe just under the waterline.
@@ -492,7 +496,7 @@
   }
   function street(c,x,z){
     const arms=directions.map(([a,b])=>roadAt(c.x+a,c.y+b));
-    if(c.x===0)arms[3]=true;
+    if(c.x===0||x===northEnd.path[0][0]+8&&z===northEnd.path[0][1])arms[3]=true;
     if(c.x===23)arms[1]=true;
     const bridge=c.t==='bridge';
     const slab=(a,b,w,d)=>{
@@ -728,19 +732,25 @@
   // The west walk follows the back property line to the public sidewalk.
   function schoolGrounds(){
     solid('schoolLink',8,48.35,3.4,2.58);
-    const start=-25.64,end=17.2;
-    box((start+end)/2,-.12,55.75,end-start,.2,1.54,stone,0,true);
+    const start=-24,end=17.7,front=54.98,back=57.38,sidewalk=73.64;
+    box((start+end)/2,-.12,(front+back)/2,end-start,.2,back-front,stone,0,true);
+    record?.('schoolApron',(start+end)/2,(front+back)/2,end-start,back-front);
     for(const x of [0,16]){
+      // Paired walks connect both stoops to Pine Street across the open lawn.
+      const l=x-1.7,r=x+1.7;
+      box(x,-.12,(back+72)/2,r-l,.2,72-back,stone,0,true);
+      quad([l,.08,72],[l,curbHeight,sidewalk],[r,curbHeight,sidewalk],[r,.08,72],stone);
+      record?.('schoolWalk',x,(back+sidewalk)/2,r-l,sidewalk-back);
       box(x,-.12,54.6,2.4,.2,.76,stone,0,true);
       record?.('schoolEntry',x,54.6,2.4,.76);
     }
     // West apron rises six centimetres at the street.
-    quad([start,.141,54.98],[start,.141,56.52],[-24,.081,56.52],[-24,.081,54.98],stone);
+    quad([-25.64,curbHeight,front],[-25.64,curbHeight,back],[start,.08,back],[start,.08,front],stone);
     for(const x of [-5.6,-3.4,3.4,5.6,11.7,20.3]){
       for(let i=0;i<7;i++)spray(x-.75+i*.25,-.09,53.53+.14*Math.sin(i*2),.48,i,17);
     }
     const oldSeed=seed;
-    for(const [x,z,r] of [[-9,42,3.4],[8,40,2.65],[22.7,53.7,2.3],[-4,28,2.8],[21,28,3.5]])tree(x,z,r);
+    for(const [x,z,r] of [[-9,42,3.4],[8,40,2.65],[22.7,49,2.3],[-4,28,2.8],[21,28,3.5]])tree(x,z,r);
     seed=oldSeed;
     box(8,-.12,53.3,1.1,.39,1.1,stone);
     box(8,.27,53.3,.09,7,.09,0xb6b9b7);

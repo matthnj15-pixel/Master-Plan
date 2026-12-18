@@ -66,3 +66,13 @@ Open Graphics to choose a preset or toggle Stats. High is the default for each v
 Device density and resource limits can reduce these targets. Sustained slow frames lower resolution during movement and animation. Pause requests full preset quality. The viewer measures submitted frames over a rolling interval. Triangle and draw counts describe one rendered frame, including shadow and screen passes when issued. A cached scene can have a much lower count. Memory estimates cover mesh buffers, materials, shadows and active offscreen targets, excluding driver overhead, browser compositing, and CPU memory.
 
 For Safari checks, compare a slow walk on Main Street with a stationary view, orbit around Homes, and inspect a College lantern at night. Repeat with rain and compare High and Ultra during sustained movement.
+
+## School frontage, creek and North End (MP-104 through MP-106)
+
+Both entrances face a public lawn. Millbrooke excludes the two frontage cells from automatic growth. New towns place the two displaced houses elsewhere. The starting-town viewer shows this arrangement even if a saved campaign retains its earlier layout. Creek distance increases toward positive Z. Texture motion follows that distance across each bend.
+
+North End is an unapproved development preview in the read-only study. Choose North End or look west from the northern end of College Avenue. Its five homes, curved street and turning circle do not affect campaign totals, roads or approvals.
+
+The authoring dependency [CityGen](https://github.com/hxtnv/citygen) by hxtnv (MIT, 0.1.1) supplies street samples, road widths, facing, and lot positions. To regenerate, edit neighborhoods/north-end.json, run npm ci, then node scripts/neighborhood.mjs and node --test tests/neighborhood.test.mjs. Commit the recipe and generated plan together. The offline shell includes the resulting coordinates and uses Millbrooke's meshes. Pages can rebuild without installing the generator. No third-party renderer is bundled.
+
+The first recipe fits a west-facing, flat residential site. Its kit names existing home models and reserves space for their gardens. A new building family needs its own mesh, footprint, access and clearance checks before the authoring tool can accept it. Preserve civic approaches before allocating private lots. Terrain grading, arbitrary connectors and edits to live campaign parcels remain future work.
