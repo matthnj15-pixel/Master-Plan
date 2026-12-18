@@ -125,6 +125,7 @@ test('MP-090 MP-092 MP-093 MP-094 MP-095 MP-096 MP-097 MP-099 Millbrooke matches
     assert.ok(of(kind).length>=count,kind);
   const first=actors(0,-158,2,0).slice();
   assert.ok(first.every(Number.isFinite));
+  assert.ok(actors(0,-158,2,0,18).some((n,i)=>n!==first[i]),"Clock hands follow the selected hour while paused");
   assert.notEqual(actors(1,-158,2,0)[0],first[0]);
   assert.deepEqual(actors(0,-158,2,0),first);
   assert.ok(of('hedge').length>20);

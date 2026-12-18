@@ -176,7 +176,7 @@ function renderer(canvas,gl,scene){
           float ripple=detail.r-.84;
           vec3 reflection=mix(vec3(.25,.33,.36),vec3(.72,.82,.87),smoothstep(.14,.38,-direction.y+ripple));
           lit=mix(vec3(.055,.315,.35),reflection,pow(1.-abs(direction.y),3.))+.16*ripple;
-          lit+=vec3(1.,.88,.64)*smoothstep(.91,1.,dot(direction,normalize(vec3(.66,-.24,.72)))+ripple*.26);
+          lit+=daylight*(1.-wet)*vec3(1.,.88,.64)*smoothstep(.91,1.,dot(reflect(direction,vec3(0.,1.,0.)),sunDir)+ripple*.26);
         }
         else if(coord.z<1.5){
           // Resolve recessed courses even when the texture mip blends
@@ -427,7 +427,7 @@ function renderer(canvas,gl,scene){
     }
     if(cached)copy(scenery.framebuffer,composite.framebuffer,width,height,mask);
     draw(fixed,scene.waterCount*12,null,scene.waterFirst);
-    const people=actors(time,x,y,z);
+    const people=actors(time,x,y,z,hour);
     gl.bindBuffer(gl.ARRAY_BUFFER,mobile);gl.bufferData(gl.ARRAY_BUFFER,people,gl.DYNAMIC_DRAW);
     draw(mobile,people.length);
     if(rain){

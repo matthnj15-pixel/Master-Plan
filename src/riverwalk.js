@@ -273,6 +273,7 @@ function surfaces(gl,footprints){
 function district(record){
   // Bake the streets into one static buffer. Coordinates are in metres, Y up.
   let data=[],seed=312;
+  const clockFaces=[];
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
   const pick=a=>a[Math.floor(random()*a.length)];
   function tri(a,b,c,color,material=0,uv=null){
@@ -878,8 +879,8 @@ function district(record){
   const town=packed.subarray(0,used);
   gradeTown(town,groups);
   /*STREETLIFE*/
-  function groundedActors(time,x,y,z){
-    const vertices=actors(time,x,y-elevation(x,z),z);
+  function groundedActors(time,x,y,z,hour=14){
+    const vertices=actors(time,x,y-elevation(x,z),z,hour);
     for(let i=0;i<vertices.length;i+=12)
       vertices[i+1]+=elevation(vertices[i],vertices[i+2]);
     return vertices;

@@ -69,7 +69,7 @@
   }
   const traffic=new Map();
   let mobileData=new Float32Array(256*1024);
-  function actors(t,eyeX,eyeY,eyeZ){
+  function actors(t,eyeX,eyeY,eyeZ,hour){
     let offset=0;
     for(let i=0;i<16;i++){
       const s=i%2?1:-1,x=s*((t*(i<10?6:10)+3*Math.sin(t*.66+i)+i*43+158)%440-220),z=s*1.92+(i<10?0:144);
@@ -90,6 +90,7 @@
       offset+=body.length;
     }
     data=[];
+    for(const face of clockFaces)face(hour);
     // Separate lanes let people pass one another on both sides of the street.
     for(let i=0;i<37;i++){
       const dir=i%2?1:-1,onCampus=i>=26;
