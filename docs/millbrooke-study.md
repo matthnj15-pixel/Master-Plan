@@ -26,7 +26,7 @@ The scenery outside the grid, crops, vehicles, and people are illustrative. The 
 
 ## Flying over a neighborhood
 
-In Aerial, drag right to move the camera right or drag up to travel forward across the ground. Pinch around a block to descend toward it. The minus and plus buttons zoom around the current focus. Select Orbit to rotate or tilt around that same block. Select Orbit again to return to pan. Aerial restores the town overview. The normal planning map keeps its own controls.
+In Aerial, drag the town with one finger. Pinch around a block to descend toward it, twist two fingers to turn the map, or slide both up together to tilt toward the horizon. Slide down to look straight down. The minus and plus buttons zoom around the current focus. Select Orbit to rotate or tilt around that same block. Select Orbit again to return to pan. Aerial restores the town overview. The normal planning map keeps its own controls.
 
 With the canvas focused, arrow keys pan, Shift plus arrows orbits, plus and minus zoom, and Home resets the view. On foot, arrows turn the camera. Pause holds traffic and pedestrians still while you inspect the neighborhood.
 

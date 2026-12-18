@@ -1,3 +1,40 @@
+  // MP-092. The campus paths follow shared parcel edges. One parcel owns each
+  // strip, and the shorter strips meet the continuous north-south paths.
+  const campusHalf=8,campusPathHalf=.9,campusFloor=-.085;
+  function campusSurface(left,right,near,far){
+    const w=right-left,d=far-near,x=(left+right)/2,z=(near+far)/2;
+    record?.('campusPath',x,z,w,d);
+    box(x,-.12,z,w,campusFloor+.12,d,stone,0,true);
+  }
+  function campusRamp(left,right,near,far,first,last,eastward){
+    record?.('campusPath',(left+right)/2,(near+far)/2,right-left,far-near);
+    const corners=[
+      [left,first,near],[left,eastward?first:last,far],
+      [right,last,far],[right,eastward?last:first,near]
+    ];
+    tri(corners[0],corners[1],corners[2],stone,3);
+    tri(corners[2],corners[3],corners[0],stone,3);
+    const sides=eastward?[1,3]:[0,2];
+    for(const i of sides){
+      const a=corners[i],b=corners[(i+1)%4];
+      quad([a[0],-.12,a[2]],[b[0],-.12,b[2]],b,a,stone);
+    }
+  }
+  function campusGrid(x,z){
+    const edge=campusHalf,half=campusPathHalf;
+    const west=x-edge,east=x+edge,near=z-edge,far=z+edge;
+    const firstRow=z===world(2),lastRow=z===world(7);
+    const start=near-(firstRow?half:0),end=far+(lastRow?half:0);
+    campusSurface(west-half,west+half,start,end);
+    if(x===world(19))campusSurface(east-half,east+half,start,end);
+    campusSurface(west+half,east-half,near-half,near+half);
+    if(lastRow)campusSurface(west+half,east-half,far-half,far+half);
+    if(x===world(15)&&[world(3),world(5),world(7)].includes(z)){
+      const streetEdge=world(14)+6.36;
+      campusRamp(streetEdge,west-half,near-half,near+half,.14,campusFloor,true);
+    }
+  }
+
   // MP-090. Local facade coordinates run left to right as viewed from the
   // street. Turn the same masonry details around the four sides of a hall.
   function landmark(kind,x,z,variant=0){
@@ -70,9 +107,12 @@
       }
     }
     if(kind==='quad'){
-      put(0,.03,0,2,0,16,stone);
+      campusGrid(x,z);
+      const reach=campusHalf-campusPathHalf;
+      campusSurface(x-1,x+1,z-reach,z+reach);
+      campusSurface(x-reach,x-1,z-1,z+1);
+      campusSurface(x+1,x+reach,z-1,z+1);
       for(const s of [-1,1]){
-        put(s*4.5,.03,0,7,0,2,stone);
         tree(x+s*4.4,z+s*4.35,1.94);
         for(let j=-2;j<=2;j++)spray(x+s*4+j*.64,0,z-s*4.3,.61,j*.26,17);
         if(variant%2===0){
@@ -111,11 +151,26 @@
           sash(i*(along-1.35)/count,.99+j*3.36,1.14,1.91,civic);
         }
         if(side===front){
-          entrance(5.36,3.21,Math.min(1.85,6.6-depth));
-          block(0,.045,(8-depth)/2,5.52,.055,8-depth,stone);
+          const canopy=Math.min(1.85,6.6-depth);
+          entrance(5.36,3.21,canopy);
+          if(civic)block(0,.045,(8-depth)/2,5.52,.055,8-depth,stone);
+          else {
+            const reach=campusHalf-campusPathHalf,apron=depth+canopy-.45;
+            block(0,-.12,(depth+.09+apron)/2,5.52,.135,apron-depth-.09,stone);
+            if(side===0){
+              record?.('door',x,z+depth+.24,.1,.1);
+              record?.('campusPath',x,z+(depth+.09+apron)/2,5.52,apron-depth-.09);
+              campusRamp(x-1.3,x+1.3,z+apron,z+reach,.015,campusFloor,false);
+            }else{
+              record?.('door',x-depth-.24,z,.1,.1);
+              record?.('campusPath',x-(depth+.09+apron)/2,z,apron-depth-.09,5.52);
+              campusRamp(x-reach,x-apron,z-1.3,z+1.3,campusFloor,.015,true);
+            }
+          }
         }
       }
       if(!civic){
+        campusGrid(x,z);
         tree(x+5.82,z+5.81,1.02);
         return;
       }

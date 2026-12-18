@@ -81,7 +81,7 @@ test('MP-089 Stable keeps the Riverwalk launcher unavailable',async t=>{
   assert.equal(await page.locator('#visitRiver').isVisible(),false);
 });
 
-test('MP-090 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
+test('MP-090 MP-092 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
   const {readFileSync}=await import('node:fs');
   const {runInNewContext}=await import('node:vm');
   const read=name=>readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8');
@@ -126,6 +126,28 @@ test('MP-090 Millbrooke matches the starting map and keeps buildings and trees c
   for(const [i,a] of reserved.entries()){
     for(const b of reserved.slice(i+1))assert.ok(!overlaps(a,b),JSON.stringify([a,b]));
   }
+  const paths=of('campusPath');
+  const connects=(a,b)=>2*Math.abs(a.x-b.x)<=a.w+b.w+1e-5&&2*Math.abs(a.z-b.z)<=a.d+b.d+1e-5;
+  const links=paths.filter(p=>of('walk').some(w=>connects(p,w)));
+  assert.equal(links.length,3);
+  const visited=new Set([links[0]]);
+  for(const p of visited)for(const q of paths)if(connects(p,q))visited.add(q);
+  assert.equal(visited.size,paths.length);
+  assert.equal(of('door').length,20);
+  for(const door of of('door'))assert.ok(paths.some(p=>overlaps(p,door)));
+  for(const [i,p] of paths.entries()){
+    for(const other of [...paths.slice(i+1),...of('college'),...of('tree'),...reserved])
+      assert.ok(!overlaps(p,other),JSON.stringify([p,other]));
+  }
+  for(const trunk of of('forestTrunk')){
+    assert.ok(Math.abs(trunk.x-creek(trunk.z))>5.5);
+    assert.ok(reserved.every(b=>!overlaps(trunk,b)));
+  }
+  assert.equal(of('pasture').length,2);
+  for(const p of of('pasture')){
+    assert.ok(p.z-p.d/2>158&&p.z+p.d/2<179&&p.x-p.w/2>136&&p.x+p.w/2<199);
+    assert.ok(Math.abs(p.x-166)>p.w/2+2);
+  }
   const solids=['house','porch','shop','tree','college','school','vacant','civic','barn','silo','stack','auto'].flatMap(of);
   for(const [i,a] of solids.entries()){
     for(let z=a.z-a.d/2;z<=a.z+a.d/2;z+=.1)assert.ok(Math.abs(a.x-creek(z))>=5+a.w/2,JSON.stringify(a));
@@ -137,7 +159,7 @@ test('MP-090 Millbrooke matches the starting map and keeps buildings and trees c
   }
 });
 
-test('MP-091 aerial controls move the ground target, invert orbit, zoom locally and reset independently of walking',async()=>{
+test('MP-091 MP-092 aerial controls move the ground target, invert orbit, zoom locally and reset independently of walking',async()=>{
   const {readFileSync}=await import('node:fs');
   const {runInNewContext}=await import('node:vm');
   const src=readFileSync(new URL('../src/riverwalk.js',import.meta.url),'utf8');
@@ -146,15 +168,18 @@ test('MP-091 aerial controls move the ground target, invert orbit, zoom locally 
   const button=()=>({style:{},setAttribute(){}});
   const mode=button(),moves=[-1,1].map(move=>({...button(),dataset:{move:String(move)}}));
   const dialog={querySelector:k=>k==='[data-orbit]'?mode:button(),querySelectorAll:k=>k==='[data-move]'?moves:[]};
-  const api=runInNewContext(controls+'\n({read:()=>({...camera,...(flight?{target:{...flight}}:{})}),view,pan,zoom,look});',
+  const api=runInNewContext(controls+'\n({read:()=>({...camera,...(flight?{target:{...flight}}:{})}),view,pan,zoom,look,hit});',
     {canvas,dialog,pause:button(),matchMedia:()=>({matches:true})});
   const drag=(x,y)=>{const p={pointerId:1,clientX:200,clientY:300};canvas.onpointerdown(p);
     canvas.onpointermove({...p,clientX:200+x,clientY:300+y});canvas.onpointerup(p);};
   const start=api.read();
+  const point=api.hit(200,300);
   drag(55,42);
   const moved=api.read();
-  assert.ok(moved.target.x>start.target.x&&moved.target.z>start.target.z);
+  assert.ok(moved.target.x<start.target.x&&moved.target.z<start.target.z);
   assert.equal(moved.yaw,start.yaw);
+  const after=api.hit(255,342);
+  assert.ok(Math.hypot(point.x-after.x,point.z-after.z)<1e-6);
   mode.getBoundingClientRect=()=>({left:10,right:90,top:0,bottom:44});
   const tap={isPrimary:true,pointerType:'touch',pointerId:3,clientX:50,clientY:20};
   mode.onpointerdown(tap);mode.onpointercancel();mode.onpointerup(tap);
@@ -178,6 +203,23 @@ test('MP-091 aerial controls move the ground target, invert orbit, zoom locally 
   assert.ok(api.read().target.x>10);
   assert.equal(api.read().target.distance,135);
   canvas.onpointercancel(touch(1,200));canvas.onlostpointercapture(touch(2,360));
+  api.view('aerial');
+  canvas.onpointerdown(touch(1,140));canvas.onpointerdown(touch(2,260));
+  canvas.onpointermove({...touch(1,140),clientY:252});
+  canvas.onpointermove({...touch(2,260),clientY:252});
+  assert.ok(api.read().pitch>start.pitch);
+  assert.equal(api.read().yaw,start.yaw);
+  assert.equal(api.read().target.distance,start.target.distance);
+  api.view('aerial');
+  canvas.onpointerdown(touch(1,140));canvas.onpointerdown(touch(2,260));
+  canvas.onpointermove({...touch(1,152),clientY:264});
+  canvas.onpointermove({...touch(2,248),clientY:336});
+  const turned=api.read();
+  assert.ok(turned.yaw<start.yaw-.6);
+  assert.equal(turned.pitch,start.pitch);
+  assert.equal(turned.target.distance,270);
+  assert.ok(Math.abs(turned.target.x)<.001&&Math.abs(turned.target.z-8)<.001);
+  api.view('aerial');
   api.pan(1e5,-1e5);api.zoom(500);api.look(0,5);
   const limit=api.read();
   assert.ok(limit.y>=25.99&&limit.target.x<=199&&limit.target.z>=-183);
