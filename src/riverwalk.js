@@ -273,6 +273,7 @@ function surfaces(gl,footprints){
 function district(record){
   // Bake the streets into one static buffer. Coordinates are in metres, Y up.
   let data=[],seed=312;
+  const clockFaces=[];
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
   const pick=a=>a[Math.floor(random()*a.length)];
   function tri(a,b,c,color,material=0,uv=null){
@@ -865,6 +866,8 @@ function district(record){
   }
   // The creek moves through its shader. Keep its vertices on the GPU and
   // draw them after the scenery copy, without rebuilding the banks each frame.
+  streetLife();
+  flush(0,0);
   // A distant full-screen triangle fills only uncovered sky. The static
   // cache includes it, so walking actors never trigger cloud generation.
   tri([-1,-1,0],[3,-1,0],[-1,3,0],0xffffff,-1);
@@ -874,455 +877,18 @@ function district(record){
   const waterCount=data.length/12;
   flush(0,0,'water');
   const town=packed.subarray(0,used);
-  // Coordinates run from rear to front along u. The same body can park
-  // perpendicular to the street or drive in either lane.
-  function vehicle(x,z,id,dir,parked,close){
-    const wagon=id%3===0,pickup=id%3===1;
-    const color=[0x96352a,0xeee6d6,0x45637b,0x827c73,0x224441,0x324157,0xcea34f][id%7];
-    const at=(u,y,v)=>parked?[x+v,y+.03,z+u]:[x+dir*u,y,z+v];
-    const block=(u,y,v,w,h,d,c)=>{
-      const [px,py,pz]=at(u,y,v);
-      box(px,py,pz,parked?d:w,h,parked?w:d,c);
-    };
-    const rear=pickup?-.58:wagon?-1.98:-1.55,roofBack=rear+(wagon?.12:.36),height=wagon?1.72:pickup?1.68:1.46;
-    const end=pickup?2.31:2.14;
-    block(0,.29,0,end*2,.59,1.84,color);
-    block(0,.24,0,end*2+.025,.15,1.81,0x242831);
-    block((roofBack+.57)/2,height,0,.57-roofBack,.085,1.49,color);
-    for(const a of [-1,1]){
-      const u=a>0?1.21:rear,t=a>0?.57:roofBack;
-      quad(at(u,.88,-.88),at(u,.88,.88),at(t,height,.74),at(t,height,-.74),glass);
-      quad(at(rear,.88,.88*a),at(1.21,.88,.88*a),at(.57,height,.74*a),at(roofBack,height,.74*a),glass);
-      block(-.2,.88,.802*a,.092,height-.88,.09,metal);
-      block(end,.61,a*.65,.05,.16,.39,0xfff5d7);
-      block(-end,.53,a*.72,.06,.26,.27,0xd63621);
-      if(pickup)block(-1.47,.88,.86*a,1.68,.14,.12,color);
-      for(const b of [-1,1]){
-        const axle=b*1.42;
-        const point=(j,r,v)=>at(axle+r*Math.cos(j*Math.PI/5),.35+r*Math.sin(j*Math.PI/5),v*a);
-        for(let j=0;j<10;j++){
-          tri(point(0,0,.968),point(j,.35,.968),point(j+1,.35,.968),0x1d2125);
-          if(close){
-            quad(point(j,.35,.77),point(j+1,.35,.77),point(j+1,.35,.97),point(j,.35,.97),0x242528);
-            tri(point(0,0,.977),point(j,.207,.977),point(j+1,.207,.977),j%2?0x999d9c:0x697479);
-          }
-        }
-      }
-      if(close){
-        block(.81,.96,a*.985,.21,.13,.23,color);
-        block(.11,.785,a*.926,.22,.042,.037,stone);
-      }
-    }
-    if(pickup)block(-1.45,.88,0,1.64,.04,1.6,metal);
-    block(end,.47,0,.055,.3,.79,0x262d30);
-    block(-end,.42,0,.07,.18,.41,paint);
-    block(0,.023,0,end*1.88,0,1.79,0x363639);
+  gradeTown(town,groups);
+  /*STREETLIFE*/
+  function groundedActors(time,x,y,z,hour=14){
+    const vertices=actors(time,x,y-elevation(x,z),z,hour);
+    for(let i=0;i<vertices.length;i+=12)
+      vertices[i+1]+=elevation(vertices[i],vertices[i+2]);
+    return vertices;
   }
-  // Build the bodywork once. Only horizontal positions change in traffic.
-  const circuit=promenade.reduce((sum,row)=>sum+row[4],0);
-  function student(t,id,dir){
-    let distance=(id*circuit/9+dir*t*1.13%circuit+circuit)%circuit;
-    for(const [x,z,u,v,length] of promenade){
-      if(distance<=length){
-        const a=(u-x)/length,b=(v-z)/length;
-        return [x+a*distance-b*dir*.51,z+b*distance+a*dir*.51,a,b];
-      }
-      distance-=length;
-    }
-    return [promenade[0][0],promenade[0][1],1,0];
-  }
-  const traffic=new Map();
-  let mobileData=new Float32Array(256*1024);
-  function actors(t,eyeX,eyeY,eyeZ){
-    let offset=0;
-    for(let i=0;i<16;i++){
-      const s=i%2?1:-1,x=s*((t*(i<10?6:10)+i*43+158)%440-220),z=s*1.92+(i<10?0:144);
-      const close=(eyeX-x)**2+eyeY**2+(eyeZ-z)**2<42**2;
-      const key=i+(close?16:0);
-      if(!traffic.has(key)){
-        data=[];
-        vehicle(0,z,i,s,false,close);
-        traffic.set(key,new Float32Array(data));
-      }
-      const body=traffic.get(key);
-      if(offset+body.length>mobileData.length){
-        const larger=new Float32Array(mobileData.length*2);
-        larger.set(mobileData);mobileData=larger;
-      }
-      mobileData.set(body,offset);
-      for(let j=0;j<body.length;j+=12)mobileData[offset+j]+=x;
-      offset+=body.length;
-    }
-    data=[];
-    // Tapered rings connect at the walking joints. Phase offsets keep neighbours out of sync.
-    for(let i=0;i<35;i++){
-      const direction=i%2?1:-1;
-      const [x,z,tx,tz]=i<26?[direction*((i*17+t*1.18)%130-65),[4.98,-5.2,5.7,-5.75][i%4],1,0]:student(t,i-26,direction);
-      const y=i>=26?-.06:Math.abs(x+32)<4||(z<0&&Math.abs(x-48)<4) ? .03 : .16;
-      const phase=t*5.7+i,sway=Math.sin(phase),bob=.034*Math.abs(sway);
-      const skin=[0xbd8158,0x754835,0xe4b792][i%3],hair=[0x483328,0x201a18,0x794631,0xc29456][i%4];
-      const coat=[0x973e32,0x32616a,0xd79132,0xe7d8bd,0x3c5748][i%5];
-      if((eyeX-x)**2+eyeY**2+(eyeZ-z)**2>24**2){
-        box(x,y+.78,z,.28,.67,.42,coat);
-        box(x,y+1.45,z,.22,.28,.21,skin);
-        box(x,y+1.67,z,.24,.1,.24,hair);
-        for(const a of [-1,1])box(x+.11*a*sway,y,z+.1*a,.13,.8,.135,metal);
-        continue;
-      }
-      const personStart=data.length;
-      function section(a,b,ra,rb,col){
-        const ring=(p,r)=>[[1,0],[.55,1],[-.55,1],[-1,0],[-.55,-1],[.55,-1]].map(([u,v])=>
-          [x+p[0]+u*r[0],y+p[1],z+p[2]+v*r[1]]);
-        const lower=ring(a,ra),upper=ring(b,rb);
-        for(let j=0;j<6;j++){
-          const k=(j+1)%6;
-          quad(lower[j],upper[j],upper[k],lower[k],col);
-        }
-      }
-      const hip=[0,.84+bob,0],shoulder=[.03*direction,1.4+bob,0];
-      section(hip,shoulder,[.16,.165],[.13,.2],coat);
-      section(shoulder,[.04*direction,1.49+bob,0],[.13,.2],[.075,.084],coat);
-      const head=[.06*direction,1.67+bob,0];
-      section([.04*direction,1.49+bob,0],head,[.085,.072],[.134,.106],skin);
-      section(head,[.03*direction,1.79+bob,0],[.144,.118],[.001,.001],hair);
-      for(const a of [-1,1]){
-        const stride=a*sway,ankle=[stride*.29,.07+.12*Math.max(0,-a*direction*Math.cos(phase)),a*.088];
-        const knee=[stride*.14+.079*direction,.45+bob,a*.09];
-        section(ankle,knee,[.052,.049],[.07,.068],metal);
-        section(knee,[0,.88+bob,a*.083],[.07,.068],[.107,.09],metal);
-        box(x+ankle[0]+.044*direction,y+ankle[1]-.066,z+ankle[2],.217,.089,.113,0x312821);
-        const elbow=[-stride*.13,1.09+bob,a*.233];
-        section(elbow,[.03*direction,1.4+bob,a*.175],[.06,.051],[.087,.073],coat);
-        section([.07*direction-stride*.24,.82+bob,a*.232],elbow,[.04,.042],[.055,.053],skin);
-      }
-      if(i>=26)for(let j=personStart;j<data.length;j+=12){
-        const dx=data[j]-x,dz=data[j+2]-z,nx=data[j+3],nz=data[j+5];
-        data[j]=x+tx*dx-tz*dz;data[j+2]=z+tz*dx+tx*dz;
-        data[j+3]=tx*nx-tz*nz;data[j+5]=tz*nx+tx*nz;
-      }
-    }
-    if(offset+data.length>mobileData.length){
-      const larger=new Float32Array(offset+data.length);
-      larger.set(mobileData);mobileData=larger;
-    }
-    mobileData.set(data,offset);
-    return mobileData.subarray(0,offset+data.length);
-  }
-  return {town,actors,footprints,groups,creek,waterFirst,waterCount};
+  return {town,actors:groundedActors,footprints,groups,creek,waterFirst,waterCount,elevation};
 }
 
-function renderer(canvas,gl,scene){
-  // Orthographic light pass and perspective camera share a world-space basis.
-  const program=gl.createProgram();
-  function shader(type,source){
-    const sh=gl.createShader(type);
-    gl.shaderSource(sh,'#version 300 es\nprecision highp float;\n'+source);
-    gl.compileShader(sh);
-    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
-    gl.attachShader(program,sh);gl.deleteShader(sh);
-  }
-  shader(gl.VERTEX_SHADER,`
-    layout(location=0) in vec3 pos;
-    layout(location=1) in vec3 normal;
-    layout(location=2) in vec3 color;
-    layout(location=3) in vec3 surface;
-    out vec3 texCoord,ray,wall;
-    uniform vec3 eye,forward,rightward;
-    uniform vec2 scale;
-    uniform bool depthPass;
-    out vec3 lightPos,albedo;
-    out float distanceToEye,diffuse;
-    void main(){
-      if(surface.z<0.){
-        gl_Position=vec4(pos.xy,.999999,1.);
-        vec2 uv=pos.xy/scale;
-        ray=forward+uv.x*rightward+uv.y*cross(rightward,forward);
-        texCoord=surface;
-        return;
-      }
-      vec3 sun=normalize(vec3(-.64,1.,.52));
-      vec3 r=normalize(cross(sun,vec3(0,1,0)));
-      lightPos=vec3(dot(pos,r),dot(pos,cross(r,sun)),-dot(pos,sun))/132.;
-      vec3 p=pos-eye;
-      float d=dot(p,forward);
-      // Preserve centimetre-scale separation between paving and grass from
-      // across town. The aerial camera always clears the tallest roof.
-      float nearPlane=eye.y>=25. ? 2. : .1;
-      float farPlane=910.;
-      float clip=((farPlane+nearPlane)*d-2.*farPlane*nearPlane)/(farPlane-nearPlane);
-      gl_Position=depthPass?vec4(lightPos,1.):vec4(vec2(dot(p,rightward),dot(p,cross(rightward,forward)))*scale,clip,d);
-      distanceToEye=d;ray=p;wall=normal;
-      diffuse=max(0.,dot(normal,sun));
-      albedo=color;texCoord=surface;
-    }`);
-  shader(gl.FRAGMENT_SHADER,`
-    in vec3 lightPos,albedo;
-    uniform vec3 eye;
-    in vec3 texCoord,ray,wall;
-    uniform highp sampler2DArray materials;
-    uniform float seconds;
-    in float distanceToEye,diffuse;
-    uniform highp sampler2DShadow shadows;
-    uniform bool depthPass;
-    out vec4 pixel;
-    vec3 skyColor(vec3 dir){
-      float up=max(.0,dir.y);
-      vec2 air=dir.xz/(up+.18);
-      vec3 base=mix(vec3(.93,.91,.84),vec3(.24,.52,.78),pow(up,.52));
-      float glow=max(.0,dot(dir,normalize(vec3(-.64,1.,.52))));
-      vec2 clouds=air*vec2(.28,.41)+vec2(.13,.32);
-      float vapor=texture(materials,vec3(clouds,27.)).r*.71
-                 +texture(materials,vec3(clouds*2.6,27.)).b*.22
-                 +texture(materials,vec3(clouds*7.4,27.)).r*.07;
-      float density=smoothstep(.505,.76,vapor)*smoothstep(.01,.21,up);
-      vec3 cloud=mix(vec3(.76,.81,.85),vec3(1.,.99,.93),smoothstep(.52,.65,vapor));
-      return mix(base,cloud,density*.88)+vec3(1.,.85,.62)*(.16*pow(glow,9.)+.46*pow(glow,350.));
-    }
-    void main(){
-      if(texCoord.z<0.){pixel=vec4(skyColor(normalize(ray)),1.);return;}
-      bool leaf=abs(texCoord.z-30.)<.5||(texCoord.z>15.5&&texCoord.z<17.5)||abs(texCoord.z-22.)<.5;
-      vec4 foliage=vec4(0.);
-      if(leaf){
-        foliage=texture(materials,texCoord);
-        // A coarse mip at a grazing angle can fill the corners of a leaf
-        // cluster. Preserve its outer contour in both light and color passes.
-        if(foliage.a<.44||(texCoord.z>29.5&&length(texCoord.xy-.5)>.49))discard;
-      }
-      if(depthPass){pixel=vec4(1.);return;}
-      vec3 uv=lightPos*.5+.5;
-      float shade=1.;
-      if(all(lessThan(abs(lightPos),vec3(1.)))){
-        shade=.04;
-        float bias=.00092+.00135*(1.-diffuse);
-        for(int i=0;i<9;i++){
-          vec2 offset=(vec2(i%3,i/3)-1.)/2048.;
-          shade+=texture(shadows,vec3(uv.xy+offset,uv.z-bias))*(.96/9.);
-        }
-      }
-      vec3 world=eye+ray;
-      // Fade at the light frustum boundary. Keep soft contact near walls
-      // and trunks even where the sun shadow map ends.
-      float edge=max(max(abs(lightPos.x),abs(lightPos.y)),abs(lightPos.z));
-      shade=mix(shade,1.,smoothstep(.84,1.,edge));
-      vec3 ambient=mix(vec3(.46,.45,.42),vec3(.54,.625,.74),wall.y*.5+.5);
-      vec3 sun=vec3(.81,.656,.425);
-      vec3 lit=albedo*(ambient+sun*diffuse*shade);
-      if(leaf){
-        float tip=1.-texCoord.y;
-        float canopy=abs(texCoord.z-30.)<.5?1.:0.;
-        float backlight=max(0.,dot(normalize(ray),normalize(vec3(-.64,1.,.52))));
-        lit=albedo*foliage.rgb/max(.64,foliage.a)*(.47+.24*tip+.38*shade);
-        lit*=1.+canopy*(.29*abs(dot(wall,normalize(vec3(-.64,1.,.52))))-.08);
-        lit+=vec3(.13,.105,.022)*backlight*shade;
-      }else if(abs(texCoord.z-19.)<.5||abs(texCoord.z-7.)<.5){
-        // Approximate the opposite streetscape at a fixed optical depth.
-        // Parallax tracks the viewer without drawing a second scene.
-        vec3 view=normalize(ray),reflection=reflect(view,wall);
-        float facing=abs(dot(view,wall));
-        float fresnel=pow(1.-min(facing,1.),3.);
-        vec3 reflected=world+reflection*(18./max(.38,facing));
-        float u=dot(reflected.xz,vec2(wall.z,-wall.x));
-        vec2 sampleUV=vec2(u,reflected.y);
-        vec3 canopy=texture(materials,vec3(sampleUV/22.,27.)).rgb;
-        float roof=3.+5.*textureLod(materials,vec3(vec2(floor(u/8.)+.5,25.5)/256.,27.),0.).g;
-        float foliage=3.+canopy.r*6.+canopy.b*2.;
-        float line=max(roof,foliage);
-        vec3 buildings=vec3(.22,.23,.235)+.09*canopy.r;
-        vec3 trees=mix(vec3(.11,.18,.13),vec3(.28,.36,.21),canopy.b);
-        vec3 beyond=mix(buildings,trees,smoothstep(roof-.2,roof+.3,foliage));
-        beyond=mix(vec3(.27,.26,.235),beyond,smoothstep(-.5,.5,reflected.y));
-        vec3 sky=skyColor(reflection)*vec3(.8,.92,.98);
-        vec3 scene=mix(beyond,sky,smoothstep(line-.38,line+.38,reflected.y));
-        vec3 interior=texCoord.z>18.5?vec3(.083,.119,.138):texture(materials,texCoord).rgb;
-        if(texCoord.z>18.5&&albedo.r>.8)interior=albedo*.69;
-        float grime=texture(materials,vec3(texCoord.xy*1.7,27.)).r;
-        lit=mix(interior,scene,.31+.55*fresnel+.065*grime);
-        lit+=vec3(.026,.031,.035)*shade;
-      }else if(texCoord.z>.5){
-        vec3 coord=texCoord;
-        if(abs(coord.z-6.)<.5)coord.xy+=vec2(seconds*.025,.014*sin(coord.x*22.+seconds));
-        vec3 detail=texture(materials,coord).rgb;
-        if(abs(coord.z-28.)<.5)lit=detail*(.59+.41*shade);
-        else if(abs(coord.z-25.)<.5)lit=detail*(.82+.18*shade);
-        else if(coord.z>19.5)lit*=detail*1.12;
-        else if(coord.z>17.5)lit=detail*albedo*(.83+.25*shade);
-        else if(coord.z>6.5)lit=detail*(.86+.14*shade);
-        else if(abs(coord.z-6.)<.5){
-          vec3 direction=normalize(ray);
-          float ripple=detail.r-.84;
-          vec3 reflection=mix(vec3(.25,.33,.36),vec3(.72,.82,.87),smoothstep(.14,.38,-direction.y+ripple));
-          lit=mix(vec3(.055,.315,.35),reflection,pow(1.-abs(direction.y),3.))+.16*ripple;
-          lit+=vec3(1.,.88,.64)*smoothstep(.91,1.,dot(direction,normalize(vec3(.66,-.24,.72)))+ripple*.26);
-        }
-        else if(coord.z<1.5){
-          // Resolve recessed courses even when the texture mip blends
-          // brick and mortar. Let the joint converge to its area at distance.
-          vec2 courses=coord.xy*vec2(5.,16.);
-          vec2 footprint=max(fwidth(courses),vec2(.001));
-          courses.x+=.5*mod(floor(courses.y),2.);
-          vec2 gap=abs(fract(courses)-.5);
-          vec2 joint=smoothstep(vec2(.482,.445)-footprint*.5,vec2(.482,.445)+footprint*.5,gap);
-          joint=mix(joint,vec2(.036,.11),smoothstep(.28,.96,footprint));
-          float mortar=1.-(1.-joint.x)*(1.-joint.y);
-          lit=mix(lit*detail*1.13,vec3(.68,.62,.53)*(.66+.34*shade),mortar*.74);
-        }else lit*=detail*1.075;
-      }
-      if(world.y<.38&&max(abs(world.x),abs(world.z))<248.){
-        float contact=textureLod(materials,vec3(world.xz/512.+.5,23.),.35).r;
-        lit*=mix(contact,1.,smoothstep(.07,.38,world.y));
-      }
-      if(abs(texCoord.z-5.)<.5){
-        vec3 wear=texture(materials,vec3(world.xz/17.,27.)).rgb;
-        vec2 axes=abs(mod(world.xz+8.,16.)-8.);
-        float track=min(axes.x,axes.y);
-        float tire=(1.-smoothstep(.12,.47,abs(abs(track-2.)-.85)))*smoothstep(3.2,4.6,max(axes.x,axes.y));
-        lit*=.79+.24*wear.r+.08*wear.b-.062*tire;
-      }
-      if(abs(texCoord.z-3.)<.5){
-        vec2 tile=floor(texCoord.xy);
-        vec2 f=abs(fract(texCoord.xy)-.5);
-        float stain=texture(materials,vec3(world.xz*.196,27.)).r;
-        float slab=textureLod(materials,vec3((tile+.5)/256.,27.),0.).g;
-        float joint=smoothstep(.395,.5,max(f.x,f.y));
-        float fade=1.-smoothstep(9.,39.,distanceToEye);
-        lit*=vec3(.91,.938,.966)*(.88+.19*stain+fade*(.09*(slab-.5)-.053*joint));
-      }
-      if(abs(texCoord.z-1.)<.5||abs(texCoord.z-2.)<.5||abs(texCoord.z-26.)<.5){
-        lit*=.77+.23*smoothstep(.03,1.55,world.y);
-        // Anchor weathering in world space across gables and wall sections.
-        vec2 wallUV=vec2(world.x+world.z,world.y);
-        vec3 age=texture(materials,vec3(wallUV/8.,27.)).rgb;
-        float runoff=texture(materials,vec3(wallUV*vec2(.43,.065),27.)).r;
-        float damp=(1.-smoothstep(.16,1.1+age.b,world.y))*smoothstep(.31,.69,runoff);
-        lit*=.9+.17*age.r+.065*(runoff-.5);
-        lit=mix(lit,lit*vec3(.68,.75,.67),damp*.64);
-        if(abs(texCoord.z-2.)>.5){
-          float chip=texture(materials,vec3(wallUV*.61,27.)).g;
-          lit*=1.+.115*(chip-.5);
-        }
-      }
-      if(abs(texCoord.z-4.)<.5){
-        vec3 field=texture(materials,vec3(world.xz/41.,27.)).rgb;
-        float clump=texture(materials,vec3(world.xz/6.7,27.)).b;
-        float dry=smoothstep(.29,.71,.57*field.r+.27*field.b+.16*clump);
-        vec3 lawn=mix(vec3(.79,.84,.86),vec3(1.025,.953,.88),dry);
-        lit*=lawn*(1.01+.134*clump);
-      }
-      vec3 haze=mix(lit,vec3(.84,.875,.88),smoothstep(65.,710.,distanceToEye)*.62);
-      pixel=vec4(mix(haze,vec3(.82,.89,.92),smoothstep(500.,880.,distanceToEye)),1.);
-    }`);
-  gl.linkProgram(program);
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
-  const uniform=name=>gl.getUniformLocation(program,name);
-  const pass=uniform('depthPass'),eye=uniform('eye'),forward=uniform('forward'),right=uniform('rightward'),scale=uniform('scale');
-  const seconds=uniform('seconds');
-  surfaces(gl,scene.footprints);
-  gl.uniform1i(uniform('materials'),1);
-  gl.enable(gl.DEPTH_TEST);
-  const {town,actors}=scene,fixed=gl.createBuffer(),mobile=gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER,fixed);
-  gl.bufferData(gl.ARRAY_BUFFER,town,gl.STATIC_DRAW);
-  function draw(buffer,count,visible,offset=0){
-    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-    for(let i=0;i<4;i++){
-      gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i,3,gl.FLOAT,false,48,i*12);
-    }
-    if(!visible){gl.drawArrays(gl.TRIANGLES,offset,count/12);return;}
-    let first=0,end=0;
-    for(const g of scene.groups){
-      if(!visible(g))continue;
-      if(g.first!==end){
-        if(end>first)gl.drawArrays(gl.TRIANGLES,first,end-first);
-        first=g.first;
-      }
-      end=g.first+g.count;
-    }
-    if(end>first)gl.drawArrays(gl.TRIANGLES,first,end-first);
-  }
-  const texture=gl.createTexture(),fb=gl.createFramebuffer();
-  gl.bindTexture(gl.TEXTURE_2D,texture);
-  gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,2048,2048);
-  for(const field of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,field,gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,texture,0);
-  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
-  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow target unavailable');
-  gl.bindTexture(gl.TEXTURE_2D,null);
-  gl.uniform1i(pass,1);gl.viewport(0,0,2048,2048);gl.clear(gl.DEPTH_BUFFER_BIT);
-  draw(fixed,town.length,g=>g.mode!=='far'&&g.mode!=='water'&&g.mode!=='sky');
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  gl.bindTexture(gl.TEXTURE_2D,texture);
-  gl.uniform1i(pass,0);
-  gl.clearColor(0,0,0,0);
-  // Preserve both color and depth so a walker can pass behind a cached tree.
-  // Use matching renderbuffers for depth copies across browser implementations.
-  function target(){
-    const framebuffer=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer();
-    return {framebuffer,resize(w,h){
-      gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);
-      for(const [buffer,format,attachment] of [[color,gl.RGBA8,gl.COLOR_ATTACHMENT0],[depth,gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT]]){
-        gl.bindRenderbuffer(gl.RENDERBUFFER,buffer);
-        gl.renderbufferStorage(gl.RENDERBUFFER,format,w,h);
-        gl.framebufferRenderbuffer(gl.FRAMEBUFFER,attachment,gl.RENDERBUFFER,buffer);
-      }
-      return gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
-    }};
-  }
-  const scenery=target(),composite=target();
-  let cacheWidth=0,cacheHeight=0,lastView='',cached=false;
-  function copy(from,to,w,h,mask){
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,from);
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,to);
-    gl.blitFramebuffer(0,0,w,h,0,0,w,h,mask,gl.NEAREST);
-  }
-  return function frame({x,y,z,yaw,pitch,fov},time,quality){
-    const w=canvas.clientWidth,h=canvas.clientHeight;
-    if(!w||!h)return;
-    const ratio=Math.min(devicePixelRatio,1.5,Math.sqrt(840000/(w*h)))*quality;
-    const width=Math.round(w*ratio),height=Math.round(h*ratio);
-    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
-    const mask=gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT;
-    if(width!==cacheWidth||height!==cacheHeight){
-      cacheWidth=width;cacheHeight=height;lastView='';
-      cached=scenery.resize(width,height)&&composite.resize(width,height);
-      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-    }
-    gl.viewport(0,0,width,height);
-    const c=Math.cos(yaw),s=Math.sin(yaw),k=Math.cos(pitch);
-    gl.uniform1f(seconds,time);
-    gl.uniform3f(eye,x,y,z);gl.uniform3f(forward,s*k,Math.sin(pitch),-c*k);
-    gl.uniform3f(right,c,0,s);gl.uniform2f(scale,fov*h/w,fov);
-    const key=[x,y,z,yaw,pitch,fov].join(',');
-    if(!cached||key!==lastView){
-      lastView=key;
-      gl.bindFramebuffer(gl.FRAMEBUFFER,cached?scenery.framebuffer:null);
-      gl.clear(mask);
-      draw(fixed,town.length,g=>{
-        if(g.mode==='water')return false;
-        if(g.mode==='always'||g.mode==='sky')return true;
-        const dx=g.x-x,dz=g.z-z;
-        const depth=(dx*s-dz*c)*k-y*Math.sin(pitch);
-        if(depth< -25)return false;
-        if(Math.abs(dx*c+dz*s)>Math.max(0,depth+20)*w/(fov*h)+20)return false;
-        const near=dx*dx+dz*dz+y*y<72*72;
-        return g.mode==='lot'||(g.mode==='near')===near;
-      });
-    }
-    if(cached)copy(scenery.framebuffer,composite.framebuffer,width,height,mask);
-    draw(fixed,scene.waterCount*12,null,scene.waterFirst);
-    const people=actors(time,x,y,z);
-    gl.bindBuffer(gl.ARRAY_BUFFER,mobile);gl.bufferData(gl.ARRAY_BUFFER,people,gl.DYNAMIC_DRAW);
-    draw(mobile,people.length);
-    if(cached){
-      copy(composite.framebuffer,null,width,height,gl.COLOR_BUFFER_BIT);
-      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-    }
-  };
-}
+/*ATMOSPHERE*/
 
 launch.onclick=()=>{
   const dialog=document.createElement('dialog');
@@ -1335,6 +901,15 @@ launch.onclick=()=>{
     #riverwalk button,#riverwalk canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     #riverwalk button{background:#30463f;color:#fff;min-height:44px;min-width:44px;border:1px solid #839c93;border-radius:22px;padding:5px 11px;font:600 14px system-ui;flex:1}
     #riverwalk .places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+    #riverwalk .sky{padding-block:0 6px;flex-wrap:nowrap;gap:8px}
+    #riverwalk .sky[hidden]{display:none}
+    #riverwalk .sky select{font:600 16px system-ui;color:#fff;background:#30463f;border:1px solid #839c93;min-width:0;flex:1;border-radius:14px;padding:0 8px;height:44px}
+    #riverwalk .sky output{font:600 13px system-ui;font-variant-numeric:tabular-nums;color:#f9dfa8;min-width:56px;text-align:center}
+    #riverwalk [data-rain]{flex:none;display:flex;align-items:center;gap:7px;padding:5px 9px}
+    #riverwalk [data-rain] i{width:32px;height:19px;border:1px solid #bacdc7;border-radius:12px;background:#172c27}
+    #riverwalk [data-rain] i:after{content:'';display:block;width:13px;height:13px;margin:2px;background:#fff;border-radius:50%}
+    #riverwalk [data-rain][aria-checked=true] i{background:#fae0a9;border-color:#fae0a9}
+    #riverwalk [data-rain][aria-checked=true] i:after{transform:translateX(13px);background:#1d332c}
     #riverwalk button[hidden]{display:none}
     #riverwalk button[data-view]{padding-inline:5px}
     #riverwalk button[aria-pressed=true]{background:#f9dfa8;color:#182921}
@@ -1342,6 +917,11 @@ launch.onclick=()=>{
     #riverwalk small{display:block;color:#d1e0d6;font-size:13px}
   </style>
   <section style="padding-top:max(8px,env(safe-area-inset-top))"><div style="flex:auto"><b id="riverTitle">Millbrooke · Pennsylvania</b><small>2027 · Starting town · Read-only</small></div><button data-close style="flex:none">Back</button></section>
+  <section class="sky" aria-label="Time and weather">
+    <select aria-label="Time of day" data-time><option value="14">Daylight</option><option value="18">Golden hour</option><option value="22">Night</option><option value="cycle">Day cycle</option></select>
+    <output aria-live="off" aria-label="Local time">2:00 PM</output>
+    <button data-rain role="switch" aria-checked="false">Rain<i aria-hidden="true"></i></button>
+  </section>
   <canvas tabindex="0" aria-label="Millbrooke. Drag to look around, pinch to zoom. Use arrow keys to turn or look up and down."></canvas>
   <small role="status" style="margin:8px 12px 0">Drag to look · Pinch to zoom · Hold to move</small>
   <section class="places"><button data-view="aerial">Aerial</button><button data-view="street">Main St</button><button data-view="park">Old Mill</button><button data-view="homes">Homes</button><button data-view="bridge">Bridge</button><button data-view="campus">College</button><button data-view="school">School</button><button data-view="farms">Farms</button></section>
@@ -1363,6 +943,7 @@ launch.onclick=()=>{
     cancelAnimationFrame(raf);
     dialog.querySelector('[role=status]').textContent='3D is unavailable here. Use Back to return to your planning map.';
     canvas.style.display='none';
+    dialog.querySelector('.sky').hidden=true;
     dialog.querySelectorAll('button:not([data-close])').forEach(el=>el.hidden=true);
   }
   if(!gl)return fallback();
@@ -1571,6 +1152,30 @@ launch.onclick=()=>{
   };
   // Two bounded resolution steps for sustained slow animation. Keep the HUD
   // and paused inspection at full resolution, and reset the budget on re-entry.
+  const daylight=dialog.querySelector('[data-time]'),clock=dialog.querySelector('output');
+  const weather=dialog.querySelector('[data-rain]');
+  let minute=14*60,rain=false,lastMinute=-1;
+  daylight.onchange=()=>{
+    if(daylight.value!=='cycle')minute=Number(daylight.value)*60;
+    else if(paused)setPause(false);
+    dirty=true;
+  };
+  activate(weather,()=>{
+    rain=!rain;
+    weather.setAttribute('aria-checked',String(rain));dirty=true;
+  });
+  function updateLight(dt){
+    // One simulated day in four minutes. Quantize lighting changes so the
+    // static scene can still be reused between clock ticks.
+    if(!paused&&daylight.value==='cycle')minute=(minute+dt*6)%1440;
+    const tick=Math.floor(minute/5)*5;
+    if(tick!==lastMinute){
+      const h=Math.floor(tick/60);
+      clock.textContent=(h%12||12)+':'+String(tick%60).padStart(2,'0')+(h<12?' AM':' PM');
+      lastMinute=tick;
+    }
+    return tick/60;
+  }
   let quality=1,slow=0;
   let last=0,time=0,width=0,height=0,fence;
   function tick(now){
@@ -1591,7 +1196,11 @@ launch.onclick=()=>{
         slow=dt>.05?slow+1:Math.max(0,slow-2);
         if(slow>=12){quality=quality===1 ? .82 : .68;slow=0;}
       }
-      render(camera,time,paused?1:quality);
+      const eye=flight?camera:{...camera,y:camera.y+scene.elevation(camera.x,camera.z)};
+      const hour=updateLight(dt);
+      render(eye,time,paused?1:quality,hour,rain);
+      const skyState=hour+'/'+rain;
+      if(dialog.dataset.sky!==skyState)dialog.dataset.sky=skyState;
       fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);dirty=false;last=now;dialog.dataset.ready='true';
     }
     raf=requestAnimationFrame(tick);

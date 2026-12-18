@@ -3,7 +3,47 @@
   const cell=(x,y)=>x>=0&&x<map.width&&y>=0&&y<map.height?map.grid[y*map.width+x]:null;
   const world=i=>(i-11)*16;
   const ground=0x86a45b;
-  box(0,-1,0,1600,.88,1600,ground);
+  // Survey stations across the valley. Break grades at lot boundaries and
+  // leave level benches for the barns, both bridges and the downtown grid.
+  const profile=[[-800,6],[-292,6],[-236,4],[-184,1.92],[-152,0],[-104,0],
+    [136,0],[152,.88],[184,.88],[232,4],[260,4],[300,6.4],[800,6.4]];
+  function elevation(x,z){
+    if(x>=-152&&x<=136)return 0;
+    for(let i=1;i<profile.length;i++){
+      const [b,h]=profile[i];
+      if(x<=b){
+        const [a,y]=profile[i-1];
+        return y+(x-a)*(h-y)/(b-a);
+      }
+    }
+    return profile[profile.length-1][1];
+  }
+  // The packed mesh uses three 12-float vertices per triangle. Recompute
+  // normals on slopes so the light follows the road and the field rows.
+  function gradeTown(town,groups){
+    for(const {first,count,mode} of groups){
+      if(mode==='sky'||mode==='water')continue;
+      for(let i=first*12;i<(first+count)*12;i+=36){
+        const j=i+12,k=i+24;
+        const a=elevation(town[i]),b=elevation(town[j]),c=elevation(town[k]);
+        if(!a&&!b&&!c)continue;
+        town[i+1]+=a;town[j+1]+=b;town[k+1]+=c;
+        if(a===b&&a===c)continue;
+        const u=town[j]-town[i],v=town[j+1]-town[i+1],w=town[j+2]-town[i+2];
+        const r=town[k]-town[i],s=town[k+1]-town[i+1],t=town[k+2]-town[i+2];
+        const x=v*t-w*s,y=w*r-u*t,z=u*s-v*r;
+        const length=Math.hypot(x,y,z)||1;
+        for(let n=i;n<=k;n+=12){
+          town[n+3]=x/length;town[n+4]=y/length;town[n+5]=z/length;
+        }
+      }
+    }
+  }
+  for(let i=1;i<profile.length;i++){
+    const a=profile[i-1][0],b=profile[i][0];
+    if(a===-152)continue; // The creek corridor gets its own cross section.
+    box((a+b)/2,-.12,0,b-a,0,1600,ground);
+  }
   const directions=[[0,1],[1,0],[0,-1],[-1,0]];
   function solid(kind,x,z,w,d){
     record?.(kind,x,z,w,d);
@@ -23,19 +63,46 @@
     tri(p,q,r,col,layer);tri(r,s,p,col,layer);
   }
   function water(){
-    for(let z=-600;z<608;z+=2)bankStrip(z,-5,5,-.015,0x45969c,6);
+    for(let z=-600;z<608;z+=2)bankStrip(z,-5,5,-.36,0x45969c,6);
   }
+  // Stitch the grass to both banks instead of covering the water with a
+  // continuous ground plane. Keep the gravel toe just under the waterline.
   for(let z=-600;z<608;z+=2){
-    bankStrip(z,-6,-5,-.028,0xafa185);
-    bankStrip(z,5,6,-.028,0xafa185);
+    const u=creek(z),v=creek(z+2);
+    for(const side of [-1,1]){
+      const edge=side<0?-152:-104;
+      const section=(d,h)=>[[u+side*d,h,z],[v+side*d,h,z+2]];
+      const strip=([a,b],[c,d],color,material=0)=>{
+        if(side>0){tri(a,b,d,color,material);tri(d,c,a,color,material);}
+        else{tri(c,d,b,color,material);tri(b,a,c,color,material);}
+      };
+      const toe=section(4.94,-.39),shelf=section(5.68,-.23),lip=section(6.85,-.12);
+      strip(toe,shelf,0xafa185);
+      strip(shelf,lip,0x807453);
+      strip(lip,[[edge,-.12,z],[edge,-.12,z+2]],ground,4);
+    }
+  }
+  box(-128,-.12,-700,48,0,200,ground);
+  box(-128,-.12,704,48,0,192,ground);
+  // Low, fractured shale with a broad base and an offset cap.
+  function shale(x,y,z,r){
+    const ring=(i,k,h)=>{
+      const a=i*Math.PI/3;
+      return [x+r*(k*Math.cos(a)+h*.24),y+r*h,z+r*k*.67*Math.sin(a)];
+    };
+    for(let j=0;j<6;j++){
+      const a=ring(j,.64,.35),b=ring(j+1,.64,.35);
+      quad(ring(j,1,-.28),a,b,ring(j+1,1,-.28),j%2?0x6c6860:0x807c71);
+      tri(a,[x,y+r*.43,z],b,0x999380);
+    }
   }
   // Willow clumps and gravel bars break up the banks outside bridge approaches.
   for(let z=-181;z<200;z+=2){
     if(Math.abs(z)<10||Math.abs(z-144)<10)continue;
     for(const side of [-1,1]){
       const x=creek(z)+side*5.65;
-      if(random()<.72)copse(x,z,.32+random()*.74);
-      if(random()<.32)box(x,-.04,z,.83,.14,.62,0x8e8b7a);
+      if(random()<.72)copse(x,z,.32+random()*.74,-.27);
+      if(random()<.32)shale(x,-.22,z,.57+.19*Math.sin(z));
     }
   }
   // Follow the actual bank profile, leaving the two bridge approaches clear.
@@ -52,26 +119,20 @@
         const a=j*2.4,r=.46*random(),u=x+Math.sin(a)*r,v=z+Math.cos(a)*r;
         const y=height*(.58+random()*.56);
         const tip=[u+.31*Math.sin(a),y,v+.3*Math.cos(a)];
-        tri([u-.05,-.12,v-.02],[u+.045,-.12,v+.032],tip,j%2?0x71843d:0x938f4f);
+        tri([u-.05,-.34,v-.02],[u+.045,-.34,v+.032],tip,j%2?0x71843d:0x938f4f);
         if(j%4===0)box(tip[0],y-.027,tip[2],.048,.145,.048,0x824c2d);
       }
-      if(height<.61){
-        const u=x-side*.39;
-        for(let j=0;j<7;j++){
-          const pt=i=>[u+.47*Math.cos(i*Math.PI*2/7),-.083,z+.61*Math.sin(i*Math.PI*2/7)];
-          tri(pt(j+1),pt(j),[u+.07,.19,z-.14],0x998f7c);
-        }
-      }
+      if(height<.61)shale(x-side*.39,-.31,z,.75);
     }
     seed=saved;
   }
   shoreline();
-  function copse(x,z,r){
-    spray(x,-.12,z,r,0,16,0xa8c493);
-    spray(x,-.12,z,r,1.57,16,0xb2c890);
+  function copse(x,z,r,y=-.12){
+    spray(x,y,z,r,0,16,0xa8c493);
+    spray(x,y,z,r,1.57,16,0xb2c890);
   }
 
-  // The occupied valley floor stays level. Lower hills rise beyond the farms,
+  // Lower hills rise beyond the farms,
   // while the gaps in the outer ridges follow the creek and road approaches.
   const turn=2*Math.PI;
   const smooth=(a,b,x)=>{
@@ -90,7 +151,7 @@
     const passes=roadGap+(1-roadGap)*smooth(358,428,Math.abs(x));
     return -.54+(nearRise*foothill+farRise*crest)*creekGap*passes;
   }
-  const terrainPoint=(x,z)=>[x,hillHeight(x,z),z];
+  const terrainPoint=(x,z)=>[x,hillHeight(x,z)+.42,z];
   const bands=[248,260,272,284,296,308,320,332,345,358,372,386,401,416,432,448,
     464,481,498,515,532,550,570,594,620,650,683,718];
   const sectors=128;
@@ -122,7 +183,7 @@
     for(let i=0;i<sectors;i++){
       const next=(i+1)%sectors;
       const [a,b,c,d]=[rings[j-1][i],rings[j-1][next],rings[j][next],rings[j][i]];
-      if(Math.max(a[1],b[1],c[1],d[1])<=-.54)continue;
+      if(Math.max(a[1],b[1],c[1],d[1])<=-.12)continue;
       hillside(a,b,c);hillside(c,d,a);
     }
   }
@@ -137,6 +198,19 @@
     if(near){
       const trunk=(j,h,w)=>[x+w*Math.cos(j*turn/6),y+h,z+w*Math.sin(j*turn/6)];
       for(let j=0;j<6;j++)quad(trunk(j,0,.18),trunk(j,r,.085),trunk(j+1,r,.085),trunk(j+1,0,.18),0x594432);
+      // Low shrubs and fan-shaped ferns under the canopy. Derive the
+      // placement from trunk coordinates without advancing the town seed.
+      const u=x+1.4*Math.cos(a),v=z+1.4*Math.sin(a);
+      if(Math.abs(u-creek(v))>7.4){
+        if(conifer)copse(u,v,.72+.23*Math.sin(x));
+        else for(let i=0;i<7;i++){
+          const t=a+i*turn/7,dx=Math.cos(t),dz=Math.sin(t);
+          const root=[u,-.12,v],tip=[u+.72*dx,.12+.15*Math.sin(i),v+.72*dz];
+          const p=[u+.41*dx-.09*dz,.29,v+.41*dz+.09*dx];
+          const q=[u+.41*dx+.09*dz,.29,v+.41*dz-.09*dx];
+          quad(root,p,tip,q,i%2?0x657940:0x79904c);
+        }
+      }
       record?.('forestTrunk',x,z,.36,.36);
       footprints.push({x,z,halfWidth:.31,halfDepth:.31});
     }
@@ -175,6 +249,32 @@
     spray(x,h-2.8,z,4.6+random()*4.4,angle+Math.PI/2,random()<.22?22:16,0x9cae8a);
   }
   const crops=[0xcabb68,0x799240,0xb2aa4b,0x859c4a,0xc2a36a];
+  // Split wide crop polygons at each change of pitch. Interpolate the
+  // original texture projection so the rows continue over the crest.
+  function fieldPatch(points,color,layer,uv){
+    const draw=polygon=>{
+      for(let i=2;i<polygon.length;i++){
+        const face=[polygon[0],polygon[i-1],polygon[i]];
+        tri(...face,color,layer,face.map(uv));
+      }
+    };
+    for(const [x] of profile){
+      if(!points.some(p=>p[0]<x)||!points.some(p=>p[0]>x))continue;
+      const left=[],right=[];
+      points.forEach((p,i)=>{
+        const q=points[(i+1)%points.length];
+        if(p[0]<=x)left.push(p);
+        if(p[0]>=x)right.push(p);
+        if((p[0]-x)*(q[0]-x)<0){
+          const t=(x-p[0])/(q[0]-p[0]);
+          const cut=[x,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];
+          left.push(cut);right.push(cut);
+        }
+      });
+      draw(left);points=right;
+    }
+    draw(points);
+  }
   function field(x,z,w,d,crop){
     const outline=[
       [-.5,-.46],[-.5,.25],[-.39,.5],[.35,.48],[.5,.27],[.47,-.44],[.13,-.5]
@@ -191,8 +291,8 @@
       const [a,b]=outline[i],[c,d]=outline[(i+1)%outline.length];
       const p=point(a,b,-.045),q=point(c,d,-.045);
       const r=point(c*.946,d*.94,-.042),s=point(a*.946,b*.94,-.042);
-      quad(p,q,r,s,border);
-      tri(center,s,r,col,21,[uv(center),uv(s),uv(r)]);
+      fieldPatch([p,q,r,s],border,0,uv);
+      fieldPatch([center,s,r],col,21,uv);
       // Low hedgerows along selected boundaries leave breaks at farm entrances.
       if(i===1||i===4){
         for(let k=.1;k<.95;k+=.12){
@@ -229,8 +329,7 @@
   for(const [left,right] of [[137.4,162.3],[169.7,197.6]]){
     const a=[left,-.042,160],b=[left,-.042,178.5],c=[right,-.042,178.5],d=[right,-.042,160];
     const uv=p=>[p[0]/8,p[2]/12];
-    tri(a,b,c,0xb9ac59,21,[uv(a),uv(b),uv(c)]);
-    tri(c,d,a,0xb9ac59,21,[uv(c),uv(d),uv(a)]);
+    fieldPatch([a,b,c,d],0xb9ac59,21,uv);
     record?.('pasture',(left+right)/2,169.25,right-left,18.5);
   }
   const farmland=(i,j)=>cell(i,j)?.t==='farm'&&!planted.has(cell(i,j));
@@ -460,19 +559,29 @@
     }
   }
   function countryRoad(z,side,inside,outside){
-    const width=Math.abs(outside-inside),middle=(inside+outside)/2;
+    function strip(a,b,y,offset,depth,color,paved=false){
+      let start=Math.min(a,b);
+      const end=Math.max(a,b);
+      for(const [x] of profile){
+        if(x<=start)continue;
+        const stop=Math.min(x,end);
+        box((start+stop)/2,y,z+offset,stop-start,0,depth,color,0,paved);
+        if(stop===end)break;
+        start=stop;
+      }
+    }
     const verge=0xaa9e7c;
-    box(middle,0,z,width,0,8,road);
+    strip(inside,outside,0,0,8,road);
     for(const s of [-1,1]){
-      box(middle,-.035,z+s*4.65,width,0,1.3,verge,0,true);
-      box(middle,.019,z+s*3.44,width,0,.095,0xdad6be);
+      strip(inside,outside,-.035,s*4.65,1.3,verge,true);
+      strip(inside,outside,.019,s*3.44,.095,0xdad6be);
       for(let x=inside+side*12;Math.abs(x)<Math.abs(outside)-8;x+=side*22){
         box(x,-.045,z+s*5.37,.115,1.03,.19,0xd9dbbc);
         box(x,.78,z+s*5.38,.13,.16,.22,0x465249);
       }
     }
     for(let x=inside+side*3;Math.abs(x)<Math.abs(outside)-2;x+=side*7.5){
-      box(x,.021,z,3.4,0,.105,0xe6b455);
+      strip(x-1.7,x+1.7,.021,0,.105,0xe6b455);
     }
     // Gravel shoulders meet an unpaved continuation at the edge of the valley.
     const a=outside,b=outside+side*29,c=b+side*19;
@@ -485,6 +594,16 @@
   for(const z of [0,144]){
     countryRoad(z,-1,-184,-292);
     countryRoad(z,1,200,300);
+  }
+  // Stone-lined drainage at the west approach. A shallow V carries
+  // runoff down the same grade as the paved shoulder.
+  for(const z of [0,144]){
+    for(let x=-230;x< -184;x+=2){
+      const p=(u,d,y)=>[u,y,z-5.3-d];
+      quad(p(x+2,0,-.035),p(x+2,.64,-.11),p(x,.64,-.11),p(x,0,-.035),0x766951);
+      quad(p(x+2,.64,-.11),p(x+2,1.58,.06),p(x,1.58,.06),p(x,.64,-.11),0x748142);
+      shale(x,-.066,z-6.74,.41+.16*Math.sin(x));
+    }
   }
   // An undeveloped industrial parcel with evidence of former use. The
   // concrete and bricked-in footings confer no park or commerce benefits.

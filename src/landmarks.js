@@ -100,7 +100,7 @@
         planter(x+s*4.2,z+5.06);
         solid('planter',x+s*4.2,z+5.06,1.94,.63);
       }
-      // Four faces of the borough clock share one time, 10:10.
+      // Keep hands in the moving geometry so all four faces follow the viewer clock.
       put(0,h,0,3.54,2.47,3.54,brick,1);
       put(0,h+2.47,0,3.91,.31,3.91,stone);
       put(0,h+2.78,0,3.13,2.97,3.13,paint);
@@ -114,10 +114,12 @@
           tri(point(0,cy,.05),polar(b,1.17,.05),polar(a,1.17,.05),0x1f3541);
           if(j%3===0)quad(polar(a-.044,.87,.07),polar(a+.044,.87,.07),polar(a+.044,1.09,.07),polar(a-.044,1.09,.07),paint);
         }
-        for(const angle of [-.96,1.047]){
-          const delta=Math.sign(angle)*.1;
-          tri(point(0,cy-delta,.09),polar(angle,angle<0?.72:.98,.09),point(0,cy+delta,.09),gold);
-        }
+        clockFaces.push(hour=>{
+          const hand=(angle,r,t)=>tri(polar(angle-Math.PI/2,.078,t),
+            polar(angle,r,t),polar(angle+Math.PI/2,.078,t),gold);
+          hand(hour*Math.PI/6,.72,.085);
+          hand(hour*Math.PI*2,.98,.096);
+        });
         panel(0,cy-.072,.11,.144,.144,gold);
       }
       put(0,h+5.75,0,3.62,.34,3.62,stone);
