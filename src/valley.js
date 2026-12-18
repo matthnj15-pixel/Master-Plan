@@ -561,7 +561,10 @@
       if(x>6&&x<8)continue;
       box(x,-.12,26.5,.115,1.17+(i%8?0:.18),.11,paint);
     }
-    for(const y of [.18,.83])for(const [x,w] of [[.5,11],[13.9,11.8]])box(x,y,26.57,w,.095,.07,0xc4bea5);
+    for(const [x,w] of [[.5,11],[13.9,11.8]]){
+      solid("schoolFence",x,26.55,w,.18);
+      for(const y of [.18,.83])box(x,y,26.57,w,.095,.07,0xc4bea5);
+    }
   }
   schoolGrounds();
   function lamp(x,z){

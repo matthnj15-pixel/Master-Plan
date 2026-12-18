@@ -707,7 +707,11 @@ function district(record){
       if(kind==='house'||kind==='shop'){
         flush(x,z);
         residence(c,x,z,kind==='house',id);
-      }else if(kind==='lot')millLot(x,z);
+      }else if(kind==='lot'){
+        millLot(x,z);
+        // The works span four lots and exceed the single-lot culling bounds.
+        flush(-72,24,'always');
+      }
       else {
         box(x,-.12,z,9,.12,7,0x84796a);
         landmark(kind,x,z,id);

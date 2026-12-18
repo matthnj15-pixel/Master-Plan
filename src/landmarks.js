@@ -206,6 +206,7 @@
         entry.panel(s*.47,2.16,.091,.69,.051,trim);
         entry.block(s*.135,1.48,.11,.048,.22,.085,gold);
         entry.block(s*(span/2-.18),.47,.72,.31,.25,.32,sandstone);
+        solid('schoolColumn',x+s*(span/2-.18),z+depth/2+.72,.31,.32);
         entry.block(s*(span/2-.18),.72,.72,.18,2.41,.18,trim);
         entry.block(s*(span/2-.18),3.03,.72,.28,.17,.28,trim);
       }

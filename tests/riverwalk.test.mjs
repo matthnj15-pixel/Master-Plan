@@ -93,7 +93,7 @@ test('MP-090 MP-092 MP-093 MP-094 Millbrooke matches the starting map and keeps 
     ENGINE,MP_BUILD:{flags:{riverwalk:true}},document:{createElement:()=>({style:{}}),querySelector:()=>({append(){}})}
   });
   const lots=[];
-  const {town,creek,actors}=district((kind,x,z,w,d)=>lots.push({kind,x,z,w,d}));
+  const {town,creek,actors,groups}=district((kind,x,z,w,d)=>lots.push({kind,x,z,w,d}));
   const of=kind=>lots.filter(l=>l.kind===kind);
   const overlaps=(a,b)=>2*Math.abs(a.x-b.x)<a.w+b.w-1e-6&&2*Math.abs(a.z-b.z)<a.d+b.d-1e-6;
   assert.equal(JSON.stringify(map),original);
@@ -128,12 +128,16 @@ test('MP-090 MP-092 MP-093 MP-094 Millbrooke matches the starting map and keeps 
   assert.ok(town.some((v,i)=>i%12===11&&v===26)); // Fieldstone is part of the offline mesh.
   assert.equal(of('schoolBell').length,1);
   assert.equal(of('schoolLink').length,1);
+  assert.equal(of('schoolColumn').length,4);
+  assert.equal(of('schoolFence').length,2);
+  for(const f of of('schoolFence'))assert.ok(Math.abs(f.x-7)>f.w/2+.7,'Keep the school gate open');
   assert.equal(of('schoolEntry').length,2);
   for(const h of of('school'))assert.ok(of('schoolEntry').some(p=>p.x===h.x&&p.z===h.z+6.6));
   assert.equal(of('schoolyard').length,1);
   for(const lot of map.grid.filter(c=>c.site==='school_lot'))
     assert.ok(!overlaps(of('schoolyard')[0],{x:(lot.x-11)*16,z:(lot.y-11)*16,w:16,d:16}));
   assert.equal(of('millParcel').length,4);
+  assert.ok(groups.some(g=>g.x===-72&&g.z===24&&g.mode==='always'&&g.count>0),'Keep the entire mill visible from either end');
   assert.equal(of('stack').length,1);
   assert.equal(of('millWall').length,10);
   for(const part of ['stack','millWall','millPier','millBase'].flatMap(of)){
@@ -199,7 +203,7 @@ test('MP-090 MP-092 MP-093 MP-094 Millbrooke matches the starting map and keeps 
     assert.ok(p.z-p.d/2>158&&p.z+p.d/2<179&&p.x-p.w/2>136&&p.x+p.w/2<199);
     assert.ok(Math.abs(p.x-166)>p.w/2+2);
   }
-  const solids=['house','porch','shop','tree','college','school','vacant','civic','barn','silo','stack','auto','pole','hydrant','bench','lamp','sign','fountain','millWall','millPier','millBase','schoolLink','flagpole','schoolyard'].flatMap(of);
+  const solids=['house','porch','shop','tree','college','school','vacant','civic','barn','silo','stack','auto','pole','hydrant','bench','lamp','sign','fountain','millWall','millPier','millBase','schoolLink','flagpole','schoolyard','schoolColumn','schoolFence'].flatMap(of);
   for(const [i,a] of solids.entries()){
     for(let z=a.z-a.d/2;z<=a.z+a.d/2;z+=.1)assert.ok(Math.abs(a.x-creek(z))>=5+a.w/2,JSON.stringify(a));
     for(const b of reserved)assert.ok(!overlaps(a,b),JSON.stringify([a,b]));
