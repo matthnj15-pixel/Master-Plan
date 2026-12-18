@@ -17,7 +17,7 @@ function build(t,channel){
 
 const saved=page=>page.evaluate(()=>localStorage.getItem('masterplan.dev.save.v4'));
 
-test('MP-089 MP-091 touch players can explore Riverwalk, pause, and return without changing the Dev save',async t=>{
+test('MP-087 MP-089 MP-091 touch players can explore Riverwalk, pause, and return without changing the Dev save',async t=>{
   const url=build(t,'dev');
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
   t.after(()=>browser.close());
@@ -29,6 +29,8 @@ test('MP-089 MP-091 touch players can explore Riverwalk, pause, and return witho
     await page.goto(url);
     const launch=page.locator('#visitRiver'),dialog=page.locator('dialog#riverwalk');
     await page.locator('#panel [data-comp=workspace]').waitFor();
+    assert.ok(await page.evaluate(async()=> (await document.fonts.load('16px "EC Inter"')).length>0),
+      'The Dev font loads from the offline build');
     const before=await saved(page);
     assert.ok(before,'Dev has a saved town');
     await launch.tap();
@@ -81,7 +83,7 @@ test('MP-089 Stable keeps the Riverwalk launcher unavailable',async t=>{
   assert.equal(await page.locator('#visitRiver').isVisible(),false);
 });
 
-test('MP-090 MP-092 MP-093 MP-094 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
+test('MP-090 MP-092 MP-093 MP-094 MP-095 Millbrooke matches the starting map and keeps buildings and trees clear of streets, walks and water',async()=>{
   const {readFileSync}=await import('node:fs');
   const {runInNewContext}=await import('node:vm');
   const read=name=>readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8');
@@ -161,6 +163,37 @@ test('MP-090 MP-092 MP-093 MP-094 Millbrooke matches the starting map and keeps 
     assert.ok(h.x-h.w/2>=56&&h.x+h.w/2<=136&&h.z-h.d/2>=-152&&h.z+h.d/2<=-56);
     assert.ok(!overlaps(h,green));
   }
+  const ramps=of('curbRamp');
+  assert.equal(ramps.length,60);
+  // Collect top-surface vertices once to check paint and detectable warning pads.
+  const pads=[],stripes=[];
+  for(let i=0;i<town.length;i+=12){
+    if(Math.abs(town[i+6]-194/255)<1e-5&&Math.abs(town[i+7]-143/255)<1e-5)
+      pads.push([town[i],town[i+2]]);
+    if(Math.abs(town[i+1]-.022)<1e-5&&Math.abs(town[i+6]-244/255)<1e-5)
+      stripes.push([town[i],town[i+2]]);
+  }
+  for(const r of ramps){
+    assert.ok(pads.some(([x,z])=>Math.abs(x-r.x)<r.w/2&&Math.abs(z-r.z)<r.d/2));
+    const alongX=r.w<r.d;
+    assert.ok(stripes.some(([x,z])=>{
+      const a=Math.abs(x-r.x),b=Math.abs(z-r.z);
+      return Math.abs((alongX?a:b)-.7)<.001&&Math.abs((alongX?b:a)-1.54)<.001;
+    }),'Ramp faces the nearest painted stripe');
+    assert.ok(of('walk').some(w=>Math.abs(w.x-r.x)+r.w/2<=w.w/2+1e-5&&Math.abs(w.z-r.z)+r.d/2<=w.d/2+1e-5));
+    assert.ok(ramps.some(q=>q.w===r.w&&(r.w<r.d?
+      q.x===r.x&&Math.abs(Math.abs(q.z-r.z)-9.6)<1e-5:
+      q.z===r.z&&Math.abs(Math.abs(q.x-r.x)-9.6)<1e-5)));
+  }
+  assert.equal(of('rootBed').length,53);
+  for(const bed of of('rootBed')){
+    assert.ok(of('tree').some(t=>t.x===bed.x&&t.z===bed.z));
+    for(const site of [...reserved,...of('house'),...of('auto'),...of('porch')])
+      assert.ok(!overlaps(bed,site),JSON.stringify([bed,site]));
+  }
+  const sky=groups.filter(g=>g.mode==='sky');
+  assert.equal(sky.length,1);
+  assert.equal(sky[0].count,3);
   const paths=of('campusSegment').map(({x,z,w,d})=>[{x,z},{x:w,z:d}]);
   const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)<1e-5;
   const plaza=p=>Math.hypot(p.x-94,p.z+84)<=7.05;
