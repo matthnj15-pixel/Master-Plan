@@ -188,3 +188,7 @@ external gates are recorded in the autonomous evidence ledger.
 | MP-109 | First term | Track a personal goal through four annual reports and inspect campaign sites before and after decisions. | Test | Accepted |
 | MP-110 | Four seasons | Play sixteen seasonal choices with recurring residents, consequences, an election and independent offline resume. | Test | Accepted |
 | MP-111 | On the ground | Start in the 3D world, compare site futures, walk the town and see committed changes without editing the planner save. | Test | Accepted |
+| MP-112 | Town Tycoon | Start a separate offline Dev town with a character, background, and measurable objective. Preserve planner and season saves, resume safely, and protect unreadable data. | Test | Accepted |
+| MP-113 | Investment | Use one deterministic simulation for five sites, concept, features, audience, demand, construction, local spillover, research, reinvestment and goals. Exercise a second layout. | Test | Accepted |
+| MP-114 | Place | Show five street-accessible sites in the 3D world with distinct previews, construction, and completed upgrades, independent of the seasonal game. | Test | Accepted |
+| MP-115 | Opening day | On portrait touch, visit, configure, finance, advance, see an opening with local feedback, review the portfolio and return to play. | Test | Accepted |

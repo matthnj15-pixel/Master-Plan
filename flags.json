@@ -36,6 +36,11 @@
       "dev": true,
       "stable": false
     },
+    "townTycoon": {
+      "description": "Create a revitalization career, invest in five sites, and follow their opening days.",
+      "dev": true,
+      "stable": false
+    },
     "seasons": {
       "description": "Play a separate four-year story in Millbrooke.",
       "dev": true,

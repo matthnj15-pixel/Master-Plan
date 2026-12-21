@@ -95,6 +95,21 @@ function surfaces(gl,footprints,size=512){
     ctx.strokeStyle='#eac882';ctx.lineWidth=3;ctx.strokeRect(5,14,246,228);
     ctx.save();ctx.scale(1,5);ctx.font='bold 28px Georgia,serif';ctx.fillStyle='#fff2cb';
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,128,26,222);ctx.restore();ctx.restore();
+    if(!gl.canvas.parentElement?.dataset.tycoon){layer(8+i);return;}
+    // Keep the existing top quarter for Main Street's original storefronts.
+    // Two more fascia designs share each sign layer below the gutters.
+    ctx.save();
+    const labels=[['C I N E M A','ART HOUSE'],['LIVE MUSIC','MILL STUDIOS'],
+      ['MILL MARKET','MILL LOFTS'],['BAKERY','BOOKS'],['OUTFITTERS','FOR LEASE'],
+      ['MARKET','DINING'],['ART WALK','COMING SOON'],['SNACKS','TICKETS']];
+    labels[i].forEach((label,j)=>{
+      const y=84+j*76;
+      rect(0,y,256,68,'#10353a');
+      ctx.strokeStyle='#e6ad52';ctx.strokeRect(4,y+5,248,58);
+      ctx.fillStyle='#fff6ce';ctx.font='bold 36px sans-serif';
+      ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(label,128,y+36,227);
+    });
+    ctx.restore();
     layer(8+i);
   });
   // Project branching sprays onto crossed planes. The same alpha mask casts shadows.
@@ -443,6 +458,7 @@ function district(record,campaign){
   /*NEIGHBORHOOD*/
   /*VALLEY*/
   /*CAMPUS*/
+  /*TYCOON*/
   function planterAtRail(x,y,z){
     box(x,y+.74,z,2,.23,.32,0x824838);
     for(let j=-2;j<=2;j++)spray(x+.35*j,y+.82,z,.31,.19*j,17);
@@ -972,8 +988,10 @@ function district(record,campaign){
   if(fullCampus)collegeGrounds();
   flush(0,0);
   seed=districtSeed;
+  const investments=campaign?.tycoon?investmentsAlongMain(campaign.tycoon):null;
   for(const c of map.grid){
     const x=world(c.x),z=world(c.y),kind=c.b?.type;
+    if(investments?.has(c))continue;
     if(c.northStreet)continue;
     const project=sites.get(c.y*map.width+c.x);
     if(project&&project.kind!=='bridge'&&kind){
@@ -1097,6 +1115,7 @@ launch.onclick=()=>{
   const dialog=document.createElement('dialog');
   dialog.id='riverwalk';
   if(story)dialog.dataset.story='true';
+  if(campaign?.tycoon)dialog.dataset.tycoon='true';
   dialog.style.cssText='margin:auto;width:min(100%,1100px);height:100dvh;max-height:100%;max-width:100%;padding:0;border:0;background:#192824;color:#fff';
   dialog.innerHTML=`<style>
     #riverwalk[open]{display:flex;flex-direction:column}
@@ -1486,7 +1505,12 @@ launch.onclick=()=>{
   }
   let seasonIndex=-1;
   if(story){
+    let layout=campaign?.tycoon?.layout;
     function center(key){
+      if(layout){
+        const site=layout[key];
+        return site?{x:(site[0]-11)*16,z:(site[1]-11)*16}:null;
+      }
       const plots=ENGINE.SITES[key];
       if(!plots?.length)return null;
       const axis=i=>plots.reduce((v,p)=>v+(p[i]-11)*16,0)/plots.length;
@@ -1495,6 +1519,22 @@ launch.onclick=()=>{
     function focusSite(key){
       view('aerial');
       const target=center(key);
+      if(layout){
+        // Frame the street above the sheet. Aim across Main Street towards
+        // the front door, including when the alternative layout swaps sides.
+        const r=canvas.getBoundingClientRect(),point=target??{x:-20,z:4};
+        const fraction=!target ? .42 : key==='mill' ? .28 : key==='cinema' ? .329 : .30;
+        const tilt=!target?-1.09:key==='park'||key==='street'?-1.06:-.84;
+        camera.yaw=target?(point.z>0?Math.PI:0)-.23:-.07;
+        camera.fov=1.56;
+        const span=!target?136:key==='mill'?53:key==='street'?44:27;
+        const scale=Math.min(r.width,r.height*.61)/span;
+        const distance=r.height*(camera.fov+(1-2*fraction)/Math.tan(tilt))/(2*scale);
+        Object.assign(flight,point,{distance,tilt});
+        place();
+        anchor(point,r.left+r.width/2,r.top+r.height*fraction);
+        return;
+      }
       if(!target)return;
       Object.assign(flight,target,{distance:82,tilt:-1.01});
       place();
@@ -1519,6 +1559,7 @@ launch.onclick=()=>{
       try{
         scene=district(null,next);
         render.replaceScene(scene);
+        layout=next.tycoon?.layout;
         dirty=true;
       }catch(error){console.warn(error);fallback();}
     }

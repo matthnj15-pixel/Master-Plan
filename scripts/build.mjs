@@ -46,6 +46,10 @@ if(flags.seasons){
   template=template.replace("</style>",()=>"</style><style>"+read("src/seasons.css")+"</style>")
     .replace("/*UI*/",()=>["season-deck","season-game","seasons"].map(name=>read("src/"+name+".js")).join("\n")+"\n/*UI*/");
 }
+if(flags.townTycoon){
+  template=template.replace("</style>",()=>"</style><style>"+read("src/tycoon.css")+"</style>")
+    .replace("/*UI*/",()=>["tycoon-game","tycoon"].map(name=>read("src/"+name+".js")).join("\n")+"\n/*UI*/");
+}
 for (const marker of ['/*ENGINE*/', '/*UI*/', '/*HOST_GROTESK*/', '/*HOST_GROTESK_LICENSE*/']) {
   if (!template.includes(marker)) throw new Error(`src/index.html is missing the ${marker} marker`);
 }
