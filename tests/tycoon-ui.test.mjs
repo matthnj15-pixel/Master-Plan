@@ -4,7 +4,6 @@ import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 
 const key='masterplan.dev.tycoon.v1';
@@ -15,10 +14,15 @@ test('MP-112 MP-115 mobile tycoon starts, previews, builds, resumes and protects
   build('stable');
   assert.ok(!readFileSync(join(out,'index.html'),'utf8').includes('playTycoon'));
   build('dev');
-  const url=pathToFileURL(join(out,'index.html')).href;
+  // Use a stable Pages-like origin. Chromium can give file: a fresh
+  // localStorage area on reload, especially when workers run concurrently.
+  const url='https://master-plan.test/dev/';
+  const html=readFileSync(join(out,'index.html'),'utf8');
   const browser=await chromium.launch();t.after(()=>browser.close());
   for(const width of [400,669]){
-    const p=await browser.newPage({viewport:{width,height:width===400?820:951},isMobile:true,hasTouch:true});
+    const p=await browser.newPage({viewport:{width,height:width===400?820:951},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+    await p.route('**/*',route=>route.request().url()===url
+      ?route.fulfill({contentType:'text/html',body:html}):route.abort());
     p.setDefaultTimeout(8000);
     const errors=[];p.on('pageerror',e=>errors.push(e.message));
     await p.addInitScript(()=>{
@@ -56,7 +60,9 @@ test('MP-112 MP-115 mobile tycoon starts, previews, builds, resumes and protects
       const saved=JSON.parse(localStorage.getItem(k));
       localStorage.setItem(k,JSON.stringify({...saved,config:{...saved.config,seed:2031}}));
     },key);
-    await p.reload();await tap('goal');
+    await p.reload();
+    assert.equal(JSON.parse(await saved()).config.seed,2031);
+    await tap('goal');
     assert.match(await p.locator('.tt').innerText(),/Garden district/);
     await tap('town');await p.evaluate(k=>localStorage.setItem(k,'broken'),key);await tap('advance');
     await p.locator('.tt [data-screen=warning]').waitFor();
