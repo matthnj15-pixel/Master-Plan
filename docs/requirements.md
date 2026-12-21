@@ -197,3 +197,8 @@ external gates are recorded in the autonomous evidence ledger.
 | MP-118 | Living streets | Connect visible road and foot traffic to actual site activity while keeping existing scenes unchanged. Show population, change, housing and demand on mobile. | Test | Accepted |
 | MP-119 | Connected projects | Let nearby sites cooperate on recurring or time-limited opportunities. Provide concrete objectives and payoffs for follow-on investments as the town grows. | Test | Accepted |
 | MP-120 | Continue a career | Reopen existing careers without repricing prior investments. Preserve unfinished work, opening reports and other game saves. Keep history local with opt-in export. | Test | Accepted |
+| MP-121 | Cinema workshop | Design a named theater using 8–10 disciplines, 60–100 choices, spatial and equipment constraints, and a live 3D preview. | Test | Accepted |
+| MP-122 | Cinema research | Unlock roughly 40 technologies with visible prerequisites that change what can be built. | Test | Accepted |
+| MP-123 | Cinema trading | Set programming, ticket prices, staffing and showtimes. Simulate distinct audiences, independent competition, construction, opening weekend, critics, individual customers, repeat trade and financial consequences. | Test | Accepted |
+| MP-124 | Renovations and chain | Keep installed equipment and prior investment through changes, save and adapt named designs, and open additional locations in competing markets. | Test | Accepted |
+| MP-125 | Dev cinema career | Support touch, offline reload, recovery and local play history, isolated from existing town saves and Stable. | Test | Accepted |

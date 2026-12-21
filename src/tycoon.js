@@ -301,6 +301,9 @@
           body=title('New career','Start over?')+text(recover?'A backup of the unreadable career will stay on this device.':'Starting a new career replaces your current Tycoon town when you finish setup. Your other game modes are separate.');
           foot=button('cancel','Cancel')+primary('new','New career');
         }
+        if(screen==='visit'&&id==='cinema'&&document.getElementById('playCinema')){
+          body+=item('cinema','Cinema Tycoon','Design a full theater in a separate career. Your town stays here.','›',null,'cinema');
+        }
         if(!fallback&&(editing()||(['visit','opening'].includes(screen)&&current&&!current.remaining))){
           extra=button('compare',before?(editing()?'See preview':'See today'):(editing()?'See current':'See original'),'ttCompare');
         }
@@ -314,6 +317,10 @@
         if(!hit||hit.disabled)return;
         const [cmd,arg]=hit.dataset.tt.split(':'),i=Number(arg);
         if(cmd==='exit')return dialog.close();
+        if(cmd==='cinema'){
+          dialog.addEventListener('close',()=>document.getElementById('playCinema')?.click(),{once:true});
+          return dialog.close();
+        }
         if(cmd==='compare'){before=!before;draw();return;}
         before=false;notice='';
         if(cmd==='export')return download();
