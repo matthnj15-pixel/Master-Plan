@@ -67,16 +67,70 @@
     }
     return [promenade[0][0],promenade[0][1],1,0];
   }
+  // A busy frontage takes longer to drive past. Use the same distance
+  // scale for every car in a lane, keeping vehicles in their original order.
+  let trips;
+  function travelPlan(layout,counts){
+    const cars=[],walkers=[],lanes={};
+    for(const side of [-1,1]){
+      const stops=[];
+      for(const [id,[i,j]] of Object.entries(layout)){
+        const site=counts.sites[id];
+        if(!site?.walkers||Math.sign(j-11)!==side)continue;
+        const x=world(i);
+        stops.push({id,x,n:site.cars});
+        // Turn off the footpath and return to it in separate lanes. Stop
+        // before the mill's doors, the park fountain or the row of stalls.
+        const door={mill:14,cinema:11.2,shop:12.3,street:14,park:9.42}[id];
+        for(let k=0;k<site.walkers;k++)walkers.push({id,x,side,door,k,n:site.walkers});
+      }
+      let length=440;
+      for(const stop of stops.sort((a,b)=>a.x-b.x)){
+        stop.start=stop.x-8+length-440;
+        stop.scale=1+.6*stop.n;
+        length+=16*(stop.scale-1);
+        for(let k=0;k<stop.n;k++)cars.push({id:stop.id,side,start:stop.start+(8+6.35*[0,-1,1][k])*stop.scale});
+      }
+      const drive=t=>{
+        let x=(t%length+length+220)%length-220;
+        for(const {start,scale,x:front} of stops){
+          if(x<start)return front-8+x-start;
+          if(x<start+16*scale)return front-8+(x-start)/scale;
+        }
+        return x-(length-440);
+      };
+      lanes[side]={drive,extra:length-440};
+    }
+    const background=counts.cars-cars.length;
+    for(let i=0;i<background;i++){
+      const side=i%2?1:-1;
+      if(i<4)cars.push({side,start:i*108,outer:true});
+      else{
+        const x=[-105,97,-146,147,-187,190][Math.floor(i/2)-2];
+        cars.push({side,start:x+(x>0?lanes[side].extra:0)});
+      }
+    }
+    return {cars,lanes,walkers,passing:counts.walkers-walkers.length};
+  }
+  function approach({x,side,door,k,n},t){
+    const reach=11,curb=5.59,length=reach+door-curb;
+    const d=(t*1.24+length*(.5+2*k/n))%(2*length);
+    const dir=d<length?1:-1,step=Math.min(d,2*length-d);
+    const from=k%2?1:-1;
+    const offset=dir*.32*Math.min(1,step,(length-step));
+    return step<reach?
+      [x+from*(reach-step)+offset,side*(curb+offset*Math.min(1,reach-step)),-from*dir,0]:
+      [x+offset,side*(curb+step-reach),0,side*dir];
+  }
   const traffic=new Map();
   let mobileData=new Float32Array(256*1024);
   function actors(t,eyeX,eyeY,eyeZ,hour,detailScale){
     let offset=0;
     const singleLane=campaign?.built.some(p=>p.kind==='bridge'&&p.plan?.seasonPick===1);
-    for(let i=campaign?.flags.bridgeClosed?10:0;i<16;i++){
-      const s=i%2?1:-1,x=s*((t*(i<10?6:10)+3*Math.sin(t*.66+i)+i*43+158)%440-220),z=s*1.92+(i<10?0:144);
-      if(singleLane&&i<10&&s>0)continue;
+    function drive(i,s,x,z,id){
+      if(trips)record?.('tycoon-car',x,z,4.7,1.94,id);
       const close=(eyeX-x)**2+eyeY**2+(eyeZ-z)**2<(42*detailScale)**2;
-      const key=i+(close?16:0);
+      const key=trips?i+','+z+','+close:i+(close?16:0);
       if(!traffic.has(key)){
         data=[];
         vehicle(0,z,i,s,false,close);
@@ -91,19 +145,37 @@
       for(let j=0;j<body.length;j+=12)mobileData[offset+j]+=x;
       offset+=body.length;
     }
+    if(trips){
+      trips.cars.forEach(({side,start,outer,id},i)=>{
+        const x=outer?side*((10*t+start)%440-220):trips.lanes[side].drive(start+side*t*10);
+        drive(i,side,x,side*1.92+(outer?144:0),id);
+      });
+    }else for(let i=campaign?.flags.bridgeClosed?10:0;i<16;i++){
+      const s=i%2?1:-1,x=s*((t*(i<10?6:10)+3*Math.sin(t*.66+i)+i*43+158)%440-220),z=s*1.92+(i<10?0:144);
+      if(singleLane&&i<10&&s>0)continue;
+      drive(i,s,x,z);
+    }
     data=[];
     for(const face of clockFaces)face(hour);
     // Separate lanes let people pass one another on both sides of the street.
-    for(let i=0;i<37;i++){
-      const dir=i%2?1:-1,onCampus=i>=26;
+    const passing=trips?.passing??37;
+    for(let i=0;i<passing;i++){
+      const dir=i%2?1:-1,onCampus=i>=passing-11;
       const speed=1.04+.08*(i%4);
-      const [x,z,tx,tz]=onCampus?student(t,i-26,dir):
+      const [x,z,tx,tz]=onCampus?student(t,i-passing+11,dir):
         [dir*((i*17+t*speed)%130-65),[5.03,5.74,-5.74,-5.03][i%4],1,0];
       const crossing=Math.abs(x+32)<4||(z<0&&Math.abs(x-48)<4);
       const y=onCampus?-.06:crossing?.03:.16;
       const phase=t*(onCampus?1.13:speed)*4.85+i;
       const near=(eyeX-x)**2+eyeY**2+(eyeZ-z)**2<(24*detailScale)**2;
       resident(x,y,z,i,dir*tx,dir*tz,'walk',phase,near,onCampus);
+      if(trips)record?.('tycoon-walker',x,z,.4,.4);
+    }
+    if(trips)for(const [i,trip] of trips.walkers.entries()){
+      const [x,z,tx,tz]=approach(trip,t);
+      const near=(eyeX-x)**2+eyeY**2+(eyeZ-z)**2<(24*detailScale)**2;
+      resident(x,.16,z,i+40,tx,tz,'walk',t*6+i,near);
+      record?.('tycoon-walker',x,z,.4,.4,trip.id);
     }
     if(offset+data.length>mobileData.length){
       const larger=new Float32Array(offset+data.length);
@@ -182,6 +254,7 @@
     // The two-metre apron ends at |z|=6.36. Keep all furniture behind that line.
     let id=0;
     for(const c of map.grid){
+      if(investments?.has(c))continue;
       if(c.b?.type!=='shop'||ENGINE.MILLBROOKE.map.grid[c.y*map.width+c.x].b?.type!=='shop')continue;
       const side=c.y<11?1:-1,x=world(c.x)-side*4.3,z=world(c.y)+side*8.66;
       const dining=[0,2,4,7].includes(id);

@@ -1,20 +1,42 @@
-  // MP-114. Each block claims real grid cells. Only its privately owned
-  // front apron extends past the parcel, up to the Main Street sidewalk.
-  function investmentsAlongMain({layout,projects}){
-    const claimed=new Set(),oldSeed=seed;
-    for(const [id,[i,j]] of Object.entries(layout)){
+  // MP-114. Both layouts reserve the same parcels, swapping two venues.
+  function claimedLots(layout){
+    const claimed=new Set();
+    for(const [i,j] of Object.values(layout))
       for(let u=Math.floor(i);u<=Math.ceil(i);u++)
         for(let v=Math.floor(j);v<=Math.ceil(j);v++)claimed.add(cell(u,v));
-      const x=world(i),z=world(j);
-      seed=oldSeed;
-      investment(id,x,z,projects.find(p=>p.id===id));
-      flush(x,z,'lot');
-    }
-    seed=oldSeed;
     return claimed;
   }
 
-  function investment(id,x,z,project){
+  // Keep the five flat parcels at the tail of the mesh so a design preview
+  // never regenerates the valley. Traffic changes alone need no GPU upload.
+  function investmentUpdater(scene){
+    const start=used,plots=groups.length,bounds=footprints.length,clocks=clockFaces.length;
+    let previous;
+    return town=>{
+      const counts=tycoonTraffic(town);
+      trips=travelPlan(town.layout,counts);
+      const sites=Object.entries(town.layout).map(([id,point])=>[id,point,town.projects.find(p=>p.id===id)]);
+      const key=JSON.stringify(sites.map(([id,point,p])=>[id,point,p&&[
+        p.concept,p.features,p.tier,p.path,!!p.remaining,counts.sites[id].visitors,p.audience===1
+      ]]));
+      if(key===previous)return false;
+      previous=key;
+      used=start;groups.length=plots;footprints.length=bounds;clockFaces.length=clocks;
+      data=[];
+      const oldSeed=seed;
+      for(const [id,[i,j],p] of sites){
+        seed=oldSeed;
+        const x=world(i),z=world(j);
+        investment(id,x,z,p,counts.sites[id]?.visitors);
+        flush(x,z,'lot');
+      }
+      seed=oldSeed;
+      scene.town=packed.subarray(0,used);
+      return true;
+    };
+  }
+
+  function investment(id,x,z,project,count){
     // Author every facade looking towards +Z, rotating both the solids
     // and the artwork 180 degrees on the opposite side of Main Street.
     const s=z<0?1:-1;
@@ -155,11 +177,10 @@
 
     // Forecourt visitors are distinct from the public sidewalk traffic.
     // Keep each pair beside the central path, clear of tables and planters.
-    const count=Math.min(8,Math.ceil((project.customers||0)/250));
     for(let i=0;i<count;i++){
       const a=i%4<2?1:-1,face=i%2?1:-1;
       const u=a*(mill?2.7:1.62)+.47*face;
-      const v=edge-(i<4?.46:1.89)+.12*face;
+      const v=edge-(i<4?.46:id==='park'?1.33:1.89)+.12*face;
       const [px,py,pz]=at(u,.14,v);
       resident(px,py,pz,Math.abs(x)+i,-s*face,0,'stand',0,true,project.audience===1);
       record?.('tycoon-visitor',px,pz,.4,.4);
@@ -390,6 +411,225 @@
         for(const u of [6.93,9.07])block(u,.14,5.4,.66,.67,1.82,metal);
         canopy(8,2.69,5.4,1.98,gold);
         label(14,8,.79,6.3,2.32,.79);
+      }
+    }
+
+    // MP-116. Add to the original model, leaving its concept and installed
+    // features in place. Reserve the central approach for arriving visitors.
+    const tier=project.tier||1,capacity=project.path===0;
+    if(tier<2)return;
+    const copper=0xb86d38,sky=0x80cbd4;
+    function lantern(u,y,v,h,color=gold){
+      block(u,y,v,.12,h,.12,metal);
+      block(u,y+h,v,.52,.72,.52,color);
+      block(u,y+h+.72,v,.66,.12,.66,metal);
+      block(u,y+h+.84,v,.15,.19,.15,gold);
+    }
+    function pennant(u,y,v,color){
+      block(u,y,v,.1,2.85,.1,metal);
+      tri(at(u,y+2.8,v),at(u,y+1.82,v),at(u+1.65,y+2.38,v+.27),color);
+    }
+    // Long pitched roofs with a ridge cap and triangular gable ends.
+    function roof(u,y,v,w,d,h,color,trim){
+      for(const a of [-1,1]){
+        const l=u-a*w/2,r=u+a*w/2;
+        quad(at(l,y+h,v),at(l,y,v+a*d/2),at(r,y,v+a*d/2),at(r,y+h,v),color);
+        tri(at(r,y,v+a*d/2),at(r,y,v-a*d/2),at(r,y+h,v),trim);
+        block(u,y-.09,v+a*d/2,w,.14,.17,trim);
+      }
+      block(u,y+h,v,w,.12,.18,trim);
+    }
+    if(id==='cinema'){
+      if(capacity){
+        // Box office opposite the snack bar, then two stepped roof volumes.
+        block(3.77,.14,5.07,2.64,2.78,1.87,navy);
+        glazing(3.77,.17,6.03,2.32,2.42);
+        awning(3.77,2.81,5.81,2.78,teal);
+        if(tier>=3){
+          block(0,8.53,-3.63,12.31,2.85,5.12,teal,1);
+          for(let j=-3;j<=3;j++)glazing(j*1.64,9.06,-1.02,1.34,1.7);
+          block(0,11.38,-3.63,12.75,.32,5.47,cream);
+        }
+        if(tier>=4){
+          block(0,11.7,-3.63,10.39,3.51,4.54,navy);
+          for(let j=-5;j<=5;j++)block(j*.87,11.74,-1.26,.47,3.47,.28,j%2?teal:gold);
+          roof(0,15.21,-3.63,11,4.94,1.09,teal,cream);
+        }
+      }else{
+        block(0,.15,6.96,4.91,.03,4.88,0xbc122e);
+        for(const a of [-1,1]){
+          block(a*2.38,.18,6.96,.11,.02,4.88,gold);
+          for(let j=0;j<4;j++)block(a*2.63,.14,5.16+j*1.34,.13,1.04,.13,gold);
+          block(a*2.63,1.05,7.17,.07,.09,4.09,red);
+        }
+        if(tier>=3){
+          for(const a of [-1,1])block(a*2.76,.14,9,.18,2.76,.18,gold);
+          block(0,2.83,8,5.88,.24,2.83,red);
+          for(let j=-7;j<=7;j++)block(j*.39,2.66,9.38,.21,.22,.13,bulb);
+        }
+        if(tier>=4)for(const a of [-1,1]){
+          for(let j=0;j<3;j++){
+            const u=a*(3.44+j*1.21),h=6.77-j*1.28;
+            block(u,8.53,.67,.62,h,.72,navy);
+            block(u,8.53,1.06,.32,h,.13,0xff3698);
+            lantern(u,8.53+h,.67,.14,bulb);
+          }
+        }
+      }
+    }
+    if(mill){
+      // The existing wings support the additions. Keep the central stack,
+      // clock and terrace clear even on the three-storey loft variant.
+      if(capacity){
+        block(-12.25,.14,-2.56,3,10.12,5.37,metal);
+        mass(-12.25,-2.56,3,5.37);
+        for(let j=0;j<3;j++)glazing(-12.25,.41+3.22*j,.18,2.27,2.76,sky);
+        for(const a of [-1,1])block(-12.25+a*1.31,.14,.16,.16,10.12,.27,gold);
+        block(-12.25,10.26,-2.56,3.38,.51,5.68,gold);
+      }
+      for(let level=2;level<=tier;level++)for(const a of [-1,1]){
+        const u=a*7.7;
+        if(capacity){
+          if(level>2){
+            const j=level-3,y=4.84+4.61*j;
+            block(u,y,-5.14,6.11,4.27,13.78,0xa54b39,1);
+            for(let k=-2;k<=2;k++){
+              block(u+a*3.08,y+.64,-5.14+k*2.61,.17,2.91,1.91,j?glass:0x3d5965);
+              block(u+a*3.2,y+.64,-5.14+k*2.61,.12,2.91,.1,cream);
+            }
+            for(let k=-1;k<=1;k++)glazing(u+1.83*k,y+.64,1.81,1.51,2.91);
+            block(u,y+4.27,-5.14,6.48,.34,14.11,metal);
+            if(j)roof(u,y+4.61,-5.14,6.51,14,1.44,copper,cream);
+          }
+        }else{
+          if(level===2)for(let j=0;j<4;j++)roof(u,4.84,-10.34+j*3.38,5.34,2.85,1.19,sky,teal);
+          if(level===3){
+            for(const b of [-1,1])for(let j=-2;j<=2;j++){
+              block(u+b*2.87,4.84,-5.14+j*2.55,.13,4.16,2.55,0x3d5965);
+              block(u+b*2.87,4.84,-6.39+j*2.55,.21,4.16,.14,teal);
+            }
+            for(const b of [-1,1])block(u,4.84,-5.14+b*6.41,5.75,4.16,.13,sky);
+            roof(u,9,-5.14,6.13,13.46,1.38,sky,teal);
+          }
+          if(level===4){
+            block(u,9,-5.14,4.41,3.92,5.28,teal);
+            glazing(u,9.54,-2.44,4,2.87,sky);
+            roof(u,12.92,-5.14,4.96,5.73,2.03,sky,gold);
+            for(const b of [-1,1])lantern(u+b*2.13,12.92,-5.14,2.02);
+          }
+        }
+      }
+    }
+    if(id==='shop'){
+      if(capacity){
+        block(5.74,.96,3.27,2.22,.33,.87,teal);
+        block(5.74,2.57,3.35,2.37,.26,.98,gold);
+        for(const a of [-1,1])block(5.74+a*1.06,1.29,3.54,.1,1.28,.1,teal);
+        if(tier>=3){
+          block(7.32,.14,-.43,1.04,1.03,6.58,teal);
+          for(let j=-3;j<=3;j++)block(7.31,1.17,-.43+j*.83,.72,.43,.65,j%2?gold:wood);
+          for(const v of [-3.65,2.76])lantern(7.31,1.17,v,2.04);
+        }
+        if(tier>=4){
+          // Extend above the original skyline, including an upstairs flat.
+          const y=has(2)?8.66:4.92;
+          block(0,y,-2.14,7.58,3.31,5.4,teal,2);
+          for(let j=-1;j<=1;j++)glazing(j*2.35,y+.51,.64,1.98,2.2);
+          roof(0,y+3.31,-2.14,8.13,6,1.24,teal,cream);
+        }
+      }else{
+        block(-3.63,.14,3.45,3.32,.91,.79,navy);
+        for(let j=-2;j<=2;j++)block(-3.63+j*.59,1.05,3.45,.44,.26+.08*(j%2),.58,j%2?gold:cream);
+        block(-3.63,1.51,3.45,3.41,.1,.83,gold);
+        if(tier>=3){
+          for(const a of [-1,1])lantern(a*4,4.6,3.01,.11);
+          block(0,3.07,3.01,8.16,.16,.17,gold);
+          block(0,4.45,3.01,8.16,.16,.17,gold);
+          for(const a of [-1,1])block(a*4,3.23,3.01,.16,1.22,.17,gold);
+        }
+        if(tier>=4){
+          for(const a of [-1,1]){
+            block(a*6.51,.14,3.22,.7,4.61,.6,navy);
+            block(a*6.51,.14,3.57,.21,4.61,.11,gold);
+            lantern(a*6.51,4.75,3.22,.44);
+          }
+          const y=has(2)?8.66:4.92;
+          roof(0,y,-1.22,12.84,7.61,2.45,navy,gold);
+          for(let j=-2;j<=2;j++)block(j*2.32,y+.16,2.26,1.2,.74,.61,gold);
+        }
+      }
+    }
+    if(id==='park'){
+      // Behind the grove a narrow playing green or garden promenade leaves
+      // the picnic tables, play equipment and fountain accessible.
+      block(0,.18,-6.51,13.71,.04,2.57,capacity?0x56984a:stone);
+      if(capacity){
+        for(const a of [-1,1]){
+          block(0,.22,-6.51+a*1.1,12.47,.02,.09,cream);
+          block(6.72*a,.16,1.18,2.24,.03,8.45,0x56984a);
+          for(let j=0;j<5;j++)block(6.72*a,.19,-2.51+j*1.5,2.21,.02,.12,cream);
+          pennant(a*6.01,.22,-6.5,a>0?red:teal);
+          pennant(a*5.09,.22,5.99,a>0?teal:red);
+        }
+        if(tier>=3)for(const a of [-1,1]){
+          for(const b of [-1,1])block(a*5.24,.22,-6.51+b*.9,.18,2.49,.18,cream);
+          block(a*5.24,2.71,-6.51,.18,.2,2.03,cream);
+          for(let j=-2;j<=2;j++)block(a*5.26,.22,-6.51+j*.32,.05,2.49,.05,teal);
+          block(a*7.42,.22,4.14,.14,3.62,.14,teal);
+          block(a*7.42,3.84,4.14,.17,1.14,2.02,cream);
+          block(a*7.01,3.88,4.14,.82,.14,.77,red);
+        }
+        if(tier>=4)for(const a of [-1,1]){
+          for(let j=0;j<3;j++)block(a*(6.35+j*.53),.14,.25,.53,.47+j*.48,6.34,j%2?cream:teal);
+          for(const b of [-1,1])lantern(a*7.36,.14,3.36*b,4.19,bulb);
+          block(a*6.89,4.32,0,1.98,.19,6.59,red);
+        }
+      }else{
+        for(const a of [-1,1]){
+          for(let j=0;j<3;j++)flowers(a*(1.55+j*2.1),-7.37);
+          lantern(a*6.49,.22,-6.54,2.88);
+        }
+        if(tier>=3)for(const a of [-1,1]){
+          for(const b of [-1,1])block(3.46*a,.22,-6.32+b*1.12,.27,3.9,.27,cream);
+          block(a*2.66,.22,-6.27,1.81,.7,.54,wood);
+        }
+        if(tier>=3)roof(0,4.12,-6.32,7.78,2.96,1.62,teal,cream);
+        if(tier>=4){
+          for(const a of [-1,1]){
+            block(a*1.61,4.12,-6.32,.26,3.3,.26,cream);
+            lantern(a*1.61,7.42,-6.32,.21);
+          }
+          roof(0,7.42,-6.32,4.88,2.85,1.43,red,gold);
+          pennant(0,8.85,-6.32,teal);
+        }
+      }
+    }
+    if(id==='street'){
+      if(capacity){
+        for(const u of tier===2?[0]:[0,-6,6,-12,12]){
+          block(u,.14,-6.84,4.52,1.12,1.42,teal);
+          for(const a of [-1,1])block(u+a*2,.14,-6.84,.16,3.17,.16,wood);
+          for(let j=-3;j<=3;j++)block(u+j*.53,1.26,-6.84,.42,.34,.71,j%2?red:gold);
+          roof(u,3.31,-6.84,5.52,1.98,1.14,u?red:gold,cream);
+        }
+        if(tier>=4){
+          for(const u of [-14.64,-9,-3,3,9,14.64])block(u,.14,-6.8,.32,5.85,.32,teal);
+          roof(0,5.99,-5.16,30.5,5.39,2.16,teal,gold);
+        }
+      }else{
+        for(const a of [-1,1]){
+          for(const u of [1.97,13.97])lantern(a*u,.14,5.89,3.4,red);
+        }
+        const arches=tier<3?[]:tier===3?[6.12]:[6.12,.21,-5.89];
+        for(const v of arches){
+          for(const a of [-1,1])block(a*5.83,.14,v,.43,5.48,.44,teal);
+          const rim=(i,r)=>at(r*Math.cos(i*Math.PI/18),5.62+.57*r*Math.sin(i*Math.PI/18),v);
+          for(let i=0;i<18;i++){
+            quad(rim(i,5.59),rim(i,6.04),rim(i+1,6.04),rim(i+1,5.59),i%2?gold:red);
+            const a=i*Math.PI/18;
+            block(5.53*Math.cos(a),5.31+3.15*Math.sin(a),v,.24,.31,.24,bulb);
+          }
+        }
       }
     }
   }
