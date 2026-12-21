@@ -36,6 +36,11 @@
       "dev": true,
       "stable": false
     },
+    "cinemaTycoon": {
+      "description": "Design, program and expand an independent cinema chain in three markets.",
+      "dev": true,
+      "stable": false
+    },
     "townTycoon": {
       "description": "Create a revitalization career, invest in five sites, and follow their opening days.",
       "dev": true,
