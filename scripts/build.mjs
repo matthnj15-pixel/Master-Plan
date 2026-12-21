@@ -48,7 +48,7 @@ if(flags.seasons){
 }
 if(flags.townTycoon){
   template=template.replace("</style>",()=>"</style><style>"+read("src/tycoon.css")+"</style>")
-    .replace("/*UI*/",()=>["tycoon-game","tycoon"].map(name=>read("src/"+name+".js")).join("\n")+"\n/*UI*/");
+    .replace("/*UI*/",()=>["tycoon-game","tycoon-growth","tycoon-panels","tycoon"].map(name=>read("src/"+name+".js")).join("\n")+"\n/*UI*/");
 }
 for (const marker of ['/*ENGINE*/', '/*UI*/', '/*HOST_GROTESK*/', '/*HOST_GROTESK_LICENSE*/']) {
   if (!template.includes(marker)) throw new Error(`src/index.html is missing the ${marker} marker`);

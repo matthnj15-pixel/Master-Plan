@@ -3,7 +3,7 @@
 A town-planning game set in fictional Millbrooke, Pennsylvania. Each turn is a year: review proposals from residents and developers, negotiate the plans, win council votes, and watch the town change because of what you approved. Every four years, voters decide if you keep the job.
 
 ## Explore and play
-- **[Play Town Tycoon on Dev](https://matthnj15-pixel.github.io/Master-Plan/dev/#tycoon)**. Choose a career and layout, develop five sites, and see which neighbors help each other. Resume in the same browser. Use the trophy for career progress or a fresh start.
+- **[Play Town Tycoon on Dev](https://matthnj15-pixel.github.io/Master-Plan/dev/#tycoon)**. Choose a career and layout, develop five sites, and see which neighbors help each other. Resume in the same browser. Open a property to manage its audience, pricing and staff. Improve it through four levels or book joint events. Tap Population for housing and jobs, Treasury for cash flow, or the trophy for progress, a local decision history and JSON export.
 - **Game showcase:** [Meet Millbrook and compare the Old Mill proposals](https://matthnj15-pixel.github.io/Master-Plan/dev/about/) on the dev edition of GitHub Pages.
 - **Play offline on Dev.** Open [Dev Pages](https://matthnj15-pixel.github.io/Master-Plan/dev/) online, check the game menu for offline readiness, then reopen from the same browser or Home Screen installation. Browser storage can be cleared or evicted. No model required.
 - **Make a plan.** Open Private workspace, create a draft, then open Starter plans. Mix activities from [content packs](docs/packs.md), pick a site and preview the result. Saved plans keep ordinary editable components.

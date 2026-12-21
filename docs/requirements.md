@@ -192,3 +192,8 @@ external gates are recorded in the autonomous evidence ledger.
 | MP-113 | Investment | Use one deterministic simulation for five sites, concept, features, audience, demand, construction, local spillover, research, reinvestment and goals. Exercise a second layout. | Test | Accepted |
 | MP-114 | Place | Show five street-accessible sites in the 3D world with distinct previews, construction, and completed upgrades, independent of the seasonal game. | Test | Accepted |
 | MP-115 | Opening day | On portrait touch, visit, configure, finance, advance, see an opening with local feedback, review the portfolio and return to play. | Test | Accepted |
+| MP-116 | Lasting investments | Preserve each site's concept, name and installed features through upgrades. Offer two distinct paths through four levels with prerequisites, visible changes and meaningful payoffs. | Test | Accepted |
+| MP-117 | Operating choices | Make pricing, staffing, demand, capacity, expenses and research affect net cash and attendance. Show a reconciled monthly ledger and a recovery route. | Test | Accepted |
+| MP-118 | Living streets | Connect visible road and foot traffic to actual site activity while keeping existing scenes unchanged. Show population, change, housing and demand on mobile. | Test | Accepted |
+| MP-119 | Connected projects | Let nearby sites cooperate on recurring or time-limited opportunities. Provide concrete objectives and payoffs for follow-on investments as the town grows. | Test | Accepted |
+| MP-120 | Continue a career | Reopen existing careers without repricing prior investments. Preserve unfinished work, opening reports and other game saves. Keep history local with opt-in export. | Test | Accepted |

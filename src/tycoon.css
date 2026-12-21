@@ -81,3 +81,36 @@ dialog#riverwalk .tt .ttNav button{flex-direction:column;gap:3px;padding:6px 4px
 @media(max-height:740px){.tt .ttSheet{padding:11px}.tt .ttSheet.ttShort{max-height:62%}.tt .ttFoot{margin-top:7px}.tt .ttList{gap:4px}.tt p{font-size:14px}}
 @media(max-width:385px){dialog#riverwalk .tt button{padding-inline:8px;font-size:14px}.tt .ttHead strong{font-size:18px}.tt .ttHead>div{padding-inline:4px}.tt .ttSheet{padding:11px}}
 @media(prefers-reduced-motion:no-preference){.tt [data-screen=opening]{animation:ttReveal .37s ease-out}@keyframes ttReveal{from{opacity:0;bottom:-24px}}}
+
+/* The two live counters on the map lead straight into their breakdowns. */
+dialog#riverwalk .tt .ttHead .ttCash{padding:5px 9px}
+.tt .ttOverview,.tt .ttPaths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+dialog#riverwalk .tt .ttOverview button{background:#e7eedf;padding:8px 5px;font-size:12px;text-align:left;border:none;gap:10px}
+dialog#riverwalk .tt .ttOverview button+button{background:#f7e6c4}
+.tt .ttOverview b{display:block;font:700 18px/1.14 'Host Grotesk',system-ui;font-variant-numeric:tabular-nums}
+dialog#riverwalk .tt .ttOverview small{display:inline;font-size:13px;color:#255741}
+.tt .ttAmbition{margin-top:10px;font-size:13px;font-weight:700}
+.tt .ttDispatch{font-size:14px;line-height:1.25;margin:9px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tt .ttSection{margin:13px 0 5px;color:#7b401e;font-size:13px;font-weight:750}
+dialog#riverwalk .tt .ttChoices button{flex-direction:column;padding:7px 2px;gap:3px;font-size:14px}
+.tt .ttChoices span{display:block;font-size:13px;font-weight:500}
+dialog#riverwalk .tt button.ttLane{display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:12px 8px;justify-content:flex-start;gap:6px}
+dialog#riverwalk .tt .ttPaths button.ttLane:not(:disabled):first-child{background:linear-gradient(#dfeddd,#fffdf6);border-color:#719b83}
+dialog#riverwalk .tt .ttPaths button.ttLane:not(:disabled):last-child{background:linear-gradient(#ffe8bd,#fffdf6);border-color:#ca9c51}
+.tt .ttLane b{font:700 19px Georgia,serif}
+.tt .ttLane span{font-size:12px;font-weight:500;min-height:30px}
+.tt .ttLane div{position:relative;display:flex;align-items:center;gap:6px;font-size:13px;min-height:42px;color:var(--soft)}
+.tt .ttLane i{flex:none;display:grid;place-items:center;border:1px solid #96a999;width:24px;height:24px;font-size:12px;font-style:normal;border-radius:50%}
+.tt .ttLane div+div:before{content:"";position:absolute;width:2px;background:#98af9d;left:11px;bottom:calc(50% + 12px);height:24px}
+.tt .ttLane .next{color:var(--pine)}
+.tt .ttLane .next i,.tt .ttLane .done i{color:white;background:var(--pine);border:none}
+.tt .ttLane strong{margin-top:auto;font-size:13px;line-height:1.2;color:#84421f}
+.tt .ttInstalled{font-size:14px;color:#265442;font-weight:650;padding:6px 10px;background:#e6eddf;border-radius:10px}
+.tt .ttLedger{margin:9px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.tt .ttLedger>div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e3decc;padding:6px 0}
+.tt .ttLedger span{flex:none;max-width:53%;color:var(--soft)}
+.tt .ttLedger b{text-align:right}
+.tt .ttTrend{display:flex;height:64px;gap:4px;align-items:flex-end;margin-top:15px}
+.tt .ttTrend i{flex:1;background:#8bbba3;border-radius:5px 5px 0 0}
+.tt .ttTrend i:last-child{background:#185140}
+@media(max-width:385px){.tt .ttHead b{font-size:14px}.tt .ttOverview b{font-size:16px}.tt .ttLane div{font-size:12px}}

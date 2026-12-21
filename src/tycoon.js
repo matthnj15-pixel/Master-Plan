@@ -3,7 +3,7 @@
 (()=>{
   const launch=document.getElementById('visitRiver');
   if(!MP_BUILD.flags.townTycoon||!launch)return;
-  const G=TYCOON,key='masterplan.dev.tycoon.v1';
+  const G=GROWTH,key='masterplan.dev.tycoon.v1';
   const play=document.createElement('button');
   play.id='playTycoon';play.className='btn gold';play.textContent='Play Town Tycoon';
   (document.getElementById('playSeasons')||launch).before(play);
@@ -18,6 +18,9 @@
     portfolio:'M3 7h18v14H3zM8 7V3h8v4M3 11q9 4 18 0m-9 1v3',
     compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16 7l-2 7-6 3 2-7z',
     exit:'M6 6l12 12M18 6 6 18',next:'M5 12h14m-6-6 6 6-6 6',
+    event:'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 4h2',
+    chart:'M3 4v16h18M7 16v-4m5 4V8m5 8V5',
+    group:'M8 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8m7-7a3 3 0 0 1 0 6M2 21v-2q0-5 6-5t6 5v2m2-7q5 0 5 5v2',
     award:'M6 3h12v5a6 6 0 0 1-12 0zM6 5H2q0 6 5 6m11-6h4q0 6-5 6M12 14v6m-5 1h10'
   };
   const icon=id=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="'+icons[id]+'"/></svg>';
@@ -46,17 +49,23 @@
       {name:'Garden district',desc:'A park beside the mill. The cinema moves closer to the shops.'}
     ]]
   ];
+  const panels=tycoonPanels({G,icon,esc,fmt,money,date,months,button,primary,title,text,list,stats,progress,item,find});
   function start(){
     if(document.querySelector('#riverwalk'))return;
     let bytes=null,file=null,state=null,warning='',recover=false;
     let config={role:0,background:0,goal:0,seed:0};
     let screen='setup',stage=0,id=null,draft=null,before=false,opening=0,finish=false;
+    let selection=null,period=0,notice='';
     try{
       bytes=localStorage.getItem(key);
       if(bytes!==null){
         const raw=JSON.parse(bytes);
-        if(raw?.v!==1||!Array.isArray(raw.actions)||!Number.isInteger(raw.report)||raw.report<0)throw Error();
-        state=G.replay(raw.config,raw.actions);
+        if(![1,2].includes(raw?.v)||!Array.isArray(raw.actions)||!Number.isInteger(raw.report)||raw.report<0)throw Error();
+        // The prefix replays under the original rules, even after later upgrades.
+        // Reading a save alone never writes to storage.
+        if(raw.v===1){raw.v=2;raw.legacyCount=raw.actions.length;}
+        if(!Number.isSafeInteger(raw.legacyCount)||raw.legacyCount<0||raw.legacyCount>raw.actions.length)throw Error();
+        state=G.replay(raw.config,raw.actions,raw.legacyCount);
         if(raw.report>state.openings.length)throw Error();
         file=raw;config={...raw.config};
         screen=file.report?'opening':'map';
@@ -66,14 +75,22 @@
       screen='warning';recover=bytes!==null;state=null;
       warning=recover?'This career could not be read. Your original save is untouched.':'Local saves are unavailable. Allow storage and reopen the game.';
     }
-    const editing=()=>screen==='design';
+    const editing=()=>screen==='design'||screen==='preview';
     function world(){
       const c=ENGINE.newGame(2027),projects=state?.projects||[];
       const show=editing()||before;
       const visible=show?projects.filter(p=>p.id!==id):projects;
-      if(editing()&&!before)visible.push({...draft,remaining:0});
+      if(editing()&&!before){
+        const old=projects.find(p=>p.id===id);
+        const view=screen==='design'?{...draft,tier:1,path:null}:{...old};
+        if(screen==='preview'){
+          if(selection.type==='add')view.features=[...old.features,selection.feature];
+          else{view.path=selection.path;view.tier=old.tier+1;}
+        }
+        visible.push({...view,remaining:0});
+      }
       if(editing()&&before)visible.push(...projects.filter(p=>p.id===id));
-      c.tycoon={seed:config.seed,layout:G.layoutFor(config.seed),projects:visible};
+      c.tycoon={seed:config.seed,layout:G.layoutFor(config.seed),projects:visible,population:state?.population??5200};
       return c;
     }
     const season=()=>Math.floor((((state?.month||0)+9)%12)/3);
@@ -95,9 +112,9 @@
         if(location.hash==='#tycoon')history.replaceState(null,'',location.pathname+location.search);
         play.focus({preventScroll:true});
       },{once:true});
-      function store(next){
+      function store(next,settled){
         try{
-          const committed=G.replay(next.config,next.actions);
+          const committed=settled??G.replay(next.config,next.actions,next.legacyCount);
           if(localStorage.getItem(key)!==bytes)throw Error();
           if(recover)localStorage.setItem(key+'.recovery.'+Date.now(),bytes);
           const encoded=JSON.stringify(next);
@@ -110,12 +127,26 @@
           return false;
         }
       }
+      function commit(action,destination){
+        const updated=G.step(state,action);
+        if(store({...file,actions:[...file.actions,action]},updated))screen=destination;
+      }
+      function download(){
+        try{
+          const payload={build:MP_BUILD.commit,career:file,ledger:state.history};
+          const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+          const a=document.createElement('a');
+          a.download='Town-Tycoon-Month-'+state.month+'.json';a.href=url;
+          dialog.append(a);a.click();a.remove();
+          setTimeout(()=>URL.revokeObjectURL(url),30000);
+        }catch{notice='This browser could not export the career.';draw();}
+      }
       function advance(){
         const next={...file,actions:[...file.actions,{type:'advance'}]};
-        const updated=G.replay(config,next.actions);
+        const updated=G.step(state,{type:'advance'});
         next.report=updated.openings.length;
         const reached=!state.won&&updated.won;
-        if(!store(next))return;
+        if(!store(next,updated))return;
         finish=reached;opening=0;
         if(next.report){id=state.openings[0].id;screen='opening';}
         else{screen=finish?'goal':'map';id=null;}
@@ -138,13 +169,14 @@
         tick();
       }
       function refresh(){
-        // Economic updates alone do not require rebuilding the town mesh.
-        const key=JSON.stringify([config.seed,state?.projects.map(p=>[p.id,p.concept,p.features,!!p.remaining,Math.min(8,Math.ceil(p.customers/250))]),
-          editing()&&!before?[id,draft.concept,draft.features]:before&&!editing()?id:null]);
+        // The renderer reuses the geometry when only street activity changes.
+        const key=JSON.stringify([config.seed,state?.population,state?.projects.map(p=>
+          [p.id,p.concept,p.features,p.tier,p.path,!!p.remaining,p.customers]),
+          editing()&&!before?(screen==='preview'?selection:[id,draft.concept,draft.features]):before&&!editing()?id:null]);
         if(visual!==undefined&&visual!==key)api.refresh(world());
         visual=key;
         api.season(season());
-        const target=['visit','design','opening'].includes(screen)?id:null;
+        const target=['visit','design','opening','preview','grow','operate'].includes(screen)?id:null;
         if(target!==focused){api.focus(target);focused=target;}
       }
       function goalText(){
@@ -167,10 +199,11 @@
         refresh();
         let body='',foot='',extra='',fixed='',short=false;
         const current=project(id),site=find(id),fallback=!!dialog.dataset.fallback;
+        const traffic=state&&api.traffic?.(state);
         const town=button('town','Town'),back=button('back','Back');
         const exit=button('exit',icon('exit'),'','aria-label="Exit tycoon"');
         const header='<div class="ttHead"><div><span>'+(state?date(state.month):'TOWN TYCOON')+'</span><strong>Millbrooke</strong></div>'+
-          (state?'<div><em>Treasury</em><b>'+money(state.cash)+'</b></div>'+(screen==='map'?button('goal',icon('award'),'','aria-label="Career progress"'):''):'')+exit+'</div>';
+          (state?(screen==='map'?button('finance','<div><em>Treasury ›</em><b>'+money(state.cash)+'</b></div>','ttCash'):'<div><em>Treasury</em><b>'+money(state.cash)+'</b></div>')+(screen==='map'?button('goal',icon('award'),'','aria-label="Career progress"'):''):'')+exit+'</div>';
         if(screen==='warning'){
           body=title('Career on hold','Save protected')+text(warning);
           foot=button('exit','Exit')+(recover?primary('reset','Start over'):'');
@@ -181,18 +214,11 @@
           if(stage===3)body+=text(G.roles[config.role].name+' · '+G.backgrounds[config.background].name+' · '+G.goals[config.goal].name,'ttTip');
           foot=(stage?back:button('exit','Exit'))+(stage===3?primary('start','Begin career'):primary('next','Continue '+icon('next')));
         }else if(screen==='map'){
-          const builds=state.projects.filter(p=>p.remaining);
-          const goal=G.goals[config.goal];
-          const headline=builds.length?builds.map(p=>p.name+' opens in '+months(p.remaining)).join(' · '):
-            !state.projects.length?(fallback?'Browse the five sites to make your first investment.':'Tap a pin or browse the five sites to make your first investment.'):state.news.at(-1);
-          body='<div class="ttPair"><div class="ttKicker">'+esc(goalText())+'</div></div>'+goalBar(goal)+
-            text(headline)+text((state.income>0?'+':'')+money(state.income)+' last month · '+fmt(state.population)+' residents · '+fmt(state.visitors)+' tourists','ttMuted')+
-            (state.grant?text('Recovery grant received · '+money(state.grant),'ttTip'):'')+
-            '<div class="ttRow ttNav">'+button('sites',icon('town')+'Sites')+button('research',icon('research')+'Research · '+state.points)+button('portfolio',icon('portfolio')+'Portfolio')+'</div>';
+          body=panels.map(state,goalText(),goalBar(G.goals[config.goal]),fallback);
           foot=button('intel','Town news')+primary('advance','Next month '+icon('next'));
           if(!fallback)extra=G.sites.map(o=>{
             const p=project(o.id);
-            return button('visit:'+o.id,icon(o.id)+(p?.remaining?'<i>'+p.remaining+'</i>':''),'ttPin '+(p?p.remaining?'building':'built':''),
+            return button('visit:'+o.id,icon(o.id)+(p?'<i>'+(p.remaining?p.remaining+'m':p.tier)+'</i>':''),'ttPin '+(p?p.remaining?'building':'built':''),
               'data-site="'+o.id+'" aria-label="Visit '+esc(o.name)+'"');
           }).join('');
         }else if(screen==='sites'||screen==='portfolio'){
@@ -202,24 +228,23 @@
           body+=list(G.sites.map(o=>{
             const p=project(o.id);
             if(!p&&owned)return '';
-            return item('visit:'+o.id,p?p.name:o.name,p?o.name+' · '+(p.remaining?'Opens in '+months(p.remaining):'Level '+p.level+' · '+fmt(p.customers)+' customers'):o.desc,
+            return item('visit:'+o.id,p?p.name:o.name,p?o.name+' · '+(p.remaining?'Opens in '+months(p.remaining):'Level '+p.tier+' · '+fmt(p.customers)+(o.concepts[p.concept].kind==='homes'?' leases':' visits')):o.desc,
               p?(p.remaining?'Building':money(p.profit)):'',null,o.id);
           }).join(''));
           if(owned&&!state.projects.length)body+=text('Your first investment will appear here as soon as construction starts.');
-          foot=town+(owned?primary('sites','All sites'):'');
+          foot=town+(owned?primary('finance','Cash flow'):'');
         }else if(screen==='visit'||screen==='opening'){
           short=true;
           const p=current;
           if(screen==='opening'){
-            body=title('Grand opening  /  '+date(state.month),p.name)+text('“'+p.review+'”','ttNews')+results(p);
+            body=title((p.level>1?'Reopening':'Grand opening')+'  /  '+date(state.month),p.name)+text('“'+p.review+'”','ttNews')+results(p)+text(p.tier>1?'Level '+p.tier+' · '+G.track(p,p.path)[p.tier-2].name:'Visit the site to manage pricing, staff or upgrades.','ttMuted');
             foot=primary('town',file.report>1?'Next opening':finish?'Goal achieved':'Back to town');
           }else if(p?.remaining){
             body=title('Under construction',p.name)+text('Opens in '+months(p.remaining)+' · '+date(state.month+p.remaining))+progress(1-p.remaining/p.months)+text('You can invest elsewhere while the crew works.','ttMuted');
             foot=town+primary('advance','Next month');
           }else if(p){
-            body=title(site.name+'  /  Level '+p.level,p.name)+text([site.concepts[p.concept].name,G.audiences[p.audience].name,...p.features.map(i=>site.features[i].name)].join(' · '),'ttMuted')+results(p)+
-              text('Operating for '+months(p.age)+' · '+money(p.invested)+' invested · '+money(p.earnings)+' lifetime net','ttMuted');
-            foot=town+primary('design','Reinvest');
+            body=panels.venue(state,p,traffic);
+            foot=town+button('operate','Manage')+primary('grow','Improve');
           }else{
             const low=Math.min(...site.concepts.map((_,concept)=>G.quote(state,{type:'build',id,concept,audience:0,features:[]}).cost));
             body=title('Investment opportunity',site.name)+text(site.desc)+
@@ -259,7 +284,7 @@
         }else if(screen==='intel'){
           body=title(date(state.month),'Town news')+
             stats([['Residents',fmt(state.population)],['Tourists',fmt(state.visitors)],['Last net',money(state.income)]])+
-            state.news.map(n=>text(n,'ttNews')).join('')+
+            panels.dispatch(state)+state.news.filter(n=>!state.history.at(-1)?.eventResult||!n.startsWith(state.history.at(-1).eventResult.name+' · ')).map(n=>text(n,'ttNews')).join('')+
             (state.projects.length?list(state.projects.map(p=>item('visit:'+p.id,p.name,p.remaining?'Opens in '+months(p.remaining):p.tip,p.remaining?'':money(p.profit))).join('')):
               text('The cinema is dark and the mill stands empty. Visit a site to see what the neighborhood needs.'))+
             text('Families are busiest in summer. Students return in September. Tourist demand slows in winter.','ttTip');
@@ -269,7 +294,9 @@
           body=title(state.won?'Goal achieved':'Career progress',goal.name)+text(goal.desc)+goalBar(goal)+text(goalText(),'ttMuted')+
             list([G.roles[config.role],G.backgrounds[config.background],setup[3][2][config.seed%2?1:0]].map(r=>text(r.name+' · '+r.desc,'ttTip')).join(''))+
             text('Autosaved on this device. You can keep playing after reaching your goal.','ttMuted');
-          foot=button('reset','New career')+primary('town','Continue');
+          foot=button('reset','New career')+button('history','History')+primary('town','Continue');
+        }else if(panels[screen]){
+          ({body,foot,short=false,fixed=''}=panels[screen]({state,p:current,selection,period,traffic,file,notice}));
         }else if(screen==='reset'){
           body=title('New career','Start over?')+text(recover?'A backup of the unreadable career will stay on this device.':'Starting a new career replaces your current Tycoon town when you finish setup. Your other game modes are separate.');
           foot=button('cancel','Cancel')+primary('new','New career');
@@ -288,7 +315,8 @@
         const [cmd,arg]=hit.dataset.tt.split(':'),i=Number(arg);
         if(cmd==='exit')return dialog.close();
         if(cmd==='compare'){before=!before;draw();return;}
-        before=false;
+        before=false;notice='';
+        if(cmd==='export')return download();
         if(cmd==='select'){
           if(screen==='setup'){
             config[setup[stage][0]]=i;
@@ -297,22 +325,37 @@
           else if(stage===1)draft.features=draft.features.includes(i)?draft.features.filter(v=>v!==i):[...draft.features,i];
           else draft.audience=i;
         }else if(cmd==='start'){
-          if(store({v:1,config,actions:[],report:0}))screen='map';
+          if(store({v:2,legacyCount:0,config,actions:[],report:0}))screen='map';
         }else if(cmd==='next')stage++;
         else if(cmd==='back'){
           if(stage)stage--;else screen='visit';
         }else if(cmd==='visit'){
           id=arg;screen='visit';
         }else if(cmd==='design'){
-          const p=project(id);
-          draft={type:'build',id,concept:p?.concept??0,audience:p?.audience??0,features:[...(p?.features||[])],name:p&&p.name!==find(id).concepts[p.concept].name?p.name:''};
+          if(project(id))return;
+          draft={type:'build',id,concept:0,audience:0,features:[],name:''};
           screen='design';stage=0;
         }else if(cmd==='build'){
-          if(!G.quote(state,draft).error&&store({...file,actions:[...file.actions,draft]}))screen='visit';
+          if(!G.quote(state,draft).error)commit(draft,'visit');
         }else if(cmd==='tech'){screen='tech';stage=i;}
         else if(cmd==='unlock'){
-          if(store({...file,actions:[...file.actions,{type:'research',index:stage}]}))screen='research';
-        }else if(cmd==='advance')advance();
+          commit({type:'research',index:stage},'research');
+        }else if(cmd==='grow')screen='grow';
+        else if(cmd==='path'||cmd==='add'){
+          selection=cmd==='path'?{type:'upgrade',id,path:i}:{type:'add',id,feature:i};
+          screen='preview';
+        }else if(cmd==='confirm'){
+          if(!G.quote(state,selection).error)commit(selection,'visit');
+        }else if(cmd==='operate'){
+          const {price,staff,audience}=project(id);
+          selection={type:'operate',id,price,staff,audience};screen='operate';
+        }else if(['staff','price','audience'].includes(cmd))selection[cmd]=i;
+        else if(cmd==='apply')commit(selection,'visit');
+        else if(cmd==='event'){selection={type:'event',index:i};screen='event';}
+        else if(cmd==='book')commit(selection,'map');
+        else if(cmd==='finance'){period=state.history.length-1;screen='finance';}
+        else if(cmd==='period')period=i;
+        else if(cmd==='advance')advance();
         else if(cmd==='town'){
           if(screen==='opening'){
             if(store({...file,report:file.report-1})){
@@ -323,7 +366,7 @@
         }else if(cmd==='cancel')screen=recover?'warning':'goal';
         else if(cmd==='new'){
           config={role:0,background:0,goal:0,seed:0};stage=0;state=null;screen='setup';id=null;finish=false;
-        }else if(['sites','research','portfolio','intel','goal','reset'].includes(cmd))screen=cmd;
+        }else if(['sites','research','portfolio','intel','goal','reset','history','population','events'].includes(cmd))screen=cmd;
         draw();
       };
       canvas.addEventListener('webglcontextlost',draw);

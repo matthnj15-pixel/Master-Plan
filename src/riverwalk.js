@@ -322,6 +322,20 @@ function liveProjects(s){
   if(!s)return [];
   return [...s.built,...s.pending].filter(p=>!p.closed&&projectPlots(p,s).length);
 }
+// MP-118. The HUD and animated scene count the same representative trips.
+// Hold the city and campus baseline apart from visits to individual doors.
+function tycoonTraffic({population=5200,projects=[]}){
+  const growth=Math.max(0,Math.min(4,Math.floor((population-5200)/350)));
+  const counts={walkers:21+growth*2,cars:8+growth*2,sites:{}};
+  for(const p of projects){
+    const demand=p.remaining?0:p.customers||0;
+    const walkers=Math.min(6,Math.ceil(demand/400)),cars=Math.min(3,Math.ceil(demand/750));
+    counts.sites[p.id]={walkers,cars,visitors:Math.min(8,Math.ceil(demand/250))};
+    counts.walkers+=walkers;
+    counts.cars+=cars;
+  }
+  return counts;
+}
 function district(record,campaign){
   // Bake the streets into one static buffer. Coordinates are in metres, Y up.
   let data=[],seed=312;
@@ -988,7 +1002,7 @@ function district(record,campaign){
   if(fullCampus)collegeGrounds();
   flush(0,0);
   seed=districtSeed;
-  const investments=campaign?.tycoon?investmentsAlongMain(campaign.tycoon):null;
+  const investments=campaign?.tycoon?claimedLots(campaign.tycoon.layout):null;
   for(const c of map.grid){
     const x=world(c.x),z=world(c.y),kind=c.b?.type;
     if(investments?.has(c))continue;
@@ -1100,7 +1114,12 @@ function district(record,campaign){
       vertices[i+1]+=elevation(vertices[i],vertices[i+2]);
     return vertices;
   }
-  return {town,lampPoints,actors:groundedActors,footprints,groups,creek,waterFirst,waterCount,elevation};
+  const scene={town,lampPoints,actors:groundedActors,footprints,groups,creek,waterFirst,waterCount,elevation};
+  if(investments){
+    scene.updateTycoon=investmentUpdater(scene);
+    scene.updateTycoon(campaign.tycoon);
+  }
+  return scene;
 }
 
 /*ATMOSPHERE*/
@@ -1178,7 +1197,7 @@ launch.onclick=()=>{
   function mount(controls){
     if(!story||mounted)return;
     mounted=true;
-    story.mount({dialog,canvas,...controls});
+    story.mount({dialog,canvas,traffic:tycoonTraffic,...controls});
   }
   dialog.querySelector('[data-close]').onclick=()=>dialog.close();
   dialog.onclose=()=>{
@@ -1523,12 +1542,13 @@ launch.onclick=()=>{
         // Frame the street above the sheet. Aim across Main Street towards
         // the front door, including when the alternative layout swaps sides.
         const r=canvas.getBoundingClientRect(),point=target??{x:-20,z:4};
-        const fraction=!target ? .42 : key==='mill' ? .28 : key==='cinema' ? .329 : .30;
+        const fraction=!target ? .42 : key==='mill' ? .28 : key==='cinema' ? .31 : .292;
         const tilt=!target?-1.09:key==='park'||key==='street'?-1.06:-.84;
         camera.yaw=target?(point.z>0?Math.PI:0)-.23:-.07;
         camera.fov=1.56;
-        const span=!target?136:key==='mill'?53:key==='street'?44:27;
-        const scale=Math.min(r.width,r.height*.61)/span;
+        // Allow space above the tallest tier and keep Main Street in view.
+        const span={mill:60,street:46,cinema:44,shop:36,park:31}[key]||136;
+        const scale=Math.min(r.width,r.height*(target ? .48 : .61))/span;
         const distance=r.height*(camera.fov+(1-2*fraction)/Math.tan(tilt))/(2*scale);
         Object.assign(flight,point,{distance,tilt});
         place();
@@ -1557,8 +1577,12 @@ launch.onclick=()=>{
     function refresh(next){
       if(stopped||dialog.dataset.fallback)return;
       try{
-        scene=district(null,next);
-        render.replaceScene(scene);
+        if(next.tycoon&&scene.updateTycoon){
+          if(scene.updateTycoon(next.tycoon))render.replaceScene(scene);
+        }else{
+          scene=district(null,next);
+          render.replaceScene(scene);
+        }
         layout=next.tycoon?.layout;
         dirty=true;
       }catch(error){console.warn(error);fallback();}
