@@ -1,0 +1,83 @@
+/* A map you can play with one hand. The HUD leaves the canvas interactive. */
+#playTycoon{margin:12px 12px 0;display:block;width:calc(100% - 24px);min-height:50px}
+dialog#riverwalk[data-tycoon]{overflow:hidden}
+dialog#riverwalk[data-tycoon]>:is(section,small,[data-metrics]){display:none!important}
+dialog#riverwalk[data-tycoon] canvas{position:absolute;width:100%;height:100%;inset:0;touch-action:none}
+.tt{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;
+  --cream:#fff8e8;--pine:#11352f;--gold:#ffd186;--rust:#9b4826;--soft:#566b60;
+  font:500 15px/1.35 'Host Grotesk',system-ui;color:var(--pine);
+  background:linear-gradient(180deg,#0d282c65,transparent 24%,transparent 70%,#0d282c50);
+  --top:max(8px,env(safe-area-inset-top));--bottom:max(8px,env(safe-area-inset-bottom));
+}
+.tt *{box-sizing:border-box}
+.tt .ttHead,.tt .ttSheet,.tt button,.tt .ttCompare{pointer-events:auto}
+.tt .ttHead,.tt .ttSheet{
+  position:absolute;z-index:2;width:min(535px,calc(100% - 20px));left:50%;transform:translateX(-50%);
+  border-radius:21px;box-shadow:0 4px 14px #10201e32,0 1px 2px #0e201d24;
+}
+.tt .ttHead{top:var(--top);background:var(--pine);color:var(--cream);display:flex;padding:6px;gap:4px;align-items:center;border:1px solid #fff4cc40}
+.tt .ttHead>div{padding:0 8px;flex:1;min-width:0}
+.tt .ttHead strong{font:600 21px Georgia,serif;letter-spacing:-.03em}
+.tt .ttHead span,.tt .ttHead em{display:block;font-size:12px;color:#f3dcb3;letter-spacing:.035em;font-style:normal}
+.tt .ttHead b{font-size:16px;font-variant-numeric:tabular-nums}
+dialog#riverwalk .tt button{
+  font:650 15px/1.18 'Host Grotesk',system-ui;min-width:44px;min-height:46px;cursor:pointer;
+  box-shadow:none;padding:9px 12px;border:1px solid #36534244;border-radius:14px;background:#fffdf6;color:var(--pine);
+  flex:0 1 auto;touch-action:manipulation;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+dialog#riverwalk .tt button:disabled{opacity:.53;cursor:default}
+dialog#riverwalk .tt button:active:not(:disabled){filter:brightness(.92)}
+dialog#riverwalk .tt .ttHead button{background:#ffffff12;border-color:#fff4;color:var(--cream);padding-inline:10px}
+dialog#riverwalk .tt .ttPrimary{background:var(--pine);border-color:var(--pine);color:white;flex:2}
+dialog#riverwalk .tt .ttGold{background:var(--gold);color:#322a16;border-color:#c09952}
+.tt .ttSheet{bottom:var(--bottom);background:var(--cream);padding:15px;max-height:calc(100% - var(--bottom) - var(--top) - 78px);display:flex;flex-direction:column}
+.tt .ttSheet.ttShort{max-height:min(57%,calc(100% - var(--bottom) - var(--top) - 78px))}
+.tt .ttScroll{overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:#7a988b77 transparent}
+.tt .ttKicker{display:block;font-size:12px;color:var(--rust);letter-spacing:.1em;text-transform:uppercase;font-weight:750}
+.tt h2{font:600 clamp(24px,5.6vw,31px)/1.1 Georgia,serif;letter-spacing:-.035em;color:var(--pine);margin:3px 0 9px;text-wrap:balance}
+.tt p{font-size:15px;margin:6px 0;line-height:1.34}
+.tt .ttMuted{font-size:13px;color:var(--soft)}
+.tt .ttTip{background:#e5edda;border-radius:12px;padding:9px 12px;margin-top:9px;font-size:14px}
+.tt .ttLoss{color:#923b24}
+.tt .ttFoot,.tt .ttRow{display:flex;gap:7px;align-items:stretch}
+.tt .ttFoot{margin-top:12px}
+dialog#riverwalk .tt .ttFoot>button:not(.ttPrimary),dialog#riverwalk .tt .ttRow>button{flex:1}
+.tt .ttList{display:grid;gap:6px;margin-top:10px}
+dialog#riverwalk .tt button.ttItem{display:flex;text-align:left;justify-content:flex-start;padding:9px 11px;gap:10px;width:100%;min-height:55px}
+.tt .ttItem>div:not([class]){flex:1;min-width:0;overflow-wrap:anywhere}
+.tt .ttItem span{display:block;color:var(--soft);font-weight:500;font-size:13px;line-height:1.25;margin-top:3px}
+.tt .ttItem b{font-size:14px;font-variant-numeric:tabular-nums}
+.tt .ttBadge{font:700 12px/1.2 'Host Grotesk',system-ui;text-transform:uppercase;background:#e4ead9;border-radius:7px;padding:5px;color:#225345}
+dialog#riverwalk .tt button[aria-pressed=true]{background:#e3efe2;border:1px solid #2b6252;box-shadow:inset 0 0 0 1px #2b6252}
+.tt .ttMark{height:22px;width:22px;border:1px solid #aebbb3;border-radius:50%;display:grid;place-items:center;color:transparent;flex:none}
+.tt [aria-pressed=true] .ttMark{background:#21614c;border-color:#21614c;color:white}
+.tt svg{width:23px;height:23px;flex:none;display:block}
+.tt .ttIllustration{background:#f6dfb6;color:#84452c;display:grid;place-items:center;padding:8px;border-radius:11px}
+.tt .ttTotals{display:flex;gap:6px;margin:10px 0}
+.tt .ttTotals>div{flex:1;min-width:0;background:#ede8d9;border-radius:11px;padding:8px}
+.tt .ttTotals b,.tt .ttTotals span{display:block;font-size:clamp(14px,3.65vw,17px);font-variant-numeric:tabular-nums}
+.tt .ttTotals span{font-size:12px;color:var(--soft);margin-bottom:2px}
+.tt label{display:block;text-align:left;font-size:13px;font-weight:700}
+.tt input{margin-top:4px;padding:10px;min-height:46px;width:100%;border:1px solid #6f8578;border-radius:10px;color:var(--pine);background:#fff;font:500 16px 'Host Grotesk',system-ui}
+.tt .ttProgress{height:7px;background:#d7ddca;border-radius:8px;overflow:hidden;margin-top:7px}
+.tt .ttProgress div{height:100%;background:#278466}
+.tt .ttQuote{border-top:1px solid #dacdb4;margin-top:9px;padding-top:8px;font-size:14px}
+.tt .ttQuote strong{font-size:18px;letter-spacing:-.02em}
+.tt .ttQuote span{float:right;line-height:24px;font-weight:600}
+dialog#riverwalk .tt .ttPin{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:#ffedc3;border:2px solid #203e34;box-shadow:0 3px 7px #0005;padding:0;border-radius:50%;width:46px;height:46px}
+.tt .ttPin:after{content:"";position:absolute;top:100%;width:0;height:0;border:7px solid transparent;border-top:9px solid var(--pine)}
+dialog#riverwalk .tt .ttPin.built{background:var(--pine);color:#fff2ce;border-color:#f5e3b7}
+dialog#riverwalk .tt .ttPin.building{background:#f6a565}
+.tt .ttPin i{position:absolute;font-style:normal;background:var(--pine);color:white;top:-4px;right:-5px;font-size:12px;padding:3px 5px;border-radius:12px}
+dialog#riverwalk .tt .ttCompare{position:absolute;right:12px;top:calc(var(--top) + 72px);font-size:13px;background:#12362fec;color:white;border:1px solid #fff7}
+.tt [data-screen=opening]{background:linear-gradient(155deg,#ffe3ad,#fff8e8 60%)}
+.tt .ttNews{font:italic 17px/1.3 Georgia,serif;margin:9px 0}
+.tt .ttPair{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tt .ttPair h2{margin-bottom:3px}
+dialog#riverwalk .tt .ttNav button{flex-direction:column;gap:3px;padding:6px 4px;font-size:13px;line-height:1.1}
+.tt .ttNav{margin-top:10px}
+.tt .ttStage{position:absolute;top:calc(var(--top) + 77px);left:50%;transform:translateX(-50%);color:#fff8ea;font:700 13px 'Host Grotesk',system-ui;background:#0f302bcf;padding:6px 12px;border-radius:16px;white-space:nowrap}
+@media(max-height:740px){.tt .ttSheet{padding:11px}.tt .ttSheet.ttShort{max-height:62%}.tt .ttFoot{margin-top:7px}.tt .ttList{gap:4px}.tt p{font-size:14px}}
+@media(max-width:385px){dialog#riverwalk .tt button{padding-inline:8px;font-size:14px}.tt .ttHead strong{font-size:18px}.tt .ttHead>div{padding-inline:4px}.tt .ttSheet{padding:11px}}
+@media(prefers-reduced-motion:no-preference){.tt [data-screen=opening]{animation:ttReveal .37s ease-out}@keyframes ttReveal{from{opacity:0;bottom:-24px}}}

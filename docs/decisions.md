@@ -104,3 +104,11 @@ Nate approved the pivot to a model-independent town simulation and modular devel
 ## 2026-12-17: Eclipse v2
 
 Nate approved the Graphite and Pearl preview with compact switches and editable steppers. Adopt it on Dev behind eclipseUI. The phone map comes first, with an Agenda shortcut and a horizontal meter strip. Keep the real offline and persistence paths, preserve Stable, and store appearance separately from town state.
+
+## 2026-12-21 | Town Tycoon playtest
+
+Nate approved an offline tycoon experiment. Millbrooke is the first test case for investing in properties, watching them open and deciding where to reinvest. Keep the four-season story and planner available separately. On Dev open Play Town Tycoon or use #tycoon. Each career has a role, background, objective and one of two street layouts. The layouts reuse the same town, swapping the park and cinema. Broad procedural world generation remains future work.
+
+The development catalogue, adjacency, operating rules and replay live in tycoon-game.js. Store a versioned founder configuration and action log under masterplan.dev.tycoon.v1 with the number of outstanding opening reports. Treat changes to the catalogue order or a decision's validity as save compatibility changes. The camera projects accepted builds and previews into Riverwalk. The five sites use the same concepts, features and audiences on either layout. Opening day reveals actual results after a qualitative demand preview. Crowd sizes illustrate relative turnout, capped for mobile.
+
+For a 30-minute playtest, try a family cinema with a snack bar. Visit the portfolio, check what local demand could support, then pair the cinema with Dining row. Compare visits, expenses and referred customers. Reinvest in a different audience or buy Walking tours. Quit mid-build, reopen offline after the cache is ready and see whether the same project opens. The central playtest question is whether the first opening makes you want to invest somewhere new.
