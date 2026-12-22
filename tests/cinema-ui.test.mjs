@@ -31,7 +31,7 @@ test('MP-121 MP-122 MP-123 MP-124 MP-125 touch cinema workshop, research, premie
       assert.deepEqual(await scope.locator('button:visible').evaluateAll(bs=>bs.filter(b=>b.offsetHeight<44||b.offsetWidth<44).map(b=>b.dataset.c)),[]);
       assert.ok(await scope.locator('main').evaluate(m=>m.scrollWidth<=m.clientWidth+1));
     };
-    await screen('home');await check();await tap('design');await screen('studio');
+    await screen('home');await check();await tap('design');await tap('studio');await screen('studio');
     await scope.locator('input').fill('Star <Hall>');await tap('slot:0');await tap('slot:1');await screen('edit');
     const img=()=>scope.locator('canvas').evaluate(c=>c.toDataURL().slice(-5000));
     const before=await img();await tap('part:1');assert.notEqual(await img(),before);await check();
@@ -53,10 +53,10 @@ test('MP-121 MP-122 MP-123 MP-124 MP-125 touch cinema workshop, research, premie
     assert.match(await scope.locator('main').innerText(),/Star <Hall>/);
     await tap('home');await tap('ledger');await screen('ledger');await tap('back');
     await tap('manage');await tap('plus');await tap('apply');await screen('home');
-    await tap('design');await tap('slot:4');await tap('part:1');await tap('studio');
-    await p.reload();await tap('design');await screen('studio');
+    await tap('design');await tap('studio');await tap('slot:4');await tap('part:1');await tap('studio');
+    await p.reload();await tap('design');await tap('studio');await screen('studio');
     assert.equal((JSON.parse(await bytes())).drafts[0].design.seat,1);
-    await tap('home');await tap('market:1');await tap('design');await tap('plans');await tap('use:0');
+    await tap('home');await tap('market:1');await tap('design');await tap('studio');await tap('plans');await tap('use:0');
     await screen('studio');assert.equal((JSON.parse(await bytes())).drafts[1].design.facade,1);
     assert.equal(await p.evaluate(k=>localStorage.getItem(k),old),'untouched');
     await p.evaluate(k=>localStorage.setItem(k,'broken'),key);await tap('slot:0');await tap('slot:1');await tap('part:0');await screen('warning');

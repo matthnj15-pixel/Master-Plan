@@ -193,7 +193,7 @@
         '<label>Design name<input maxlength="30" aria-label="Room name" value="Studio '+r.rows*r.cols+' Mk '+(file.templates.length+1)+'"></label>'+
         primary('storeRoom','Save this room')+text('Add a copy in any district. Editing a copy keeps the original intact.','soft')+
         file.templates.map(({name,room:o},i)=>item('addTemplate:'+i,name,o.rows+' × '+o.cols+' · '+choices.seat[o.seat]+' · '+o.screen+' ft image','+ Add')).join(''),
-        foot:button('rooms','Floor plan')+primary('room:'+hall,'Edit room')};
+        foot:fromGuide?primary('go:plan','Return to floor plan'):button('rooms','Floor plan')+primary('room:'+hall,'Edit room')};
     }
     function tune(){
       const d=draft(),rs=d.design.rooms,r=rs[hall],m=K.measure(r),q=C.quote(s,id,d.design),p=pinned&&K.measure(pinned),pov=view===4;
@@ -223,23 +223,239 @@
           primary(pov||phase===6?'rooms':'phase:'+(phase+1),pov||phase===6?'Done':phases[phase+1]+' ›')};
     }
 
+    // MP-131. Each shot has a camera, a small set of controls, and readings.
+    // Only navigation and comparison baselines live here. Edits use the regular draft.
+    const shots={
+      shell:['The building',0,['shell'],'space','weekly'],
+      front:['The marquee',0,['facade','palette'],'appeal','weekly'],
+      capacity:['Seating layout',1,['rows','cols'],'seats','weekly'],
+      dimensions:['Room dimensions',1,['width','depth','height'],'area','front'],
+      chairs:['The seats',1,['seat','fabric'],'seatWidth','comfort'],
+      spacing:['Sight lines',1,['aisle','pitch','rise'],'front','comfort'],
+      picture:['The screen',1,['screen','ratio','material'],'angle','brightness'],
+      lamp:['Projection',4,['projector','brightness'],'brightness','picture'],
+      audio:['Sound check',1,['sound','panels','volume'],'audio','kW'],
+      lights:['Take a seat',4,['light','row','col'],'angle','rearAngle'],
+      plan:['Floor plan',3,[],'total','net'],
+      lobby:['The lobby',2,['lobby','ticketing','attraction'],'service','appeal'],
+      snacks:['Concessions',2,['menu','counter','kitchen'],'concession','service'],
+      systems:['Building systems',1,['isolation','hvac','power'],'load','supply'],
+      arrival:['Getting here',0,['parking','access','signage'],'parking','access'],
+      film:['Opening film',4,['film'],'customers','net'],
+      tickets:['Ticket sales',0,['price','shows'],'customers','net'],
+      crew:['Opening week',2,['staff','ads'],'fixed','net'],
+      contract:['Ready to open?',0,[],'customers','net']
+    };
+    const order=Object.keys(shots);
+    const inHall=shot=>order.indexOf(shot)>=2&&order.indexOf(shot)<10;
+    let shot='shell',baseline=null,fromGuide=false;
+    // Keep a tab-local bookmark outside the career. Ignore it for a different draft.
+    const bookmarkKey=()=>key+'.step.'+id;
+    function bookmark(d){
+      try{sessionStorage.setItem(bookmarkKey(),JSON.stringify({shot,hall,d}));}catch{}
+    }
+    function beginWalk(d){
+      let mark;
+      try{mark=JSON.parse(sessionStorage.getItem(bookmarkKey()));}catch{}
+      if(d&&Object.hasOwn(shots,mark?.shot)&&Number.isInteger(mark.hall)&&JSON.stringify(d)===JSON.stringify(mark.d)){
+        focusShot(mark.shot,mark.hall);
+      }else focusShot('shell');
+    }
+    function focusShot(key,n=hall){
+      const rs=draft().design.rooms;
+      if(!rs){page='studio';return;}
+      n=Math.max(0,Math.min(n,rs.length-1));
+      if(n!==hall)setHall(n);
+      shot=key;page='guide';view=shots[key][1];zoom=1;
+      baseline=readings(draft());
+    }
+    function readings(d){
+      const q=C.quote(s,id,d.design),m=q.rooms[hall],f=C.forecast(s,id,d.design,d.policy);
+      return {q,m,f,values:{...q,...m,contract:q.cost,total:q.seats,weekly:inHall(shot)?m.weekly:q.weekly,
+        customers:f.customers,net:f.net,fixed:f.fixed+f.campaign}};
+    }
+    const gauges={
+      contract:['Contract','$'],space:['Floor area',' ft²'],weekly:['Upkeep / wk','$'],appeal:['Appeal'],seats:['Seats'],
+      area:['Room',' ft²'],front:['First row',' ft'],seatWidth:['Seat width',' in'],comfort:['Comfort'],
+      angle:['Front row','°'],rearAngle:['Back row','°'],brightness:['Brightness',' fL'],picture:['Picture'],
+      audio:['Clarity'],kW:['Room load',' kW'],total:['All seats'],net:['Net / wk','$'],
+      service:['Served / show'],concession:['Per order','$'],load:['Load',' kW'],supply:['Supply',' kW'],
+      parking:['Spaces'],access:['Access'],customers:['Forecast visits'],fixed:['Costs / wk','$']
+    };
+    function gauge(k,v){
+      const [label,unit='']=gauges[k],amount=n=>unit==='$'?money(n):fmt(n)+unit;
+      const delta=fixed(v[k]-baseline.values[k],2);
+      const cost=['contract','fixed','weekly','load','kW'].includes(k);
+      const good=cost?delta<0:delta>0;
+      const neutral=['angle','rearAngle','brightness','front','area','seatWidth'].includes(k);
+      return '<div><small>'+label+'</small><b>'+amount(fixed(v[k],2))+'</b>'+
+        (delta?'<span class="'+(neutral?'':good?'gain':'loss')+'">'+(delta>0?'+':'−')+amount(Math.abs(delta))+'</span>':'')+'</div>';
+    }
+    const component=k=>K.slots.find(o=>o.id===k);
+    function optionsFor(k,d){
+      const slot=component(k),room=inHall(shot),r=d.design.rooms[hall];
+      if(k==='film')return [filmList(d.design,d.policy)[hall],C.films.map(x=>x.name)];
+      if(C.labels[k])return [d.policy[k],C.labels[k]];
+      if(room)return [r[k],choices[k]];
+      return [d.design[k],slot.options.map(x=>x.name)];
+    }
+    function wheel(k,d){
+      const r=d.design.rooms[hall],p=d.policy;
+      if(k==='fabric'||k==='palette'){
+        const value=k==='fabric'?r.fabric:d.palette;
+        return '<div class="inks">'+colors.map((name,i)=>button(k==='fabric'?'pick:fabric-'+i:'palette:'+i,
+          '<i class="paint c'+i+'"></i>'+name,'',false,'aria-pressed="'+(value===i)+'"')).join('')+'</div>';
+      }
+      if(k==='price')return '<div class="wheel">'+button('minus','−','',p.price<=5,'aria-label="Reduce price"')+
+        '<div><small>Ticket price</small><strong>'+money(p.price)+'</strong></div>'+button('plus','+','',p.price>=24,'aria-label="Raise price"')+'</div>';
+      if(k==='row'||k==='col'||(!choices[k]&&K.bounds[k]))return knob(k,r);
+      const [index,names]=optionsFor(k,d);
+      const locked=n=>{
+        const opt=optionFor(k,n);
+        return opt&&!unlocked(opt.tech);
+      };
+      const label=({film:'Room '+(hall+1),shows:'Shows per day',staff:'Crew',ads:'Promotion'})[k]||
+        (inHall(shot)?captions[k]:component(k).name);
+      const arrow=next=>{
+        const n=(index+names.length+(next?1:-1))%names.length;
+        const lock=next&&locked(n);
+        return button((next?'right:':'left:')+k,lock?'R&D':next?'›':'‹',lock?'study':'',!next&&locked(n),
+          'aria-label="'+(lock?'Research '+names[n]:(next?'Next ':'Previous ')+label)+'"');
+      };
+      const title=names[index]+(k==='shows'?' · '+C.performances[index]:k==='ads'?' · '+money(C.ads[index]):'');
+      const poster=k==='film'?'<i class="poster p'+index+'">'+['☾','◆','▲','♥','✦','◉','◐','★'][index]+'</i>':'';
+      return '<div class="wheel">'+arrow(false)+poster+'<div><small>'+label+' · '+(index+1)+' / '+names.length+
+        '</small><strong>'+esc(title)+'</strong></div>'+arrow(true)+'</div>';
+    }
+    function guide(){
+      const d=draft(),rs=d.design.rooms,r=rs[hall],p=d.policy;
+      const {q,m,f,values}=readings(d),[title,,keys,k1,k2]=shots[shot],step=order.indexOf(shot);
+      const next=order[step+1],film=C.films[filmList(d.design,p)[hall]],same=venue()&&C.sameDesign(venue().design,d.design);
+      const room=inHall(shot),schedule=step>=order.indexOf('film');
+      const carry=(q.weeks-1)*market().rent;
+      const issue=q.errors[0]||(!d.name.trim()?'Give your marquee a name.':q.cost>s.cash?'Short by '+money(q.cost-s.cash)+'.':'');
+      const advice={
+        shell:K.slots[0].options[d.design.shell].desc,
+        front:K.slots[1].options[d.design.facade].desc,
+        capacity:r.rows+' rows of '+r.cols+' seats. '+fmt(m.seats*C.performances[p.shows]*7)+' tickets a week if every show sells out.',
+        dimensions:'This layout needs at least '+m.widthNeeded+' × '+m.depthNeeded+' ft and a '+m.heightNeeded+' ft ceiling.',
+        chairs:'Wider chairs use more floor space. Tap any chair to check the view.',
+        spacing:'Leave room for knees. Raise each row so the back can see.',
+        picture:'A wider image spreads the same light over a larger screen.',
+        lamp:'Aim for 16 fL. A stronger lamp draws more power.',
+        audio:'Panels absorb echoes. Keep playback near 76% for clear dialogue.',
+        lights:'Check the view from the back or try a seat on the aisle.',
+        plan:fmt(market().population)+' residents. '+fmt(f.visitors)+' visits expected from out of town in week '+f.week+'.',
+        lobby:'How quickly can a crowd get from the street to their seats?',
+        snacks:'Hot food brings in more per order but takes longer to serve.',
+        systems:'Leave enough power for every room to run at once.',
+        arrival:Math.round(market().walk*100)+'% of your audience can walk here. The rest need parking.',
+        film:film.genre+' · '+Math.round(film.share*100)+'% license · '+C.people[film.fit.indexOf(Math.max(...film.fit))]+
+          (C.rival(id,f.week).film===f.rooms[hall].film?' · Rival booked it':C.spotlight(f.week)===f.rooms[hall].film?' · Trending':''),
+        tickets:C.rival(id,f.week).name+' charges '+money(C.rival(id,f.week).price)+'. '+fmt(f.soldOut)+' guests would miss a seat.',
+        crew:money(f.payroll)+' payroll and '+money(f.campaign)+' promotion per week. Forecast excludes debt.',
+        contract:same?'Update the marquee and program without closing.':'Opening week '+f.week+' · '+money(carry)+' rent before opening.'
+      };
+      let controls=keys.map(k=>wheel(k,d)).join('');
+      if(shot==='front')controls+=button('rename',esc(d.name||'Name the cinema')+' &nbsp; ✎','rename');
+      if(shot==='plan'){
+        controls='<div class="wheel">'+button('prevHall','‹','',rs.length===1,'aria-label="Previous room"')+
+          '<div><small>'+rs.length+' '+(rs.length===1?'screen':'screens')+'</small><strong>Room '+(hall+1)+' · '+m.seats+' seats</strong></div>'+
+          button('nextHall','›','',rs.length===1,'aria-label="Next room"')+'</div>'+
+          row(button('editHall','Edit room')+button('copyHall','Duplicate','',rs.length>=10)+button('newHall','+ New','',rs.length>=10))+
+          row(button('roomPlans','Saved rooms')+button('dropHall','Remove','',rs.length===1));
+      }
+      if(shot==='contract')controls='<section class="ticket"><strong>'+esc(d.name)+'</strong>'+
+        '<div>'+rs.length+' '+(rs.length===1?'screen':'screens')+' · '+q.seats+' seats · '+money(p.price)+' tickets</div>'+
+        '<div>'+money(s.cash-q.cost)+' after signing</div></section>'+row(button('review','Full estimate')+button('ledger','Financing'));
+      const error=room?m.errors[0]:shot==='contract'?issue:q.errors[0];
+      const hint=notice||error||(room&&m.warnings[0])||advice[shot];
+      const tip=text(hint,error?'err':'soft');
+      const readingsUI='<div class="readings" aria-live="polite">'+['contract',k1,k2].map(k=>gauge(k,values)).join('')+'</div>';
+      const section=room?'Room '+(hall+1):schedule?'Opening night':step<2?'Street front':'Cinema';
+      const heading='<div class="take"><small>'+section+' &nbsp; / &nbsp; '+pad(step+1)+' of '+order.length+'</small><h1>'+title+'</h1></div>';
+      const action=shot==='contract'?primary(same?'brand':'build',same?'Apply changes':'Sign '+money(q.cost),!!issue):
+        primary('forward',shot==='film'&&hall<rs.length-1?'Book Room '+(hall+2)+' ›':'Continue  ›',shot==='front'&&!d.name.trim());
+      const transition=shot==='film'&&hall<rs.length-1?'Room '+(hall+2):shots[next]?.[0];
+      const extra=room&&error?button('fit','Fit room'):button('chapters','Steps');
+      const camera=room?button('angle',view===4?'Room view':'Seat view','perspective'):'';
+      return '<div class="app directing" data-page="guide" data-step="'+shot+'">'+
+        '<header>'+button('prior','‹','return',false,'aria-label="Back"')+'<div class="takeName"><small>'+esc(market().name)+'</small><b>'+money(s.cash)+'</b></div>'+
+        button('undo','Undo','',!undo.length)+button('studio','Workshop')+'</header>'+
+        '<aside><div class="stage"><canvas aria-label="3D cinema. Drag to turn."></canvas>'+camera+'</div>'+readingsUI+'</aside>'+
+        '<main>'+heading+'<div class="controls">'+controls+'</div>'+tip+'</main>'+
+        '<footer>'+(transition?'<div class="coming">Up next &nbsp; <b>'+transition+'</b></div>':'')+
+        '<div class="actions">'+extra+action+'</div></footer></div>';
+    }
+    function chapters(){
+      return {body:head(draft().name,'Jump to a step')+
+        '<div class="grid">'+order.map((k,i)=>tab('go:'+k,pad(i+1)+' · '+shots[k][0],shot===k)).join('')+'</div>',
+        foot:home+primary('returnGuide','Resume')};
+    }
+    function rename(){
+      return {body:head('Marquee','Name your cinema')+'<input aria-label="Marquee name" maxlength="30" value="'+esc(draft().name)+'">',
+        foot:button('returnGuide','Cancel')+primary('setName','Use name')};
+    }
+    function guideControl(cmd,k){
+      const d=draft(),rs=d.design.rooms;
+      if(cmd==='chapters'||cmd==='rename'){page=cmd;return;}
+      if(cmd==='setName'){
+        const name=root.querySelector('input').value.trim();
+        if(!name)throw Error('Enter a name.');
+        if(name!==d.name){undo.push({name:d.name});if(!update({...d,name}))return;}
+        page='guide';return;
+      }
+      if(cmd==='returnGuide'){page='guide';return;}
+      if(cmd==='go'){focusShot(k,k==='film'?0:hall);return;}
+      if(cmd==='resume'){focusShot(shot);return;}
+      if(cmd==='angle'){view=view===4?1:4;return;}
+      if(cmd==='prior'||cmd==='forward'){
+        const dir=cmd==='prior'?-1:1;
+        if(shot==='film'&&rs[hall+dir]){focusShot('film',hall+dir);return;}
+        const next=order[order.indexOf(shot)+dir];
+        if(!next)return handle('home');
+        focusShot(next,next==='film'?(dir>0?0:rs.length-1):hall);return;
+      }
+      if(cmd==='prevHall'||cmd==='nextHall'){
+        setHall((hall+rs.length+(cmd==='prevHall'?-1:1))%rs.length);return;
+      }
+      if(cmd==='editHall'){focusShot('capacity');return;}
+      if(cmd==='roomPlans'){fromGuide=true;page='library';return;}
+      if(['copyHall','newHall','dropHall'].includes(cmd)){
+        roomControl(({copyHall:'duplicate',newHall:'addRoom',dropHall:'removeRoom'})[cmd]);
+        if(page==='warning')return;
+        if(cmd==='newHall')focusShot('capacity');else page='guide';
+        return;
+      }
+      if(cmd==='left'||cmd==='right'){
+        const [cur,names]=optionsFor(k,d);
+        const n=(cur+names.length+(cmd==='right'?1:-1))%names.length;
+        if(k==='film'||C.labels[k]){
+          return handle(k,null,n);
+        }
+        if(inHall(shot))return roomControl('pick',k+'-'+n);
+        idx=K.slots.indexOf(component(k));return handle('part',null,n);
+      }
+    }
+
     function drawScene(){
       cleanup?.();cleanup=null;
       const canvas=root.querySelector('canvas');
       if(!canvas)return;
-      const v=venue(),d=['studio','edit','review','rooms','tune'].includes(page)&&!compare?draft():snapshot();
+      const v=venue(),d=['guide','studio','edit','review','rooms','tune'].includes(page)&&!compare?draft():snapshot();
       const q=C.quote(s,id,d.design);
       const codes=['EXPRESS','REDLINE','LIGHT','HOME','CAMP','EUROPA','NIGHT','PLAZA'];
       cleanup=cinemaView(canvas,d.design,q,{site:id,view:views[view],occupancy:['home','report'].includes(page)?v?.last?.rooms?.[hall]?.occupancy:0,palette:d.palette,name:d.name||market().building,
         building:page==='home'&&!!v?.remaining,visits:['home','report'].includes(page)?v?.last?.customers||0:0,
+        movie:page==='guide'&&shot==='film'?C.films[filmList(d.design,d.policy)[hall]]:undefined,
         posters:filmList(d.design,d.policy).map(i=>codes[i]),room:Math.min(hall,q.screens-1),row:seatRow,col:seatCol,zoom,
         yaw:angles[view],onRotate:a=>{angles[view]=a;},spillover:v?.last?.spillover||0,
-        onRoom:n=>{if((page==='rooms'||page==='studio'||page==='tune')&&draft()?.design.rooms?.[n]){setHall(n,true);render();}},
-        onSeat:(row,col)=>{if(page==='tune'){seatRow=row;seatCol=col;view=4;render();}}});
+        onRoom:n=>{if(page==='guide'){setHall(n);render();return;}if((page==='rooms'||page==='studio'||page==='tune')&&draft()?.design.rooms?.[n]){setHall(n,true);render();}},
+        onSeat:(row,col)=>{if(page==='tune'||page==='guide'){seatRow=row;seatCol=col;view=4;render();}}});
     }
     function stage(){
       const editingRooms=page==='tune'||page==='rooms';
-      const d=['studio','edit','review','rooms','tune'].includes(page)?draft():venue();
+      const d=['guide','studio','edit','review','rooms','tune'].includes(page)?draft():venue();
       const multi=d?.design.rooms;
       const tabs=editingRooms?[3,1,4,0]:multi?[0,3,1,2]:[0,1,2];
       const inside=multi&&!editingRooms&&(view===1||view===3)&&multi.length>1;
@@ -283,6 +499,12 @@
       let body=marketTabs();
       if(s.closed||s.won)body+=text(s.closed?'The circuit ran out of cash. See the ledger or start a new career.':'Circuit complete! Three rated theaters, no debt and a $250,000 reserve. Keep playing to grow your audience.','notice');
       if(!v){
+        if(!active){
+          body+=head('Available lease',m.building)+text(m.desc)+
+            stats([['Population',fmt(m.population)],['In reach',fmt(m.regional)],['Rent / wk',money(m.rent)]])+
+            row(button('research','Research · '+s.points)+button('ledger','Ledger'));
+          return {body,foot:button('intel','Scout district')+primary('design',draft()?'Resume design':'Design cinema')};
+        }
         body+=head(m.name+'  /  Available lease',m.building)+text(m.desc)+catchment(m)+
           stats([['Floor area',fmt(m.area)+' ft²'],['Weekly rent',money(m.rent)],['Walk here',Math.round(m.walk*100)+'%']]);
       }else if(v.remaining){
@@ -313,7 +535,7 @@
     function workshop(){
       const d=draft(),q=C.quote(s,id,d.design);
       const rs=d.design.rooms;
-      const body=head(venue()?'Renovation  /  '+market().name:'Design studio  /  '+market().name,'Your cinema')+
+      const body=(rs?button('resume','Resume walkthrough  ›','wide'):'')+head(venue()?'Renovation  /  '+market().name:'Design studio  /  '+market().name,'Your cinema')+
         (rs?button('rooms','<span><small>AUDITORIUM STUDIO</small>'+rs.length+' '+(rs.length===1?'room':'rooms')+' · '+q.seats+' seats</span><strong>Design  ›</strong>','hero'):
         item('convert','Convert to Studio','Replan as 40-seat rooms with your current seats, projection and sound. Past receipts stay intact.','Convert'))+
         '<label>Marquee name<input maxlength="30" value="'+esc(d.name)+'" aria-label="Marquee name"></label>'+
@@ -403,10 +625,19 @@
       }
       if(topic){
         const t=tech(topic),on=unlocked(t.id),ready=t.requires.every(unlocked);
-        body+=sub(t.name)+text(details(t),'hint')+list([['Research cost',t.cost+' pts'],['Equipment',notes[t.id]?'Automatic':money(K.slots.find(o=>o.id===t.slot).options[t.option].cost)]])+
+        let equipment=['Equipment',notes[t.id]?'Automatic':money(component(t.slot).options[t.option].cost)];
+        if(modern&&['seat','sound','projector'].includes(t.slot)){
+          equipment=['Equipment','Priced per room'];
+          if(previous==='guide'&&draft()?.design.rooms?.[hall]){
+            const d=draft().design,rooms=d.rooms.map((r,i)=>i===hall?{...r,[t.slot]:t.option}:r);
+            const delta=C.quote(s,id,{...d,rooms}).cost-C.quote(s,id,d).cost;
+            equipment=['Room '+(hall+1)+' contract change',(delta>0?'+':'')+money(delta)];
+          }
+        }
+        body+=sub(t.name)+text(details(t),'hint')+list([['Research cost',t.cost+' pts'],equipment])+
           (t.requires.length?sub('Prerequisites')+t.requires.map(k=>tile(tech(k))).join(''):text('No prerequisites.'))+
           text(notes[t.id]?'The higher tier replaces the lower tier.':on?'Available to install in every theater.':!ready?'Follow the prerequisites above.':s.points<t.cost?'Earn '+(t.cost-s.points)+' more points.':'Equipment is purchased separately.','soft');
-        return {body,foot:button('lab','Branches')+(on?primary('back','Return'):primary('unlock','Unlock · '+t.cost+' pts',!ready||t.cost>s.points||s.closed))};
+        return {body,foot:(previous==='guide'?back:button('lab','Branches'))+(on?primary('back','Return'):primary('unlock','Unlock · '+t.cost+' pts',!ready||t.cost>s.points||s.closed))};
       }
       const ids=K.slots.slice(tree*2,tree*2+2).map(o=>o.id);
       body+='<div class="grid">'+K.groups.map((x,i)=>tab('tree:'+i,x,i===tree)).join('')+'</div>'+sub(module)+
@@ -449,7 +680,7 @@
       const risk=s.cash-q.cost-carry-Math.min(s.debt,wait*5800)-Math.min(s.expansionDebt||0,wait*22000);
       const original=venue(),sameKit=original&&C.sameDesign(original.design,d.design);
       if(sameKit)return {body:head('Current fit-out',d.name)+text('Keep your equipment and apply this name, color and program without closing. Select new equipment to renovate.'),
-        foot:studio+primary('brand','Apply changes',!d.name.trim())};
+        foot:(fromGuide?button('go:contract','Back'):studio)+primary('brand','Apply changes',!d.name.trim())};
       const issue=q.errors[0]||(!d.name.trim()?'Enter a marquee name.':q.cost>s.cash?'Short by '+money(q.cost-s.cash)+'.':'');
       const body=head('Opening week '+(s.week+q.weeks),d.name)+text([...new Set(filmList(d.design,p))].map(n=>C.films[n].name).join(' • ')+' · '+money(p.price)+' ticket')+
         (q.extension?text('The quote includes '+fmt(q.extension)+' ft² of annex space for '+money(q.extensionCost)+'.','hint'):'')+
@@ -460,7 +691,7 @@
         text('Break-even assumes full counter service and excludes debt. You pay rent while closed. Unchanged equipment stays free. Stocked items cost 10% to refit.','soft')+
         (risk<0?text('Cash could run out before opening. Review your loan or reduce the contract.','err'):'')+
         q.errors.slice(1).map(e=>text(e,'err')).join('')+row(button('trial','Test screening')+button('ledger','Financing & ledger'));
-      return {body,strip:text(issue,'err'),foot:studio+button('schedule','Program')+primary('build','Sign '+money(q.cost),!!issue)};
+      return {body,strip:text(issue,'err'),foot:(fromGuide?button('go:contract','Back'):studio+button('schedule','Program'))+primary('build','Sign '+money(q.cost),!!issue)};
     }
     function accounting(){
       const m=s.ledger[period];
@@ -513,7 +744,10 @@
     }
     function render(scroll=false){
       const pos=scroll?root.querySelector('main')?.scrollTop:0;
-      const f={numberEntry,rooms,tune,library,home:overview,trial:testRun,studio:workshop,edit,inspect,plans,research,schedule:programming,review,ledger:accounting,report,past:report}[page]||other;
+      if(page==='guide'){
+        frame.innerHTML=guide();bookmark(draft());drawScene();return;
+      }
+      const f={chapters,rename,numberEntry,rooms,tune,library,home:overview,trial:testRun,studio:workshop,edit,inspect,plans,research,schedule:programming,review,ledger:accounting,report,past:report}[page]||other;
       const {body,strip,foot,panel}=f();
       const scenic=['home','studio','edit','review','rooms','tune'].includes(page)||(page==='report'&&venue()?.last?.opening);
       frame.innerHTML='<div class="app" data-page="'+page+'">'+
@@ -522,7 +756,7 @@
         (scenic?'<aside>'+stage()+(panel||'')+'</aside>':'')+'<main>'+text(notice,'notice')+body+'</main>'+
         '<footer>'+(strip||'')+'<div class="actions">'+foot+'</div></footer></div>';
       if(pos)root.querySelector('main').scrollTop=pos;
-      if(page==='numberEntry'){const field=root.querySelector('input');field.focus();field.select();}
+      if(page==='numberEntry'||page==='rename'){const field=root.querySelector('input');field.focus();field.select();}
       const movie=root.querySelector('.shelf .selected');
       if(movie)movie.parentElement.scrollLeft=movie.offsetLeft-movie.parentElement.offsetLeft;
       for(const rail of root.querySelectorAll('.rail')){
@@ -546,13 +780,13 @@
     function roomControl(cmd,k,i){
       const d=draft(),rs=d?.design.rooms;
       if(cmd==='number'){
-        fieldKey=k;page='numberEntry';
-      }else if(cmd==='cancelNum')page='tune';
+        fromGuide=page==='guide';fieldKey=k;page='numberEntry';
+      }else if(cmd==='cancelNum')page=fromGuide?'guide':'tune';
       else if(cmd==='applyNum'){
         const input=root.querySelector('input');
         if(!input.reportValidity())throw Error('Choose a value within the displayed range.');
         replaceRoom({...rs[hall],[fieldKey]:input.valueAsNumber});
-        if(page!=='warning')page='tune';
+        if(page!=='warning')page=fromGuide?'guide':'tune';
       }else if(cmd==='fit'){
         const r=rs[hall],m=K.measure(r);
         const pitch=Math.max(r.pitch,[30,36,50,60][r.seat]),size=K.measure({...r,pitch});
@@ -571,7 +805,7 @@
       }else if(cmd==='phase'){
         phase=i;view=1;zoom=1;
       }else if(cmd==='library'){
-        page='library';
+        fromGuide=false;page='library';
       }else if(cmd==='storeRoom'){
         const name=root.querySelector('input').value.trim();
         if(!name||file.templates.some(o=>o.name===name))throw Error('Choose a unique room name.');
@@ -589,7 +823,7 @@
           at=rooms.length;rooms.push({...r,bay});bill.push(at===1?d.policy.second:(bill[at-1]+1)%C.films.length);
         }
         modifyRooms(rooms,at,bill);
-        if(page!=='warning'){setHall(at);page='rooms';view=3;}
+        if(page!=='warning'){setHall(at);page=cmd==='addTemplate'&&fromGuide?'guide':'rooms';view=3;}
       }else if(cmd==='pick'){
         const [field,n]=k.split('-'),value=Number(n),opt=optionFor(field,value);
         if(opt&&!unlocked(opt.tech)){startLab(opt.tech);return;}
@@ -611,6 +845,7 @@
 
     function handle(cmd,k,i){
       const d=draft(),v=venue();
+      if(['prior','forward','chapters','rename','setName','returnGuide','go','resume','angle','prevHall','nextHall','editHall','roomPlans','copyHall','dropHall','newHall','left','right'].includes(cmd))return guideControl(cmd,k);
       if(cmd==='exit'){dialog.close();return;}
       if(cmd==='export'){download();return;}
       if(cmd==='view'){
@@ -627,8 +862,12 @@
       }else if(cmd==='home'){
         if(leaveReport()){page='home';hall=0;zoom=1;view=0;undo=[];}
       }else if(cmd==='design'){
-        if(d||update(snapshot())){page='studio';view=0;undo=[];hall=0;pinned=null;zoom=1;}
-      }else if(cmd==='studio'){page='studio';view=0;zoom=1;}
+        if(d||update(snapshot())){
+          view=0;undo=[];hall=0;pinned=null;zoom=1;
+          if(!draft().design.rooms){page='studio';return;}
+          setHall(0);beginWalk(d);
+        }
+      }else if(cmd==='studio'){undo=undo.filter(o=>o.design);page='studio';view=0;zoom=1;}
       else if(cmd==='discard'){if(update(null))page='home';}
       else if(cmd==='customize'){idx=0;view=0;page='edit';}
       else if(cmd==='slot'){
@@ -641,13 +880,25 @@
         return true;
       }else if(cmd==='undo'){if(undo.length){
           const prev=undo.pop(),policy={...d.policy};pinned=null;
+          if(prev.name!==undefined){update({...d,name:prev.name});return true;}
+          if(prev.program){update({...d,policy:prev.program});if(shot==='film')hall=prev.hall;return true;}
           if(prev.design.rooms?.length!==d.design.rooms?.length){
             policy.film=prev.policy.film;policy.second=prev.policy.second;
             if(prev.policy.bill)policy.bill=prev.policy.bill;else delete policy.bill;
           }
           if(update({...d,design:prev.design,palette:prev.palette,policy})){
             if(!prev.design.rooms){page='studio';view=0;}
-            else{hall=Math.min(prev.hall,prev.design.rooms.length-1);seatRow=Math.min(seatRow,prev.design.rooms[hall].rows-1);seatCol=Math.min(seatCol,prev.design.rooms[hall].cols-1);}
+            else{
+              const target=Math.min(prev.hall,prev.design.rooms.length-1);
+              if(page==='guide'&&inHall(shot)&&target!==hall){
+                focusShot(shot,target);
+                notice='Undid the last change in Room '+(target+1)+'.';
+              }else{
+                hall=target;
+                seatRow=Math.min(seatRow,prev.design.rooms[hall].rows-1);
+                seatCol=Math.min(seatCol,prev.design.rooms[hall].cols-1);
+              }
+            }
           }
         }return true;}
       else if(cmd==='palette'){change({...d,palette:i});return true;}
@@ -671,7 +922,7 @@
         const option=tech(topic);
         if(commit({type:'research',id:topic})){
           notice=option.name+' unlocked. Select the new equipment to fit it.';
-          if(previous==='tune')page='tune';else if(previous==='edit'&&K.slots[idx].id===option.slot)page='edit';
+          if(previous==='tune'||previous==='guide')page=previous;else if(previous==='edit'&&K.slots[idx].id===option.slot)page='edit';
           topic=null;
         }
       }else if(cmd==='ledger'){returnPage=page;period=s.week-1;page='ledger';}
@@ -686,6 +937,7 @@
         editing=cmd==='schedule';book=0;program={...(editing?d:v).policy};page='schedule';
       }else if(cmd==='book'){book=i;return true;}
       else if(['film','plus','minus','shows','staff','ads'].includes(cmd)){
+        if(page==='guide'){editing=true;program={...d.policy};book=hall;}
         if(cmd==='film'){
           const source=editing?d:v;
           if(source.design.rooms){
@@ -695,6 +947,7 @@
         }
         else if(cmd==='plus'||cmd==='minus')program.price+=cmd==='plus'?1:-1;
         else program[cmd]=i;
+        if(page==='guide')undo.push({program:d.policy,hall});
         if(editing)update({...d,policy:{...program}});
         return true;
       }else if(cmd==='apply'){
@@ -718,7 +971,7 @@
           drafts[id]={...d,policy};
         }
         if(commit({type:'manage',id,policy:{...program}},{drafts}))page='home';
-      }else if(cmd==='review'){page='review';view=0;zoom=1;}
+      }else if(cmd==='review'){fromGuide=page==='guide';page='review';view=0;zoom=1;}
       else if(cmd==='build'||cmd==='brand'){
         const drafts=file.drafts.slice();drafts[id]=null;
         if(commit({...d,type:cmd,id},{drafts})){page='home';view=0;}

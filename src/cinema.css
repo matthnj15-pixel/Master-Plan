@@ -202,3 +202,69 @@ header,.rival{color:var(--ink)}
 .risk{border:1px solid #7f5e45;padding:12px;margin:12px 0;background:#30272a;border-radius:8px}
 .risk strong{font-size:20px}
 .risk p{margin:4px 0;color:#ffdda7}
+
+/* MP-131. The camera and the cost stay put as the player changes parts. */
+.directing{background:radial-gradient(ellipse at 45% 0,#203b50,#0d1a28 72%)}
+.directing header{padding:calc(6px + env(safe-area-inset-top)) 12px 6px;gap:8px}
+.directing header button{font-size:13px;background:transparent;color:#d9e3eb}
+.directing header .return,.wheel button{font:32px/1 Georgia,serif;padding:0 0 4px;color:var(--gold)}
+.takeName{margin-right:auto;font-variant-numeric:tabular-nums}
+.takeName small,.wheel small,.coming{color:#b3c8d6}
+.directing aside{display:flex;flex-direction:column;flex:1;min-height:135px}
+.directing .stage{flex:1;height:auto;min-height:0;touch-action:none}
+.perspective{position:absolute;top:9px;right:10px;background:#0a1627dd;color:#ffdd9f;border-color:#ffffff33;font-size:13px}
+.readings{display:grid;grid-template-columns:1.2fr 1fr 1fr;border-block:1px solid #314559;
+  background:#081523;padding:10px 0;font-variant-numeric:tabular-nums;text-align:center}
+.readings div{display:grid;align-content:start;gap:1px;min-height:64px}
+.readings div+div{border-left:1px solid #273c50}
+.readings b{font-size:clamp(16px,4.6vw,22px)}
+.readings small{color:#b0c7d7}
+.readings span{font-size:12px;font-weight:750;color:var(--gold)}
+.readings .gain{color:#6ce3bd}.readings .loss{color:#ffac91}
+.directing main{flex:0 1 auto;min-height:0;width:100%;padding:14px 16px 7px;text-align:center}
+.take small{font-weight:780;text-transform:uppercase;letter-spacing:.14em;color:#ffcb79}
+.take h1{margin:4px 0 12px;font-size:clamp(26px,5.6vw,34px)}
+.controls{width:min(100%,460px);margin:auto}
+.wheel,.inks{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
+.wheel div{flex:1}
+.wheel strong{display:block;color:#ffdfa9;font-size:17px}
+.wheel button{width:50px;min-height:48px}
+[data-step=shell] .wheel strong{font-size:23px}
+.directing .knob{text-align:left;grid-template-columns:1fr 44px minmax(65px,20%) 44px}
+.directing .knob b{font-weight:550;color:#d7e5ed}
+.directing .knob button{color:var(--gold)}
+.directing .soft,.directing .err{max-width:420px;margin:11px auto 4px;line-height:1.4;text-wrap:pretty}
+.directing .row{margin:7px 0}
+.inks button{flex:1;font-size:12px;padding:6px 1px;background:transparent;border-color:transparent}
+.inks [aria-pressed=true]{border-color:var(--gold);background:#48342050}
+.rename{background:transparent;border:0;font:italic bold 20px Georgia,serif}
+.ticket{border:1px dashed #507087;padding:12px 6px;line-height:1.55;border-radius:9px}
+.ticket strong{font:700 23px Georgia;color:var(--gold)}
+.directing footer{position:static;padding:8px 14px max(12px,env(safe-area-inset-bottom))}
+.coming{font-size:13px;text-align:center;margin-bottom:7px}
+.coming b{color:#f0eee8}
+.directing .actions .primary{flex:2.3}
+@media(max-height:740px){
+  .directing main{padding-block:8px 4px}
+  .take h1{font-size:24px;margin:2px 0 7px}
+  .directing .knob{padding:2px 0}
+  .wheel button{min-height:44px}
+  .directing .soft,.directing .err{margin-top:6px}
+  .directing .readings{padding-block:5px}
+}
+@media(min-width:860px),(orientation:landscape) and (min-width:600px){
+  .app.directing:has(aside){grid-template-columns:minmax(0,1.48fr) minmax(305px,1fr)}
+  .app.directing:has(aside) main{align-self:center;max-height:100%}
+  .directing .readings{padding-block:12px}
+  .directing .readings b{font-size:clamp(16px,2vw,21px)}
+  .directing .row button{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:455px){
+  .directing header{min-height:48px;padding-block:2px}
+  .directing .coming{display:none}
+  .directing .actions button,.directing header button{min-height:44px}
+  .directing .take h1{font-size:21px}
+  .directing .wheel{margin:3px 0}
+  .directing .soft,.directing .err{font-size:12px}
+}
+.wheel .study{font:700 12px/1 system-ui;color:#9ddace;padding:0;border-style:dashed}
