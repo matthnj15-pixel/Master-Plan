@@ -490,7 +490,14 @@ function cinemaView(canvas,design,plan,options){
     }
     glow(0,y+sh/2,sw*.8,['#f18582','#64cff7','#f879a5','#51dbf9'][r.projector]);
     rect(-sw/2-.6,y-.6,sw+1.2,sh+1.2,m.errors.length?'#ff3145':black);
-    feature(0,y,sw,sh,r.projector);
+    const movie=options.movie;
+    feature(0,y,sw,sh,movie?({Action:2,Mystery:1,Romance:2,'Sci-fi':3,Horror:1}[movie.genre]||0):r.projector);
+    if(movie!==undefined){
+      const title=movie.name.toUpperCase();
+      rect(-sw*.5,y+sh*.31,sw,sh*.29,movie.genre==='Horror'?'#4c0c20ee':'#090e25cf');
+      label(title,0,y+sh*.455,sw*.89,sh*.135,cream);
+      label('SCREEN  '+(options.room+1),0,y+sh*.19,sw*.56,sh*.078,gold);
+    }
     rect(-sw*.5,y,sw,sh,['#ffbe6714','#88caff21','#ffeed322'][r.material]);
     const exposure=Math.min(1.3,r.brightness/100);
     rect(-sw*.5,y,sw,sh,exposure>1?'rgba(255,255,235,'+(exposure-1)+')':

@@ -25,7 +25,7 @@ test('MP-126 MP-127 MP-128 MP-129 MP-130 design three independent rooms, reopen 
       assert.deepEqual(await ui.locator('button:visible').evaluateAll(bs=>bs.filter(b=>b.offsetHeight<44||b.offsetWidth<44).map(b=>b.dataset.c)),[]);
       assert.ok(await ui.locator('main').evaluate(m=>m.scrollWidth<=m.clientWidth+1));
     };
-    await tap('design');await tap('rooms');await check();
+    await tap('design');await tap('studio');await tap('rooms');await check();
     await tap('duplicate');await tap('duplicate');
     assert.deepEqual((await rooms()).map(r=>r.cols*r.rows),[40,40,40]);
     await tap('room:1');await tap('phase:1');await check();
@@ -37,7 +37,7 @@ test('MP-126 MP-127 MP-128 MP-129 MP-130 design three independent rooms, reopen 
     await tap('swap');assert.equal((await rooms())[1].screen,18);
     await tap('rooms');await tap('library');await ui.locator('input').fill('Orchid 40');await tap('storeRoom');
     assert.equal((await file()).templates[0].name,'Orchid 40');
-    await p.reload();await tap('design');await tap('rooms');await tap('library');
+    await p.reload();await tap('design');await tap('studio');await tap('rooms');await tap('library');
     await tap('addTemplate:0');assert.equal((await rooms()).length,4);
     await tap('removeRoom');assert.equal((await rooms()).length,3);
     await tap('studio');await tap('schedule');await tap('book:2');await tap('film:5');
@@ -46,7 +46,7 @@ test('MP-126 MP-127 MP-128 MP-129 MP-130 design three independent rooms, reopen 
     for(let i=0;i<10&&!await ui.locator('[data-page=report]').count();i++)await tap('week');
     assert.match(await ui.locator('main').innerText(),/Signal from Europa/);
     if(width===400){
-      await tap('home');await tap('design');await tap('rooms');await tap('duplicate');
+      await tap('home');await tap('design');await tap('studio');await tap('rooms');await tap('duplicate');
       await tap('studio');await tap('schedule');await tap('book:3');await tap('film:7');await tap('studio');
       await tap('home');await tap('manage');await tap('plus');await tap('book:1');await tap('film:2');await tap('apply');
       const plan=(await file()).drafts[0].policy;
@@ -100,11 +100,11 @@ test('MP-129 Dev Cinema Studio reopens a custom room without network or AI',asyn
   const tap=cmd=>p.locator('#cinema [data-c="'+cmd+'"]').first().tap({timeout:7000});
   await p.goto(url);
   await p.waitForFunction(()=>navigator.serviceWorker.controller&&window.MP_OFFLINE_STATUS==='ready',null,{timeout:12000});
-  await tap('design');await tap('rooms');await tap('room:0');await tap('phase:1');await tap('number:cols');
+  await tap('design');await tap('studio');await tap('rooms');await tap('room:0');await tap('phase:1');await tap('number:cols');
   await p.locator('#cinema input').fill('20');await tap('applyNum');
   await tap('fit');await p.close();await ctx.setOffline(true);server.close();
   p=await ctx.newPage();await p.goto(url);
-  await tap('design');await tap('rooms');await tap('room:0');
+  await tap('design');await tap('studio');await tap('rooms');await tap('room:0');
   assert.match(await p.locator('#cinema .telemetry').innerText(),/100/);
   await tap('phase:1');await tap('dec:cols');
   assert.match(await p.locator('#cinema .telemetry').innerText(),/95/);

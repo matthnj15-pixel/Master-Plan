@@ -207,3 +207,4 @@ external gates are recorded in the autonomous evidence ledger.
 | MP-128 | Catchment economics | Limit admissions by population, regional reach, tastes, capacity and competition. Forecast costs before signing. Excess capacity can lose money. | Test | Accepted |
 | MP-129 | Cinema Studio | Offer touch-first room design, comparison and local room templates. Preserve previous contracts, drafts, receipts and save recovery in the offline Dev game. | Test | Accepted |
 | MP-130 | Cinema district | Schedule films by room, show admissions by screening room and reflect turnover and local spillover on the street. | Test | Accepted |
+| MP-131 | Guided cinema creation | Open design on the 3D cinema. Walk through one related decision at a time, show live differences, and keep Back and Continue in reach. Carry the design through room copies, the opening program, and contract review. Keep direct workshop access for detailed edits. | Test | Accepted |
