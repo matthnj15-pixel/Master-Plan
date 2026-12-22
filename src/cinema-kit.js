@@ -121,14 +121,85 @@ const CINEMA_KIT=(()=>{
   ];
   const defaults=Object.fromEntries(slots.map(s=>[s.id,0]));
   const studyNames=Object.fromEntries(tech.map(t=>[t.id,t.name]));
-  function plan(design,area,unlocked=[],owned=[]){
+  // MP-126. Distances in feet except seat width, row pitch and riser in inches.
+  const room=()=>({width:32,depth:42,height:18,rows:5,cols:8,pitch:54,rise:6,aisle:1,seat:0,fabric:0,
+    screen:18,ratio:0,material:0,projector:0,brightness:100,sound:0,panels:0,volume:75,light:0});
+  const four=[0,3,1],three=[0,2,1];
+  const bounds={width:[16,112,1],depth:[22,144,1],height:[12,48,1],rows:[1,15,1],cols:[2,20,1],
+    pitch:[30,84,1],rise:[0,18,1],aisle:three,seat:four,fabric:four,screen:[8,76,1],ratio:three,
+    material:three,projector:four,brightness:[25,125,5],sound:four,panels:four,volume:[40,100,5],light:four};
+  const keys=Object.keys(bounds);
+  const validRoom=r=>r&&typeof r==='object'&&Object.keys(r).length===keys.length+Number(Object.hasOwn(r,'bay'))&&
+    (!Object.hasOwn(r,'bay')||(Number.isInteger(r.bay)&&r.bay>=0&&r.bay<10))&&keys.every(k=>{
+    const [lo,hi,step]=bounds[k];
+    return Object.hasOwn(r,k)&&Number.isInteger(r[k])&&r[k]>=lo&&r[k]<=hi&&(r[k]-lo)%step===0;
+  });
+  const validRooms=a=>Array.isArray(a)&&a.length>=1&&a.length<=10&&Array.from(a).every(validRoom)&&new Set(a.map((r,i)=>r.bay??i)).size===a.length;
+  const score=x=>Math.min(100,Math.max(0,Math.round(x)));
+  function measure(r){
+    const errors=[],warnings=[];
+    if(!validRoom(r)){errors.push('Check the room dimensions and fittings.');r=room();}
+    const seats=r.rows*r.cols,area=r.width*r.depth,seatWidth=[22,25,34,42][r.seat];
+    const screenHeight=r.screen/[1.85,2.39,1.37][r.ratio],screenBottom=3;
+    const widthNeeded=Math.ceil(Math.max(r.screen+4,r.cols*seatWidth/12+(r.aisle===1?6:10)));
+    const depthNeeded=Math.ceil(4+r.rows*r.pitch/12+Math.max(7,r.screen*.55));
+    const heightNeeded=Math.ceil(Math.max(screenHeight+screenBottom+2,(r.rows-1)*r.rise/12+8));
+    const front=r.depth-4-r.rows*r.pitch/12;
+    const view=distance=>Math.round(360/Math.PI*Math.atan(r.screen/(2*Math.max(.1,distance))));
+    const angle=view(front),rearAngle=view(front+(r.rows-1)*r.pitch/12);
+    const pitchNeeded=[30,36,50,60][r.seat];
+    if(r.width<widthNeeded)errors.push('Allow '+widthNeeded+' ft of width for the screen, seats and aisles.');
+    if(r.depth<depthNeeded)errors.push('Increase depth to '+depthNeeded+' ft or shorten the seating block.');
+    if(r.height<heightNeeded)errors.push('Raise the ceiling to '+heightNeeded+' ft or reduce screen height or rise.');
+    if(r.pitch<pitchNeeded)errors.push('These seats need at least '+pitchNeeded+' inches of pitch.');
+    // Estimated reflected luminance in foot-lamberts: usable light × gain / image area.
+    const lumens=[2800,4300,9200,16500][r.projector]*r.brightness/100;
+    const brightness=Math.round(10*lumens*[1,1.35,.82][r.material]/(r.screen*screenHeight))/10;
+    if(brightness<10)warnings.push('Dim picture. Increase output or shrink the screen.');
+    if(brightness>24)warnings.push('Glare. Lower the projector output.');
+    if(angle>70)warnings.push('Front seats are too close. Add depth or narrow the screen.');
+    if(rearAngle<23)warnings.push('Small image from the back. Widen the screen or shorten the room.');
+    if(r.rows>4&&r.rise<4)warnings.push('Shallow rake blocks sight lines. Raise each row.');
+    if(r.volume>90||r.volume<65)warnings.push('Try a volume between 65 and 90 for clearer dialogue.');
+    if(area>2400&&!r.panels)warnings.push('A large bare room echoes. Add acoustic panels.');
+    const kW=Math.ceil(area*r.height/27000+seats/50+[2,3,4,7][r.projector]*r.brightness/100+
+      [1,1.5,2.5,4][r.sound]*r.volume/75);
+    const picture=score(63+[0,8,16,23][r.projector]-Math.abs(brightness-16)*1.45-
+      Math.max(0,angle-70)-Math.max(0,23-rearAngle)*1.3-(r.rows>4&&r.rise<4?7:0));
+    const audio=score(48+10*r.sound+5*r.panels+(r.material===2?5:0)-Math.abs(76-r.volume)*.7-
+      Math.max(0,area/550-4-r.panels-r.sound)*3);
+    const comfort=score(39+8*r.seat+Math.min(16,(r.pitch-30)*.5)+Math.min(7,r.rise)+
+      (r.aisle===2?4:0)-Math.max(0,r.rise-10));
+    // A room's priced components double as its inventory keys. A changed
+    // calibration has a service fee but does not buy a second projector.
+    const parts=[
+      ['walls',r.width+'x'+r.depth+'x'+r.height,Math.round(area*(6+r.height/8))],
+      ['floor',[r.rows,r.cols,r.aisle,r.pitch,r.rise].join('/'),3000+seats*(16+r.rise*3)],
+      ['chairs',[r.seat,seats,r.fabric].join('/'),seats*[170,275,450,660][r.seat]],
+      ['screen',[r.screen,r.material,r.ratio].join('/'),Math.round(r.screen*screenHeight*(28+r.material*8))],
+      ['projector',r.projector,[14000,24000,46000,76000][r.projector]],
+      ['sound',r.sound,[6000,14000,29000,48000][r.sound]],
+      ['panels',r.panels?area+'/'+r.panels:0,area*r.panels],['lighting',r.light,1500],
+      ['settings',r.brightness+'/'+r.volume,200]
+    ];
+    const cost=parts.reduce((n,[,,price])=>n+price+Math.round(price*.1),0);
+    const weekly=Math.round(area*.08+seats*2.4+kW*14+[110,85,65,180][r.projector]+
+      45+r.sound*30+r.seat*seats*.3+r.panels*8);
+    return {seats,area,cost,weekly,errors,warnings,brightness,angle,kW,widthNeeded,depthNeeded,heightNeeded,
+      picture,audio,comfort,screenHeight,screenBottom,front,rearAngle,seatWidth,parts};
+  }
+  const roomSlots=['screens','format','seat','pitch','projector','sound'];
+  function plan(design,area,unlocked=[],owned=[],previous){
+    const custom=Object.hasOwn(design||{},'rooms');
+    const halls=custom&&validRooms(design.rooms)?design.rooms:[];
+    const rooms=halls.map(measure),warnings=[];
     const errors=[],d={...defaults};
     if(!Number.isInteger(area) || area<=0){
       errors.push('Choose a site with a valid floor area.');
       area=0;
     }
     if(!design || typeof design!=='object' || Array.isArray(design) ||
-        Object.keys(design).some(k=>!Object.hasOwn(defaults,k))){
+        (custom&&!halls.length)||Object.keys(design).some(k=>k!=='rooms'&&!Object.hasOwn(defaults,k))){
       errors.push('Choose a complete cinema design.');
     }
     // At each location the first entry for a slot is installed. Later entries
@@ -140,6 +211,7 @@ const CINEMA_KIT=(()=>{
       if(!Number.isInteger(index) || !Object.hasOwn(design,id) || index<0 || index>=options.length){
         errors.push('Choose a valid option for '+name+'.');
       }else d[id]=index;
+      if(custom&&roomSlots.includes(id)){d[id]=0;continue;}
       const option=options[d[id]],key=id+':'+d[id];
       if(option.tech && !unlocked.includes(option.tech)){
         errors.push('Research '+studyNames[option.tech]+' to use '+option.name+'.');
@@ -151,18 +223,68 @@ const CINEMA_KIT=(()=>{
 
     // Larger multiplexes split the floor into smaller rooms. Seats lost to
     // extra legroom and sight lines cannot be reclaimed as lobby space.
-    const screens=[1,2,3,5][d.screens];
-    const seats=screens*Math.floor([210,176,158,136][d.screens]*[1,.9,.7,.57][d.seat]*
+    const screens=custom?rooms.length:[1,2,3,5][d.screens];
+    const seats=custom?rooms.reduce((n,r)=>n+r.seats,0):screens*Math.floor([210,176,158,136][d.screens]*[1,.9,.7,.57][d.seat]*
       [1,.9,.8,.74][d.pitch]*[1,.95,.91,.87][d.format]*[1,1,.99,.98][d.access]);
-    const space=area+[0,2000,3200,9000][d.shell];
-    const room=[3900,3490,3050,2700][d.screens]+[0,120,360,500][d.format]+
+    let space=area+[0,2000,3200,9000][d.shell];
+    const footprint=[3900,3490,3050,2700][d.screens]+[0,120,360,500][d.format]+
       [0,80,160,240][d.isolation]+[0,0,50,110][d.access];
-    const used=1200+screens*room+[680,1060,1800,2400][d.lobby]+[80,240,500,200][d.counter]+
+    const roomArea=custom?rooms.reduce((n,r)=>n+r.area,0)+screens*(80*d.isolation+[0,0,50,110][d.access]):screens*footprint;
+    const used=1200+roomArea+[680,1060,1800,2400][d.lobby]+[80,240,500,200][d.counter]+
       [100,360,640,1080][d.kitchen]+[0,630,1050,360][d.attraction]+[50,90,180,300][d.power]+
       [40,170,230,340][d.hvac]+[0,2400,3300,1000][d.parking]+[100,140,80,50][d.ticketing];
+    const stockKeys=[];
+    let extension=0,extensionCost=0;
+    if(custom){
+      // Lease extra floor area as an annex. Retain paid construction on site.
+      extension=Math.max(0,used-space);
+      const paid=Math.max(0,...owned.filter(k=>k.startsWith('annex:')).map(k=>Number(k.slice(6))));
+      extensionCost=Math.max(0,extension-paid)*8;
+      space+=extension;cost+=extensionCost;weekly+=Math.ceil(extension*.06);
+      stockKeys.push('annex:'+extension);
+      const savings=screens<=1?0:unlocked.includes('screens3')?.15:unlocked.includes('screens2')?.08:0;
+      rooms.forEach((r,i)=>{
+        const prefix='Room '+(i+1)+' · ';
+        errors.push(...r.errors.map(e=>prefix+e));
+        warnings.push(...r.warnings.map(e=>prefix+e));
+        for(const id of ['seat','projector','sound']){
+          const t=id+halls[i][id];
+          if(studyNames[t]&&!unlocked.includes(t))errors.push(prefix+'Research '+studyNames[t]+' first.');
+        }
+        // A bay survives display renumbering when the player removes a neighbor.
+        const bay=halls[i].bay??i;
+        const old=previous?.rooms?.find((o,j)=>(o.bay??j)===bay),fitted=old?measure(old).parts:[];
+        const legacy=i===0&&previous&&!previous.rooms;
+        r.install=0;
+        r.parts.forEach(([part,value,price],j)=>{
+          const key='hall:'+bay+':'+part+':'+value;
+          stockKeys.push(key);
+          if(fitted[j]?.[1]===value)return;
+          if(part==='chairs'){
+            // Store the largest purchased quantity for each frame type.
+            // Upholstery can change without replacing any of those frames.
+            const prefix='hall:'+bay+':chairs:'+halls[i].seat+'/';
+            const legacyCount=legacy&&previous.seat===halls[i].seat?plan(previous,area,unlocked).seats:0;
+            const bought=owned.reduce((n,k)=>k.startsWith(prefix)?Math.max(n,Number(k.split('/')[1])):n,legacyCount);
+            const installed=old?.seat===halls[i].seat?old.rows*old.cols:0;
+            const unit=price/r.seats,added=Math.max(0,r.seats-installed);
+            r.install+=unit*Math.max(0,r.seats-bought)+Math.round(added*unit*.1);
+            r.install+=Math.max(0,installed-r.seats)*10;
+            if(old?.fabric!==halls[i].fabric)r.install+=Math.min(installed,r.seats)*24;
+            return;
+          }
+          const reuse=legacy&&['projector','sound'].includes(part)&&stock.has(part+':'+value);
+          if((!stock.has(key)&&!reuse)||part==='settings')r.install+=price;
+          r.install+=Math.round(price*.1);
+        });
+        cost+=r.install;weekly+=Math.round(r.weekly*(1-savings));
+      });
+      if(previous?.rooms?.length>screens)cost+=2500*(previous.rooms.length-screens);
+    }
     if(used>space)errors.push('Short by '+(used-space)+' sq ft. Expand the building or free up floor area.');
-    const load=screens*(1+d.projector+Number(d.sound>=2))+d.kitchen+Number(d.hvac>=2)+[0,1,1,2][d.attraction];
-    const supply=[3,10,19,32][d.power];
+    const load=custom?rooms.reduce((n,r)=>n+r.kW,0)+5+d.kitchen*3+d.hvac*2+d.attraction*3:
+      screens*(1+d.projector+Number(d.sound>=2))+d.kitchen+Number(d.hvac>=2)+[0,1,1,2][d.attraction];
+    const supply=custom?[40,180,260,480][d.power]:[3,10,19,32][d.power];
     if(load>supply)errors.push('Power load is '+load+' of '+supply+'. Upgrade power or reduce equipment.');
     if(screens>2 && !d.isolation)errors.push('For three or more screens, upgrade sound isolation to panels or better.');
     if(d.format===2 && d.projector<2)errors.push('Giant screens need laser or dual projection.');
@@ -187,8 +309,17 @@ const CINEMA_KIT=(()=>{
       [0,30,80,125][d.ticketing]+[0,15,30,50][d.lobby]-[0,10,35,55][d.menu];
     const parking=[12,55,112,165][d.parking];
     const weeks=Math.max(1,Math.min(8,Math.ceil(cost/125000)));
-    return {errors,screens,seats,used,space,load,supply,cost,weekly,weeks,comfort,picture,audio,access,
+    const result={errors,screens,seats,used,space,load,supply,cost,weekly,weeks,comfort,picture,audio,access,
       appeal,concession,service,parking,reliability};
+    if(custom){
+      const average=key=>rooms.reduce((n,r)=>n+r.seats*r[key],0)/(seats||1);
+      const bonus=id=>unlocked.includes(id+'3')?8:unlocked.includes(id+'2')?4:0;
+      Object.assign(result,{rooms,warnings,extension,extensionCost,stockKeys,
+        comfort:score(average('comfort')+comfort-42+bonus('pitch')),
+        picture:score(average('picture')+bonus('format')),audio:score(average('audio')+audio-40),
+        reliability:score(reliability+halls.reduce((n,r)=>n+[0,2,5,6][r.projector],0)/(screens||1))});
+    }
+    return result;
   }
-  return {groups,slots,tech,defaults,plan};
+  return {groups,slots,tech,defaults,plan,room,measure,bounds,validRooms,roomSlots};
 })();
