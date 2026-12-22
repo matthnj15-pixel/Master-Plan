@@ -202,3 +202,8 @@ external gates are recorded in the autonomous evidence ledger.
 | MP-123 | Cinema trading | Set programming, ticket prices, staffing and showtimes. Simulate distinct audiences, independent competition, construction, opening weekend, critics, individual customers, repeat trade and financial consequences. | Test | Accepted |
 | MP-124 | Renovations and chain | Keep installed equipment and prior investment through changes, save and adapt named designs, and open additional locations in competing markets. | Test | Accepted |
 | MP-125 | Dev cinema career | Support touch, offline reload, recovery and local play history, isolated from existing town saves and Stable. | Test | Accepted |
+| MP-126 | Independent screening rooms | Add, duplicate, fit, remove and reuse individually tuned rooms including 3 × 40. Derive seats, fit, light, comfort, power and price from dimensions and equipment. | Test | Accepted |
+| MP-127 | Visual engineering | Show the room, seating, screens and equipment in 3D as they change. Inspect an audience viewpoint and the multi-room layout. | Test | Accepted |
+| MP-128 | Catchment economics | Limit admissions by population, regional reach, tastes, capacity and competition. Forecast costs before signing. Excess capacity can lose money. | Test | Accepted |
+| MP-129 | Cinema Studio | Offer touch-first room design, comparison and local room templates. Preserve previous contracts, drafts, receipts and save recovery in the offline Dev game. | Test | Accepted |
+| MP-130 | Cinema district | Schedule films by room, show admissions by screening room and reflect turnover and local spillover on the street. | Test | Accepted |
