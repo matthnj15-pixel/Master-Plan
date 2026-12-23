@@ -48,7 +48,7 @@ if(flags.seasons){
 }
 if(flags.townTycoon){
   template=template.replace("</style>",()=>"</style><style>"+read("src/tycoon.css")+"</style>")
-    .replace("/*UI*/",()=>["tycoon-game","tycoon-growth","tycoon-panels","tycoon"].map(name=>read("src/"+name+".js")).join("\n")+"\n/*UI*/");
+    .replace("/*UI*/",()=>["tycoon-game","tycoon-growth","tycoon-panels","tycoon-block","tycoon"].map(name=>read("src/"+name+".js")).join("\n")+"\n/*UI*/");
 }
 if(flags.cinemaTycoon){
   template=template.replace('/*UI*/',()=>['cinema-kit','cinema-game','cinema-view','cinema'].map(name=>

@@ -41,6 +41,11 @@
       "dev": true,
       "stable": false
     },
+    "blockWorkshop": {
+      "description": "Design, compare and build mixed-use blocks in Town Tycoon.",
+      "dev": true,
+      "stable": false
+    },
     "townTycoon": {
       "description": "Create a revitalization career, invest in five sites, and follow their opening days.",
       "dev": true,

@@ -50,7 +50,9 @@
     ]]
   ];
   const panels=tycoonPanels({G,icon,esc,fmt,money,date,months,button,primary,title,text,list,stats,progress,item,find});
+  const workshop=blockWorkshop({G,button,primary,title,text,stats,esc,fmt,money,date,find});
   function start(){
+    let work=null;
     if(document.querySelector('#riverwalk'))return;
     let bytes=null,file=null,state=null,warning='',recover=false;
     let config={role:0,background:0,goal:0,seed:0};
@@ -60,11 +62,12 @@
       bytes=localStorage.getItem(key);
       if(bytes!==null){
         const raw=JSON.parse(bytes);
-        if(![1,2].includes(raw?.v)||!Array.isArray(raw.actions)||!Number.isInteger(raw.report)||raw.report<0)throw Error();
+        if(![1,2,3].includes(raw?.v)||!Array.isArray(raw.actions)||!Number.isInteger(raw.report)||raw.report<0)throw Error();
         // The prefix replays under the original rules, even after later upgrades.
         // Reading a save alone never writes to storage.
         if(raw.v===1){raw.v=2;raw.legacyCount=raw.actions.length;}
         if(!Number.isSafeInteger(raw.legacyCount)||raw.legacyCount<0||raw.legacyCount>raw.actions.length)throw Error();
+        if(raw.v===3?!workshop.valid(raw.blocks):raw.actions.some(a=>a?.type==='block'))throw Error();
         state=G.replay(raw.config,raw.actions,raw.legacyCount);
         if(raw.report>state.openings.length)throw Error();
         file=raw;config={...raw.config};
@@ -75,19 +78,19 @@
       screen='warning';recover=bytes!==null;state=null;
       warning=recover?'This career could not be read. Your original save is untouched.':'Local saves are unavailable. Allow storage and reopen the game.';
     }
-    const editing=()=>screen==='design'||screen==='preview';
+    const editing=()=>screen==='design'||screen==='preview'||screen==='block';
     function world(){
       const c=ENGINE.newGame(2027),projects=state?.projects||[];
       const show=editing()||before;
       const visible=show?projects.filter(p=>p.id!==id):projects;
       if(editing()&&!before){
         const old=projects.find(p=>p.id===id);
-        const view=screen==='design'?{...draft,tier:1,path:null}:{...old};
+        const view=screen==='block'?G.quote(state,work.draft):screen==='design'?{...draft,tier:1,path:null}:{...old};
         if(screen==='preview'){
           if(selection.type==='add')view.features=[...old.features,selection.feature];
           else{view.path=selection.path;view.tier=old.tier+1;}
         }
-        visible.push({...view,remaining:0});
+        if(screen!=='block'||view.study)visible.push({...view,remaining:0});
       }
       if(editing()&&before)visible.push(...projects.filter(p=>p.id===id));
       c.tycoon={seed:config.seed,layout:G.layoutFor(config.seed),projects:visible,population:state?.population??5200};
@@ -129,7 +132,8 @@
       }
       function commit(action,destination){
         const updated=G.step(state,action);
-        if(store({...file,actions:[...file.actions,action]},updated))screen=destination;
+        const next=action.type==='block'?{...file,v:3,blocks:file.blocks||[]}:file;
+        if(store({...next,actions:[...file.actions,action]},updated))screen=destination;
       }
       function download(){
         try{
@@ -171,13 +175,15 @@
       function refresh(){
         // The renderer reuses the geometry when only street activity changes.
         const key=JSON.stringify([config.seed,state?.population,state?.projects.map(p=>
-          [p.id,p.concept,p.features,p.tier,p.path,!!p.remaining,p.customers]),
-          editing()&&!before?(screen==='preview'?selection:[id,draft.concept,draft.features]):before&&!editing()?id:null]);
+          [p.id,p.concept,p.features,p.tier,p.path,!!p.remaining,p.customers,p.block]),
+          editing()&&!before?(screen==='block'?work.draft.block:screen==='preview'?selection:[id,draft.concept,draft.features]):before&&!editing()?id:null]);
         if(visual!==undefined&&visual!==key)api.refresh(world());
         visual=key;
         api.season(season());
-        const target=['visit','design','opening','preview','grow','operate'].includes(screen)?id:null;
-        if(target!==focused){api.focus(target);focused=target;}
+        const target=['visit','design','opening','preview','grow','operate','block'].includes(screen)?id:null;
+        const floors=screen==='block'?work.draft.block.floors:target&&project(target)?.block?.floors;
+        const focusKey=floors?target+':'+floors:target;
+        if(focusKey!==focused){api.focus(target,floors);focused=focusKey;}
       }
       function goalText(){
         const goal=G.goals[config.goal],value=state[goal.key];
@@ -189,6 +195,7 @@
         return progress(state.won?1:(state[goal.key]-start)/(goal.target-start));
       }
       function results(p){
+        if(p.block)return workshop.report(p);
         const home=find(p.id).concepts[p.concept].kind==='homes';
         return stats([[home?'Leases':'Visits',fmt(p.customers)],['Revenue',money(p.revenue)],['Net / mo',money(p.profit)]])+
           text(p.reason,'ttMuted')+text(p.tip,'ttTip')+
@@ -228,7 +235,7 @@
           body+=list(G.sites.map(o=>{
             const p=project(o.id);
             if(!p&&owned)return '';
-            return item('visit:'+o.id,p?p.name:o.name,p?o.name+' · '+(p.remaining?'Opens in '+months(p.remaining):'Level '+p.tier+' · '+fmt(p.customers)+(o.concepts[p.concept].kind==='homes'?' leases':' visits')):o.desc,
+            return item('visit:'+o.id,p?p.name:o.name,p?o.name+' · '+(p.remaining?'Opens in '+months(p.remaining):p.block?p.study.occupied+' leased · '+p.study.shops+' shops':'Level '+p.tier+' · '+fmt(p.customers)+(o.concepts[p.concept].kind==='homes'?' leases':' visits')):o.desc,
               p?(p.remaining?'Building':money(p.profit)):'',null,o.id);
           }).join(''));
           if(owned&&!state.projects.length)body+=text('Your first investment will appear here as soon as construction starts.');
@@ -237,21 +244,32 @@
           short=true;
           const p=current;
           if(screen==='opening'){
-            body=title((p.level>1?'Reopening':'Grand opening')+'  /  '+date(state.month),p.name)+text('“'+p.review+'”','ttNews')+results(p)+text(p.tier>1?'Level '+p.tier+' · '+G.track(p,p.path)[p.tier-2].name:'Visit the site to manage pricing, staff or upgrades.','ttMuted');
+            body=title((p.level>1?'Reopening':'Grand opening')+'  /  '+date(state.month),p.name)+text('“'+p.review+'”','ttNews')+results(p)+text(p.block?'Visit the block to manage it or test a redesign.':p.tier>1?'Level '+p.tier+' · '+G.track(p,p.path)[p.tier-2].name:'Visit the site to manage pricing, staff or upgrades.','ttMuted');
             foot=primary('town',file.report>1?'Next opening':finish?'Goal achieved':'Back to town');
           }else if(p?.remaining){
             body=title('Under construction',p.name)+text('Opens in '+months(p.remaining)+' · '+date(state.month+p.remaining))+progress(1-p.remaining/p.months)+text('You can invest elsewhere while the crew works.','ttMuted');
             foot=town+primary('advance','Next month');
           }else if(p){
-            body=panels.venue(state,p,traffic);
-            foot=town+button('operate','Manage')+primary('grow','Improve');
+            if(p.block){
+              body=title(site.name+' / Mixed use',p.name)+workshop.report(p)+
+                text(money(p.invested)+' invested · '+money(p.earnings)+' lifetime net','ttMuted');
+              foot=town+button('operate','Manage')+(MP_BUILD.flags.blockWorkshop?primary('block','Redesign'):'');
+            }else{
+              body=panels.venue(state,p,traffic);
+              foot=town+button('operate','Manage')+primary('grow','Improve');
+            }
           }else{
             const low=Math.min(...site.concepts.map((_,concept)=>G.quote(state,{type:'build',id,concept,audience:0,features:[]}).cost));
             body=title('Investment opportunity',site.name)+text(site.desc)+
               text('Within walking distance · '+G.nearby(id,config.seed).map(n=>project(n)?.name||find(n).name).join(', '),'ttTip')+
               text('Projects from '+money(low),'ttMuted');
+            if(MP_BUILD.flags.blockWorkshop&&workshop.eligible(id)){
+              body+=item('block','Design a block','Mix homes and shops. Test a year before investing.','›',null,'town');
+            }
             foot=town+primary('design','Design project');
           }
+        }else if(screen==='block'){
+          ({body,foot,short=false,fixed=''}=workshop.panel(work,state,file.blocks||[]));
         }else if(screen==='design'){
           short=true;
           const q=G.quote(state,draft),concept=site.concepts[draft.concept];
@@ -304,14 +322,19 @@
         if(screen==='visit'&&id==='cinema'&&document.getElementById('playCinema')){
           body+=item('cinema','Cinema Tycoon','Design a full theater in a separate career. Your town stays here.','›',null,'cinema');
         }
-        if(!fallback&&(editing()||(['visit','opening'].includes(screen)&&current&&!current.remaining))){
+        if(!fallback&&!(screen==='block'&&work.view!=='edit')&&(editing()||(['visit','opening'].includes(screen)&&current&&!current.remaining))){
           extra=button('compare',before?(editing()?'See preview':'See today'):(editing()?'See current':'See original'),'ttCompare');
         }
         if(fallback)extra='<div class="ttStage">3D unavailable · Site list active</div>';
         hud.innerHTML=header+extra+'<div data-screen="'+screen+'" class="ttSheet'+(short?' ttShort':'')+'"><div class="ttScroll">'+body+'</div>'+fixed+'<div class="ttFoot">'+foot+'</div></div>';
         markers();
       }
-      hud.oninput=e=>{if(editing()&&e.target.matches('input'))draft.name=e.target.value;};
+      hud.oninput=e=>{
+        if(!editing()||!e.target.matches('input'))return;
+        if(screen!=='block')draft.name=e.target.value;
+        else if(work.view==='book')work.label=e.target.value;
+        else work.draft.name=e.target.value;
+      };
       hud.onclick=e=>{
         const hit=e.target.closest('[data-tt]');
         if(!hit||hit.disabled)return;
@@ -324,7 +347,16 @@
         if(cmd==='compare'){before=!before;draw();return;}
         before=false;notice='';
         if(cmd==='export')return download();
-        if(cmd==='select'){
+        if(cmd==='block'&&MP_BUILD.flags.blockWorkshop){
+          work=workshop.start(id,project(id));screen='block';
+        }else if(screen==='block'&&cmd.startsWith('bw')){
+          if(cmd==='bwBuild'){
+            if(!G.quote(state,work.draft).error)commit(work.draft,'visit');
+          }else{
+            const rows=workshop.handle(work,cmd,i,file.blocks||[]);
+            if(rows&&workshop.valid(rows))store({...file,v:3,blocks:rows},state);
+          }
+        }else if(cmd==='select'){
           if(screen==='setup'){
             config[setup[stage][0]]=i;
             if(stage===3)focused='layout';

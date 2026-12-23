@@ -7,6 +7,13 @@
     return claimed;
   }
 
+  const mixedUseSite=id=>id==='mill'||id==='street'||id==='shop';
+  const blockControls=['form','coverage','floors','unit','retail','parking','amenity','structure'];
+  function blockMeshKey(id,project){
+    if(!mixedUseSite(id)||!project.block||project.remaining)return null;
+    return [...blockControls.map(key=>project.block[key]),project.study?.shops,project.study?.spaces];
+  }
+
   // Keep the five flat parcels at the tail of the mesh so a design preview
   // never regenerates the valley. Traffic changes alone need no GPU upload.
   function investmentUpdater(scene){
@@ -16,8 +23,18 @@
       const counts=tycoonTraffic(town);
       trips=travelPlan(town.layout,counts);
       const sites=Object.entries(town.layout).map(([id,point])=>[id,point,town.projects.find(p=>p.id===id)]);
+      for(const [id,[i,j],p] of sites){
+        if(!mixedUseSite(id)||!p?.block||p.remaining)continue;
+        const {front,entryX}=blockFootprint(p.block,id==='shop'?15.8:31.7,id==='mill'?16:8);
+        const z=world(j);
+        for(const trip of trips.walkers){
+          if(trip.id!==id)continue;
+          trip.x=world(i)-Math.sign(z)*entryX;
+          trip.door=Math.abs(z)-front-.55;
+        }
+      }
       const key=JSON.stringify(sites.map(([id,point,p])=>[id,point,p&&[
-        p.concept,p.features,p.tier,p.path,!!p.remaining,counts.sites[id].visitors,p.audience===1
+        p.concept,p.features,p.tier,p.path,!!p.remaining,counts.sites[id].visitors,p.audience===1,blockMeshKey(id,p)
       ]]));
       if(key===previous)return false;
       previous=key;
@@ -184,6 +201,10 @@
       const [px,py,pz]=at(u,.14,v);
       resident(px,py,pz,Math.abs(x)+i,-s*face,0,'stand',0,true,project.audience===1);
       record?.('tycoon-visitor',px,pz,.4,.4);
+    }
+    if(project.block&&mixedUseSite(id)){
+      mixedUseBlock(project,{width,edge,at,block,mass,grow});
+      return;
     }
     if(id==='cinema'){
       const accent=[red,teal,0x56337c][concept];
@@ -630,6 +651,236 @@
             block(5.53*Math.cos(a),5.31+3.15*Math.sin(a),v,.24,.31,.24,bulb);
           }
         }
+      }
+    }
+  }
+
+  const blockBays=(length,unit)=>Math.max(1,Math.round(length/[1.37,2,2.74][unit]));
+  function blockFootprint({form,coverage,unit},width,edge){
+    const radius=Math.sqrt(coverage/100/(form===0?1:.84));
+    const w=(width-1.7)*radius,d=(2*edge-3.7)*radius,l=-w/2,r=w/2;
+    const rear=-.67-d/2,front=-.67+d/2;
+    const cutX=r-w*.42,cutZ=front-d*.38;
+    const frontage=(form===1?cutX:r)-l;
+    const bays=blockBays(frontage,unit);
+    const entryX=form===2?0:l+frontage*(Math.floor(bays/2)+.5)/bays;
+    return {w,d,l,r,rear,front,cutX,cutZ,entryX};
+  }
+
+  // MP-132. One street-facing model for the live draft and the completed project.
+  function mixedUseBlock(project,{width,edge,at,block,mass,grow}){
+    const {form,coverage,floors,unit,retail,parking,amenity,structure}=project.block;
+    const [wall,trim,base,accent]=[
+      [0xa16a44,0xecd8b0,0x665344,0x3a7268],
+      [0xad6250,0xf3d3a0,0x69473e,0x2b766a],
+      [0x76929b,0xdbe7e4,0x475960,0x336470]
+    ][structure];
+    const glassDark=0x293f49,cream=0xf2d9ac,paving=0xbdb2a1,foliage=0x698449;
+    const floorHeight=2.58,groundHeight=3.27,roofY=.14+groundHeight+(floors-1)*floorHeight;
+    // Balance the floorplate across the available land and leave a public
+    // forecourt. Both voids use the same fraction of their outer rectangle.
+    const {w,d,l,r,rear,front,cutX,cutZ,entryX}=blockFootprint(project.block,width,edge);
+    const innerX=w*.20,innerD=d*.20;
+    const innerRear=-.67-innerD,innerFront=-.67+innerD,portal=Math.min(1.05,innerX*.9);
+    const outer=[[l,front],[r,front],[r,rear],[l,rear]];
+    const outline=form===1?[[l,front],[cutX,front],[cutX,cutZ],[r,cutZ],[r,rear],[l,rear]]:outer;
+    const court=[[-innerX,innerFront],[-innerX,innerRear],[innerX,innerRear],[innerX,innerFront]];
+
+    function wing(a,b,c,e,passage=false){
+      const u=(a+b)/2,v=(c+e)/2,breadth=b-a,depth=e-c;
+      if(passage){
+        if(floors>1)block(u,.14+groundHeight,v,breadth,roofY-.14-groundHeight,depth,wall,structure===1?1:0);
+        for(const [left,right] of [[a,-portal],[portal,b]]){
+          block((left+right)/2,.14,v,right-left,groundHeight,depth,base);
+          mass((left+right)/2,v,right-left,depth);
+        }
+      }else{
+        block(u,.14,v,breadth,roofY-.14,depth,wall,structure===1?1:0);
+        mass(u,v,breadth,depth);
+      }
+      block(u,roofY,v,breadth,.13,depth,0x787773);
+    }
+    if(form===1){
+      wing(l,r,rear,cutZ);
+      wing(l,cutX,cutZ,front);
+    }else if(form===2){
+      wing(l,r,innerFront,front,true);
+      wing(l,r,rear,innerRear);
+      wing(l,-innerX,innerRear,innerFront);
+      wing(innerX,r,innerRear,innerFront);
+    }else wing(l,r,rear,front);
+
+    // All facade details use their wall's own outward-facing coordinates.
+    function face(a,b){
+      const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const u=(b[0]-a[0])/length,v=(b[1]-a[1])/length;
+      const point=(s,y,o)=>at(a[0]+s*u-o*v,y,a[1]+s*v+o*u);
+      const rect=(start,y,wide,tall,color,o=.014)=>{
+        const end=start+wide;
+        quad(point(start,y,o),point(end,y,o),point(end,y+tall,o),point(start,y+tall,o),color);
+      };
+      const rail=(start,y,wide,tall,depth,color)=>{
+        const [x,,z]=point(start+wide/2,y,depth/2);
+        box(x,y,z,Math.abs(u)*wide+Math.abs(v)*depth,tall,Math.abs(u)*depth+Math.abs(v)*wide,color);
+      };
+      return {length,point,rect,rail};
+    }
+    function facade(a,b,{shops=0,lobby=false,passage=false,courtyard=false}={}){
+      const {length,point,rect,rail}=face(a,b);
+      const bays=blockBays(length,unit),span=length/bays;
+      const detail=!courtyard&&b[0]>=a[0];
+      const portalWidth=passage?portal*2:0;
+      const gapStart=(length-portalWidth)/2,gapEnd=(length+portalWidth)/2;
+      const shopBays=Math.min(bays-(lobby?1:0),Math.ceil(retail/100*bays));
+      const retailColors=[accent,0x984d3c,0xc29754,0x507174];
+      const display=[0xe8ab65,0xe4c292,0x9dc7bc,0xa5bec5];
+      const openings=Math.max(1,Math.min(shopBays,shops));
+
+      for(let floor=1;floor<floors;floor++){
+        const y=.14+groundHeight+(floor-1)*floorHeight;
+        rect(0,y+.05,length,.17,trim);
+        for(let j=0;j<bays;j++){
+          const x=j*span,frame=span*(unit===0?.63:unit===1?.74:.81);
+          const start=x+(span-frame)/2;
+          const pane=(j+2*floor+(b[1]<a[1]?3:0))%6;
+          const color=[0x638896,0x7f9eaa,0xbeb59b,0xe0b985,0x557682,0x91a6a3][pane];
+          rect(start,y+.44,frame,1.83,structure===2?glassDark:trim,.023);
+          rect(start+.104,y+.56,frame-.208,1.59,color,.033);
+          rect(start+frame*.52,y+.56,.065,1.59,glassDark,.045);
+          if(detail)rect(start+.104,y+1.6,frame-.208,.045,cream,.046);
+          if(detail&&unit!==0&&(j+floor)%3===0){
+            const sillDepth=unit===2?.38:.19;
+            const left=start-.07,right=start+frame+.07;
+            quad(point(left,y+.44,.01),point(right,y+.44,.01),
+              point(right,y+.44,sillDepth),point(left,y+.44,sillDepth),trim);
+            rect(left,y+.31,right-left,.13,trim,sillDepth);
+            const bars=unit===2?4:2;
+            const outside=sillDepth+.014;
+            rect(start,y+.97,frame,.065,glassDark,outside);
+            for(let k=0;k<=bars;k++)rect(start+k*frame/bars,y+.45,.046,.55,glassDark,outside);
+          }
+          if(structure===0||structure===2)rect(x+.025,y+.14,.105,2.39,structure===0?base:trim,.026);
+        }
+      }
+      rail(0,roofY,length,.37,.12,base);
+      rail(0,roofY+.37,length,.11,.22,trim);
+
+      // A covered passage cuts through the courtyard's front volume.
+      if(portalWidth){
+        for(const start of [gapStart-.12,gapEnd]){
+          rect(start,.16,.12,3.04,trim,.036);
+        }
+        rect(gapStart,2.99,portalWidth,.28,accent,.03);
+        rect(gapStart+.17,3.04,portalWidth-.34,.055,cream,.042);
+      }
+      for(let j=0,shopIndex=0;j<bays;j++){
+        const x=j*span,center=x+span/2,frame=span-.25,start=x+.125;
+        if(portalWidth&&start<gapEnd&&start+frame>gapStart)continue;
+        const reception=lobby&&!portalWidth&&j===Math.floor(bays/2);
+        const shop=shops>0&&!reception&&shopIndex<shopBays;
+        if(shop){
+          const store=Math.floor(shopIndex++*openings/Math.max(1,shopBays));
+          const color=retailColors[store%retailColors.length];
+          rect(start,.17,frame,2.48,glassDark);
+          rect(start+.12,.38,frame-.24,1.96,display[store%display.length],.024);
+          rect(start+frame*.65,.37,.071,1.99,glassDark,.034);
+          rect(start+.1,1.94,frame-.2,.07,glassDark,.036);
+          rect(start+.15,.53,frame*.30,.34,base,.038);
+          rect(start+.2,.87,frame*.23,.25,cream,.041);
+          rect(start,2.49,frame,.45,color,.041);
+          rect(start+frame*.25,2.65,frame*.50,.072,cream,.054);
+          const end=start+frame,drop=2.41;
+          quad(point(start,2.66,.05),point(end,2.66,.05),point(end,drop,.64),point(start,drop,.64),color);
+          rect(start,drop-.11,frame,.11,color,.642);
+          for(let k=1;k<4;k++)rect(start+k*frame/4-.036,drop-.11,.072,.11,cream,.648);
+        }else{
+          const inset=reception?.12:.26;
+          rect(start+inset,.43,frame-2*inset,1.81,trim);
+          rect(start+inset+.09,.51,frame-2*inset-.18,1.65,glassDark,.026);
+          rect(center-.024,.50,.048,1.67,trim,.038);
+          if(reception){
+            rect(start,.14,frame,2.46,glassDark,.048);
+            rect(start+.1,.30,frame-.2,1.99,0x96b3b2,.056);
+            rect(center-.04,.14,.08,2.32,glassDark,.066);
+            rect(start+.09,2.33,frame-.18,.15,cream,.071);
+            rail(start-.025,2.58,frame+.05,.16,.51,accent);
+          }
+        }
+      }
+      if(!portalWidth)rect(0,.14,length,.16,base,.045);
+    }
+    const facingShops=project.study?.shops??(retail?1:0);
+    for(let i=0;i<outline.length;i++){
+      const a=outline[i],b=outline[(i+1)%outline.length];
+      facade(a,b,i===0?{shops:facingShops,lobby:true,passage:form===2}:{shops:form===1&&i===2?facingShops:0});
+    }
+    if(form===2){
+      for(let i=0;i<court.length;i++)facade(court[i],court[(i+1)%court.length],{passage:i===3,courtyard:true});
+      for(const side of [-1,1])block(side*portal,.14,(innerFront+front)/2,.13,2.98,front-innerFront,base);
+    }
+
+    const courtWalk=form===2?innerFront:front;
+    block(entryX,.145,(courtWalk+edge)/2,Math.min(2.1,w*.28),.035,edge-courtWalk,paving,0,true);
+    const [entryWorldX,,entryWorldZ]=at(entryX,.14,front+.32);
+    record?.('tycoon-block-entrance',entryWorldX,entryWorldZ,Math.min(2.1,w*.28),.52);
+    function bed(u,y,v,wide,depth){
+      block(u,y,v,wide,.26,depth,base);
+      block(u,y+.26,v,wide*.91,.12,depth*.84,foliage);
+      for(const a of [-1,1])block(u+a*wide*.24,y+.38,v,wide*.24,.18,depth*.53,a===1?0x9aa85e:0x7c9856);
+    }
+    function bench(u,y,v){
+      block(u,y+.44,v,1.31,.10,.39,0xb17c53);
+      for(const a of [-1,1])block(u+a*.44,y,v,.12,.44,.29,base);
+    }
+    const yard=form===2?-.67:(front+edge)/2,yardX=form===1?r*.70:0;
+    const yardSpan=form===2?innerX:Math.min(3,w*.30);
+    if(amenity===0){
+      for(const a of [-1,1]){
+        bed(yardX+a*yardSpan*.76,.15,yard,Math.min(1.35,yardSpan*.61),.76);
+        bed(r*.56+a*w*.16,roofY+.13,rear+d*.15,Math.min(1.55,w*.20),.68);
+      }
+    }else if(amenity===1){
+      block(yardX,.181,yard,yardSpan*1.94,.02,1.41,paving,0,true);
+      for(const a of [-1,1])bench(yardX+a*yardSpan*.69,.20,yard);
+      block(r*.44,roofY+.13,rear+d*.16,.83,.25,.83,accent);
+      bench(r*.44,roofY+.13,rear+d*.31);
+    }else{
+      const panelWidth=Math.min(1.76,w*.19),panelDepth=Math.min(1.12,d*.24);
+      for(let i=0;i<3;i++){
+        const x=l+w*.26+i*panelWidth*1.12,z=rear+d*.14;
+        const point=(u,y,v)=>at(x+u,roofY+y,z+v);
+        block(x,roofY+.13,z,panelWidth*.21,.40,panelDepth*.72,base);
+        quad(point(-panelWidth/2,.39,panelDepth/2),point(panelWidth/2,.39,panelDepth/2),
+          point(panelWidth/2,.77,-panelDepth/2),point(-panelWidth/2,.77,-panelDepth/2),0x304b64);
+        for(const sign of [-1,1])block(x+sign*panelWidth*.23,roofY+.51,z,.025,.29,.027,trim);
+      }
+    }
+    block(l+w*.16,roofY+.13,rear+d*.13,.88,.52,.80,trim);
+    block(l+w*.16,roofY+.65,rear+d*.13,1.05,.13,.95,base);
+
+    if(parking===1){
+      const depth=Math.min(2.42,edge-front-.12);
+      const stalls=Math.min(Math.max(1,project.study?.spaces??3),width>20?5:3),stall=1.15;
+      const side=form===1?-1:1,center=side*(width/2-stalls*stall/2-.33),v=edge-depth/2-.12;
+      block(center,.146,v,stalls*stall,.04,depth,0x686b6a);
+      for(let j=0;j<=stalls;j++){
+        const x=center+(j-stalls/2)*stall;
+        block(x,.19,v,.036,0,depth*.83,cream);
+        if(j<stalls&&j%2===0){
+          block(x+stall/2,.18,v,.73,.30,depth*.70,j===0?accent:0xa45740);
+          block(x+stall/2,.48,v-.06,.64,.24,depth*.36,glassDark);
+        }
+      }
+    }else if(parking===2){
+      const x=-width*.34,v=(front+edge)/2;
+      block(x,.148,v,1.72,.04,edge-front,glassDark);
+      for(const a of [-1,1])block(x+a*.85,.19,v,.11,.39,edge-front,trim);
+      block(x,.66,front-.015,1.76,1.09,.095,glassDark);
+      block(x,1.75,front+.02,1.94,.12,.24,trim);
+    }else{
+      for(const a of [-1,1]){
+        const x=a*(width/2-1.05),v=edge-.93;
+        grow(x,v,.56);
       }
     }
   }
