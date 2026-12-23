@@ -208,3 +208,11 @@ external gates are recorded in the autonomous evidence ledger.
 | MP-129 | Cinema Studio | Offer touch-first room design, comparison and local room templates. Preserve previous contracts, drafts, receipts and save recovery in the offline Dev game. | Test | Accepted |
 | MP-130 | Cinema district | Schedule films by room, show admissions by screening room and reflect turnover and local spillover on the street. | Test | Accepted |
 | MP-131 | Guided cinema creation | Open design on the 3D cinema. Walk through one related decision at a time, show live differences, and keep Back and Continue in reach. Carry the design through room copies, the opening program, and contract review. Keep direct workshop access for detailed edits. | Test | Accepted |
+
+## Town Tycoon block workshop
+
+| ID | Requirement | Acceptance criteria | Verify | Status |
+|---|---|---|---|---|
+| MP-132 | Design a block | In Dev Town Tycoon, shape a mixed-use block on the mill, street, or shop parcel in guided steps. See geometry, housing, retail, parking, road load, cost, and operating forecasts respond to design and local conditions. | Test | Accepted |
+| MP-133 | Experiment and reuse | Save named versions locally, compare designs on a common parcel, test a year without advancing, and adapt a copy on a different site. Preserve the original design and protect unreadable data. | Test | Accepted |
+| MP-134 | Build and revisit | Fund the design, see construction and opening, reconcile cash, residents, and nearby activity, manage it, and redesign it later. Replay old and new careers and retain stable isolation. | Test | Accepted |

@@ -7,7 +7,7 @@ function tycoonPanels({G,icon,esc,fmt,money,date,months,button,primary,title,tex
   const delta=n=>(n>0?'+':'')+fmt(n);
   const change=n=>(n>0?'+':'')+money(n);
   const concept=p=>find(p.id).concepts[p.concept];
-  const volume=p=>concept(p).kind==='homes'?'Leases':'Visits';
+  const volume=p=>p.block?'Served':concept(p).kind==='homes'?'Leases':'Visits';
   const available=s=>G.events(s).filter(e=>!e.error).length;
   const heading=s=>'<div class="ttSection">'+esc(s)+'</div>';
   const lines=rows=>'<div class="ttLedger">'+rows.map(([label,value])=>
@@ -53,10 +53,11 @@ function tycoonPanels({G,icon,esc,fmt,money,date,months,button,primary,title,tex
     const lost=q.demand-q.customers;
     const body=title('Manage  /  '+date(s.month+1),p.name)+
       group('audience','Audience',G.audiences.map(x=>x.name))+
-      group('price',volume(p)==='Leases'?'Monthly rent':'Spend per visit',prices,prices.map((_,price)=>money(G.quote(s,{...a,price}).unitPrice)))+
+      group('price',p.block&&p.study.units?'Monthly rent':volume(p)==='Leases'?'Monthly rent':'Spend per visit',prices,prices.map((_,price)=>money(G.quote(s,{...a,price}).unitPrice)))+
       group('staff','Monthly payroll',teams,teams.map((_,staff)=>money(G.quote(s,{...a,staff}).wages)))+
-      stats([['Demand',fmt(q.demand)],['Capacity',fmt(q.capacity)],[volume(p),fmt(q.customers)]])+
-      progress(q.customers/q.capacity)+
+      (p.block?stats([['Leased',q.study.occupied+' / '+q.study.units],['Retail',money(q.study.retailRevenue)],['Trips',q.study.trips]]):
+        stats([['Demand',fmt(q.demand)],['Capacity',fmt(q.capacity)],[volume(p),fmt(q.customers)]]))+
+      progress(q.customers/Math.max(1,q.capacity))+
       text((lost?fmt(lost)+' turned away. ':fmt(q.capacity-q.customers)+' spaces unused. ')+q.hint,'ttMuted')+
       text(money(q.revenue)+' sales less '+money(q.wages)+' wages and '+money(q.overhead)+' overhead.','ttMuted');
     return {body,fixed:'<div class="ttQuote"><span>'+change(q.profit-base.profit)+' vs current</span><strong>'+money(q.profit)+'</strong> forecast net</div>',
@@ -184,6 +185,7 @@ function tycoonPanels({G,icon,esc,fmt,money,date,months,button,primary,title,tex
       const o=find(a.id);
       const label=()=>{
         switch(a.type){
+          case 'block':return (a.name?.trim()||o.name)+' · '+a.block.floors+' floors · '+o.name;
           case 'build':return (a.name?.trim()||o.concepts[a.concept].name)+' · '+o.name;
           case 'operate':return o.name+' · '+[prices[a.price],teams[a.staff],G.audiences[a.audience].name].join(', ');
           case 'upgrade':return o.name+' · '+paths[a.path]+' expansion';

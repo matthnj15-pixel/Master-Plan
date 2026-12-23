@@ -114,3 +114,25 @@ dialog#riverwalk .tt .ttPaths button.ttLane:not(:disabled):last-child{background
 .tt .ttTrend i{flex:1;background:#8bbba3;border-radius:5px 5px 0 0}
 .tt .ttTrend i:last-child{background:#185140}
 @media(max-width:385px){.tt .ttHead b{font-size:14px}.tt .ttOverview b{font-size:16px}.tt .ttLane div{font-size:12px}}
+
+/* The design controls scroll separately from the live comparison and actions. */
+.tt [data-screen=block] h2{font-size:clamp(22px,5.6vw,27px);margin-bottom:6px}
+.tt .bwStep{display:grid;grid-template-columns:1fr 46px 58px 46px;align-items:center;margin-top:4px;font-size:14px}
+.tt .bwStep b{text-align:center;font-size:17px;font-variant-numeric:tabular-nums}
+dialog#riverwalk .tt .bwChoices button{padding:6px 3px;flex:1 1 0;font-size:14px}
+.tt .bwChoices{margin:7px 0}
+.tt .bwReadout{display:grid;grid-template-columns:1.35fr .9fr .9fr 1.25fr;background:var(--pine);border-radius:12px;padding:9px 5px;color:white;gap:2px;font-variant-numeric:tabular-nums}
+.tt .bwReadout>div{display:grid;justify-items:center;align-content:center}
+.tt .bwReadout span,.tt .bwReadout small,.tt .bwVersus{font-size:12px;line-height:1.25}
+.tt .bwReadout span{color:#c8e7d5}
+.tt .bwReadout strong{font-size:clamp(14px,3.6vw,18px);line-height:1.45}
+.tt .bwReadout small{color:var(--gold)}
+.tt .bwVersus{color:var(--soft);padding-top:5px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt .bwEntry{padding:12px 0;border-top:1px solid #d6c9b2;overflow-wrap:anywhere}
+.tt .bwNote{font-size:13px;margin:7px 0;line-height:1.25}
+.tt .bwTable{border-collapse:collapse;font-size:14px;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+.tt .bwTable :is(th,td){border-bottom:1px solid #dfd5bf;padding:6px 2px;text-align:right;overflow-wrap:anywhere}
+.tt .bwTable th:first-child{text-align:left;width:38%;font-weight:550}
+.tt .bwTable :is(th,td):last-child{background:#e3eddb;padding-right:6px;font-weight:700}
+.tt [data-screen=block] .ttFoot{margin-top:7px}
+@media(max-height:850px){.tt [data-screen=block].ttSheet{padding:11px}.tt .bwReadout{padding-block:6px}}

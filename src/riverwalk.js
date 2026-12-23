@@ -329,7 +329,9 @@ function tycoonTraffic({population=5200,projects=[]}){
   const counts={walkers:21+growth*2,cars:8+growth*2,sites:{}};
   for(const p of projects){
     const demand=p.remaining?0:p.customers||0;
-    const walkers=Math.min(6,Math.ceil(demand/400)),cars=Math.min(3,Math.ceil(demand/750));
+    const active=p.block&&!p.remaining&&p.study;
+    const walkers=active?Math.min(6,Math.ceil((active.residents+demand/30)/14)):Math.min(6,Math.ceil(demand/400));
+    const cars=active?Math.min(3,Math.ceil(active.trips/60)):Math.min(3,Math.ceil(demand/750));
     counts.sites[p.id]={walkers,cars,visitors:Math.min(8,Math.ceil(demand/250))};
     counts.walkers+=walkers;
     counts.cars+=cars;
@@ -1535,19 +1537,19 @@ launch.onclick=()=>{
       const axis=i=>plots.reduce((v,p)=>v+(p[i]-11)*16,0)/plots.length;
       return {x:axis(0),z:axis(1)};
     }
-    function focusSite(key){
+    function focusSite(key,floors){
       view('aerial');
       const target=center(key);
       if(layout){
         // Frame the street above the sheet. Aim across Main Street towards
         // the front door, including when the alternative layout swaps sides.
         const r=canvas.getBoundingClientRect(),point=target??{x:-20,z:4};
-        const fraction=!target ? .42 : key==='mill' ? .28 : key==='cinema' ? .31 : .292;
-        const tilt=!target?-1.09:key==='park'||key==='street'?-1.06:-.84;
-        camera.yaw=target?(point.z>0?Math.PI:0)-.23:-.07;
+        const fraction=floors ? .32+floors*.008 : !target ? .42 : key==='mill' ? .28 : key==='cinema' ? .31 : .292;
+        const tilt=floors?-.77:!target?-1.09:key==='park'||key==='street'?-1.06:-.84;
+        camera.yaw=target?(point.z>0?Math.PI:0)-(floors?.37:.23):-.07;
         camera.fov=1.56;
         // Allow space above the tallest tier and keep Main Street in view.
-        const span={mill:60,street:46,cinema:44,shop:36,park:31}[key]||136;
+        const span=floors?({mill:48,street:43,shop:28}[key]+floors*2.6):{mill:60,street:46,cinema:44,shop:36,park:31}[key]||136;
         const scale=Math.min(r.width,r.height*(target ? .48 : .61))/span;
         const distance=r.height*(camera.fov+(1-2*fraction)/Math.tan(tilt))/(2*scale);
         Object.assign(flight,point,{distance,tilt});
